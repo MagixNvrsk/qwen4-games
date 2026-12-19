@@ -28,7 +28,7 @@
   let activeIndex = null;
   let activeId = '';
   let lastTime = 0;
-  let lastUiScan = 0;
+  let lastUiScan = -Infinity;
   let cachedUiControls = [];
   let cursorX = innerWidth / 2;
   let cursorY = innerHeight / 2;
@@ -224,12 +224,6 @@
         const code = ({up:'ArrowUp',down:'ArrowDown',left:'ArrowLeft',right:'ArrowRight'})[dir];
         uiConsumedKeys.add(code);
         uiConsumedKeys.add(({ArrowUp:'KeyW',ArrowDown:'KeyS',ArrowLeft:'KeyA',ArrowRight:'KeyD'})[code]);
-      }
-    } else {
-      for (const dir of ['up','down','left','right']) {
-        const code = ({up:'ArrowUp',down:'ArrowDown',left:'ArrowLeft',right:'ArrowRight'})[dir];
-        uiConsumedKeys.delete(code);
-        uiConsumedKeys.delete(({ArrowUp:'KeyW',ArrowDown:'KeyS',ArrowLeft:'KeyA',ArrowRight:'KeyD'})[code]);
       }
     }
     uiDirections.clear();
