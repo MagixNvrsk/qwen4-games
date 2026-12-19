@@ -3806,7 +3806,7 @@ function pollPad(){
   if(activeIndex!==null&&activeIndex!==undefined)gp=list[activeIndex]||null;
  }catch(e){return;}
  if(!gp||!gp.connected){pad.on=false;pad.x=pad.z=pad.ax=pad.ay=0;pad.prev=[];return;}
- pad.on=true; pad.on=true;
+ pad.on=true;
  const dz=v=>Math.abs(v)>0.22?v:0;
  pad.x=dz(gp.axes[0]||0);pad.z=dz(gp.axes[1]||0);
  const b=gp.buttons;
