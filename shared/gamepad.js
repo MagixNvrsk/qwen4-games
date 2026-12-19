@@ -1,186 +1,121 @@
 /* Qwen4 Games — shared Xbox / Gamepad API bridge.
- * Selects the controller that produces the first fresh button press.
- * The selected controller remains active until it disconnects.
+ * First fresh button press wins; active controller is locked until disconnect.
  */
 (() => {
   'use strict';
   if (window.__QWEN4_GAMEPAD__) return;
   window.__QWEN4_GAMEPAD__ = true;
-
-  if (!('getGamepads' in navigator)) {
-    console.warn('[Gamepad] This browser does not expose the Gamepad API.');
+  if (!navigator.getGamepads) {
+    console.warn('[Gamepad] Gamepad API unavailable.');
     return;
   }
 
-  const DEAD_ZONE_ON = 0.55;
-  const DEAD_ZONE_OFF = 0.35;
   const BUTTON_ON = 0.5;
+  const AXIS_ON = 0.55;
+  const AXIS_OFF = 0.35;
+  const buttonKeys = new Map([
+    [0, 'Space'], [1, 'Escape'], [2, 'KeyE'], [3, 'KeyQ'],
+    [4, 'ShiftLeft'], [5, 'ShiftRight'], [6, 'KeyF'], [7, 'KeyG'],
+    [8, 'Tab'], [9, 'Enter'], [10, 'ControlLeft'], [11, 'KeyR']
+  ]);
+  const dpad = [[12,'ArrowUp'],[13,'ArrowDown'],[14,'ArrowLeft'],[15,'ArrowRight']];
   const previous = new Map();
-  const heldKeys = new Set();
+  const axisLatch = new Map();
+  const held = new Set();
   let activeIndex = null;
   let activeId = '';
-  let raf = 0;
+  let lastTime = 0;
   let cursorX = innerWidth / 2;
   let cursorY = innerHeight / 2;
-  let lastFrame = 0;
 
-  // Standard Gamepad mapping (Xbox / XInput browsers expose this as "standard").
-  const buttonKeys = new Map([
-    [0, 'Space'],       // A — primary action / jump / confirm
-    [1, 'Escape'],      // B — back / pause
-    [2, 'KeyE'],        // X — secondary action
-    [3, 'KeyQ'],        // Y — special action
-    [4, 'ShiftLeft'],   // LB
-    [5, 'ShiftRight'],  // RB
-    [6, 'KeyF'],        // LT
-    [7, 'KeyG'],        // RT
-    [8, 'Tab'],         // View / Back
-    [9, 'Enter'],       // Menu / Start
-    [10, 'ControlLeft'],// L3
-    [11, 'KeyR']        // R3
-  ]);
-  const axisKeys = [
-    ['ArrowLeft', 'KeyA'],
-    ['ArrowRight', 'KeyD'],
-    ['ArrowUp', 'KeyW'],
-    ['ArrowDown', 'KeyS']
-  ];
-
-  function keyValue(code) {
+  function keyName(code) {
     if (code === 'Space') return ' ';
     if (code.startsWith('Key')) return code.slice(3).toLowerCase();
     if (code.startsWith('Arrow')) return code.slice(5);
-    if (code === 'Enter') return 'Enter';
-    if (code === 'Escape') return 'Escape';
-    if (code === 'Tab') return 'Tab';
     if (code.startsWith('Shift')) return 'Shift';
     if (code.startsWith('Control')) return 'Control';
     return code;
   }
-
-  function sendKey(type, code) {
-    const event = new KeyboardEvent(type, {
-      key: keyValue(code),
-      code,
-      bubbles: true,
-      cancelable: true,
-      repeat: false
-    });
-    window.dispatchEvent(event);
-  }
-
-  function press(code) {
-    if (heldKeys.has(code)) return;
-    heldKeys.add(code);
-    sendKey('keydown', code);
-  }
-
-  function release(code) {
-    if (!heldKeys.has(code)) return;
-    heldKeys.delete(code);
-    sendKey('keyup', code);
-  }
-
-  function releaseAll() {
-    for (const code of [...heldKeys]) release(code);
-  }
-
-  function pressed(button) {
-    return !!button && (button.pressed || button.value > BUTTON_ON);
-  }
-
-  function buttonSnapshot(pad) {
-    return (pad.buttons || []).map(pressed);
-  }
-
-  function anyNewButtonPress(pad) {
-    const now = buttonSnapshot(pad);
-    const before = previous.get(pad.index) || [];
-    const fresh = now.some((isDown, i) => isDown && !before[i]);
-    previous.set(pad.index, now);
-    return fresh;
-  }
-
-  function emitPointerMove() {
-    const x = Math.max(0, Math.min(innerWidth, cursorX));
-    const y = Math.max(0, Math.min(innerHeight, cursorY));
-    const target = document.elementFromPoint(x, y) || document;
-    const init = { clientX: x, clientY: y, bubbles: true, cancelable: true, view: window };
-    target.dispatchEvent(new MouseEvent('mousemove', init));
-    target.dispatchEvent(new PointerEvent('pointermove', {
-      ...init, pointerId: 1, pointerType: 'mouse', isPrimary: true
+  function dispatch(type, code) {
+    window.dispatchEvent(new KeyboardEvent(type, {
+      key: keyName(code), code, bubbles: true, cancelable: true
     }));
   }
-
-  function applyAxis(pad, axisIndex, negativeCodes, positiveCodes, dt) {
-    const value = pad.axes?.[axisIndex] || 0;
-    const negativeActive = negativeCodes.some(code => heldKeys.has(code));
-    const positiveActive = positiveCodes.some(code => heldKeys.has(code));
-    const negative = negativeActive ? value < -DEAD_ZONE_OFF : value < -DEAD_ZONE_ON;
-    const positive = positiveActive ? value > DEAD_ZONE_OFF : value > DEAD_ZONE_ON;
-    for (const code of negativeCodes) negative ? press(code) : release(code);
-    for (const code of positiveCodes) positive ? press(code) : release(code);
+  function reconcile(next) {
+    for (const code of held) if (!next.has(code)) dispatch('keyup', code);
+    for (const code of next) if (!held.has(code)) dispatch('keydown', code);
+    held.clear();
+    for (const code of next) held.add(code);
   }
-
-  function applyDpad(pad) {
-    const mapping = [[12,'ArrowUp'],[13,'ArrowDown'],[14,'ArrowLeft'],[15,'ArrowRight']];
-    for (const [index, code] of mapping) {
-      pressed(pad.buttons[index]) ? press(code) : release(code);
-    }
+  function releaseAll() { reconcile(new Set()); }
+  function isPressed(button) {
+    return !!button && (button.pressed || button.value > BUTTON_ON);
   }
-
-  function applyButtons(pad) {
-    for (const [index, code] of buttonKeys) {
-      pressed(pad.buttons[index]) ? press(code) : release(code);
-    }
-    applyDpad(pad);
-  }
-
-  function applySticks(pad, dt) {
-    // Left stick mirrors both common keyboard layouts (WASD and arrow keys).
-    applyAxis(pad, 0, ['ArrowLeft','KeyA'], ['ArrowRight','KeyD'], dt);
-    applyAxis(pad, 1, ['ArrowUp','KeyW'], ['ArrowDown','KeyS'], dt);
-
-    // Right stick behaves like a mouse for aiming games.
-    const rx = pad.axes?.[2] || 0;
-    const ry = pad.axes?.[3] || 0;
-    if (Math.abs(rx) > 0.12 || Math.abs(ry) > 0.12) {
-      const elapsed = Math.min(dt || 16, 50);
-      cursorX += rx * elapsed * 0.75;
-      cursorY += ry * elapsed * 0.75;
-      emitPointerMove();
-    }
-  }
-
-  function getPads() {
-    return Array.from(navigator.getGamepads() || []).filter(Boolean);
-  }
-
-  function chooseController(pads) {
-    if (activeIndex !== null) return;
-    // Enumeration order is only a tie-breaker when two controllers are first
-    // observed pressed in the same polling frame.
+  function snapshot(pad) { return (pad.buttons || []).map(isPressed); }
+  function findFirstButtonPress(pads) {
     for (const pad of pads) {
-      if (anyNewButtonPress(pad)) {
-        activeIndex = pad.index;
-        activeId = pad.id || 'Unknown controller';
-        console.info('[Gamepad] Active controller:', activeId, 'index:', activeIndex);
-        window.dispatchEvent(new CustomEvent('qwen4gamepadconnected', {
-          detail: { index: activeIndex, id: activeId, mapping: pad.mapping || '' }
-        }));
-        return;
-      }
+      const now = snapshot(pad);
+      const old = previous.get(pad.index) || [];
+      const fresh = now.some((down, i) => down && !old[i]);
+      previous.set(pad.index, now);
+      if (fresh) return pad;
+    }
+    return null;
+  }
+  function updateAxis(pad, axis, negative, positive, next) {
+    const value = pad.axes?.[axis] || 0;
+    const stateKey = pad.index + ':' + axis;
+    const was = axisLatch.get(stateKey) || 0;
+    let state = was;
+    if (value < -AXIS_ON) state = -1;
+    else if (value > AXIS_ON) state = 1;
+    else if (Math.abs(value) < AXIS_OFF) state = 0;
+    axisLatch.set(stateKey, state);
+    if (state < 0) negative.forEach(code => next.add(code));
+    if (state > 0) positive.forEach(code => next.add(code));
+  }
+  function movePointer(pad, dt) {
+    const x = pad.axes?.[2] || 0;
+    const y = pad.axes?.[3] || 0;
+    if (Math.abs(x) < 0.12 && Math.abs(y) < 0.12) return;
+    cursorX = Math.max(0, Math.min(innerWidth, cursorX + x * dt * 0.75));
+    cursorY = Math.max(0, Math.min(innerHeight, cursorY + y * dt * 0.75));
+    const init = { clientX: cursorX, clientY: cursorY, bubbles: true, cancelable: true, view: window };
+    const target = document.elementFromPoint(cursorX, cursorY) || document;
+    target.dispatchEvent(new MouseEvent('mousemove', init));
+    if (typeof PointerEvent !== 'undefined') {
+      target.dispatchEvent(new PointerEvent('pointermove', {
+        ...init, pointerId: 1, pointerType: 'mouse', isPrimary: true
+      }));
     }
   }
+  function applyPad(pad, dt) {
+    const next = new Set();
+    for (const [index, code] of buttonKeys) if (isPressed(pad.buttons[index])) next.add(code);
+    for (const [index, code] of dpad) if (isPressed(pad.buttons[index])) next.add(code);
+    // Mirror left stick to both keyboard layouts used throughout the game collection.
+    updateAxis(pad, 0, ['ArrowLeft','KeyA'], ['ArrowRight','KeyD'], next);
+    updateAxis(pad, 1, ['ArrowUp','KeyW'], ['ArrowDown','KeyS'], next);
+    reconcile(next);
+    movePointer(pad, dt);
+  }
+  function padsNow() { return Array.from(navigator.getGamepads() || []).filter(Boolean); }
 
-  function poll(time) {
-    const dt = lastFrame ? Math.min(time - lastFrame, 50) : 16;
-    lastFrame = time;
-    const pads = getPads();
-
-    // Observe button edges on every controller until one wins selection.
+  function frame(time) {
+    const dt = lastTime ? Math.min(time - lastTime, 50) : 16;
+    lastTime = time;
+    const pads = padsNow();
     if (activeIndex === null) {
-      chooseController(pads);
+      const winner = findFirstButtonPress(pads);
+      if (winner) {
+        activeIndex = winner.index;
+        activeId = winner.id || 'Unknown controller';
+        console.info('[Gamepad] Selected first controller to receive a button press:', activeId, activeIndex);
+        window.dispatchEvent(new CustomEvent('qwen4gamepadconnected', {
+          detail: { index: activeIndex, id: activeId, mapping: winner.mapping || '' }
+        }));
+        applyPad(winner, dt);
+      }
     } else {
       const active = pads.find(pad => pad.index === activeIndex);
       if (!active) {
@@ -189,37 +124,27 @@
         activeIndex = null;
         activeId = '';
         window.dispatchEvent(new CustomEvent('qwen4gamepaddisconnected', { detail: old }));
-        // Do not silently transfer control: another pad must make a fresh press.
       } else {
-        applyButtons(active);
-        applySticks(active, dt);
+        // Keep non-active snapshots current so a held button cannot steal focus later.
+        for (const pad of pads) if (pad.index !== activeIndex) previous.set(pad.index, snapshot(pad));
+        applyPad(active, dt);
       }
     }
-
-    // Keep edge snapshots current even while another controller is active.
-    if (activeIndex !== null) {
-      for (const pad of pads) {
-        if (pad.index !== activeIndex) previous.set(pad.index, buttonSnapshot(pad));
-      }
-    }
-    raf = requestAnimationFrame(poll);
+    requestAnimationFrame(frame);
   }
 
   window.addEventListener('gamepaddisconnected', event => {
+    previous.delete(event.gamepad.index);
     if (activeIndex === event.gamepad.index) {
-      releaseAll();
       const old = { index: activeIndex, id: activeId };
+      releaseAll();
       activeIndex = null;
       activeId = '';
       window.dispatchEvent(new CustomEvent('qwen4gamepaddisconnected', { detail: old }));
     }
-    previous.delete(event.gamepad.index);
   });
-
   window.addEventListener('blur', releaseAll);
-  document.addEventListener('visibilitychange', () => {
-    if (document.hidden) releaseAll();
-  });
+  document.addEventListener('visibilitychange', () => { if (document.hidden) releaseAll(); });
 
   window.Qwen4Gamepad = {
     get activeIndex() { return activeIndex; },
@@ -227,6 +152,5 @@
     get connected() { return activeIndex !== null; },
     release: releaseAll
   };
-
-  raf = requestAnimationFrame(poll);
+  requestAnimationFrame(frame);
 })();
