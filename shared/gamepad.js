@@ -17,7 +17,7 @@
   const buttonKeys = new Map([
     [0, 'Space'], [1, 'Escape'], [2, 'KeyE'], [3, 'KeyQ'],
     [4, 'ShiftLeft'], [5, 'ShiftRight'], [6, 'KeyF'], [7, 'KeyG'],
-    [8, 'Tab'], [9, 'Enter'], [10, 'ControlLeft'], [11, 'KeyR']
+    [8, 'Tab'], [9, 'Enter'], [10, 'KeyM'], [11, 'KeyR']
   ]);
   const dpad = [[12,'ArrowUp'],[13,'ArrowDown'],[14,'ArrowLeft'],[15,'ArrowRight']];
   const previous = new Map();
@@ -229,12 +229,35 @@
     uiDirections.clear();
     for (const dir of directions) uiDirections.add(dir);
 
+    const chordMaps = [
+      [4, ['Digit1','Digit2','Digit3','Digit4']],
+      [5, ['Digit5','Digit6','Digit7','Digit8']],
+      [8, ['KeyH','KeyT','KeyN','KeyS']],
+      [10, ['KeyU','KeyX','KeyP','KeyM']],
+      [11, ['KeyG','KeyF','KeyV','KeyC']]
+    ];
+    const chordedFaces = new Set();
+    const usedModifiers = new Set();
+    if (!uiMode) {
+      for (const [modifier, keys] of chordMaps) {
+        if (!now[modifier]) continue;
+        for (let face = 0; face < 4; face++) {
+          if (!now[face]) continue;
+          next.add(keys[face]);
+          chordedFaces.add(face);
+          usedModifiers.add(modifier);
+        }
+      }
+    }
     for (const [index, code] of buttonKeys) {
       const down = !!now[index];
       if (!down) uiConsumedButtons.delete(index);
       if (uiMode && (index === 0 || index === 9)) continue;
-      if (uiConsumedButtons.has(index)) continue;
-      if (down) next.add(code);
+      if (uiConsumedButtons.has(index) || chordedFaces.has(index) || usedModifiers.has(index)) continue;
+      if (down) {
+        next.add(code);
+        if (index === 9 && !uiMode) next.add('KeyP');
+      }
     }
     for (const [index, code] of dpad) {
       const down = !!now[index];
