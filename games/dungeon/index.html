@@ -3800,8 +3800,12 @@ const pad={x:0,z:0,ax:0,ay:0,on:false,prev:[]};
 let padDt=0.016;
 function pollPad(){
  let gp=null;
- try{const l=navigator.getGamepads?navigator.getGamepads():[];for(const g of l){if(g&&g.connected){gp=g;break;}}}catch(e){return;}
- if(!gp){pad.on=false;return;}
+ try{
+  const activeIndex=window.Qwen4Gamepad?.activeIndex;
+  const list=navigator.getGamepads?navigator.getGamepads():[];
+  if(activeIndex!==null&&activeIndex!==undefined)gp=list[activeIndex]||null;
+ }catch(e){return;}
+ if(!gp||!gp.connected){pad.on=false;pad.x=pad.z=pad.ax=pad.ay=0;pad.prev=[];return;}
  pad.on=true;
  const dz=v=>Math.abs(v)>0.22?v:0;
  pad.x=dz(gp.axes[0]||0);pad.z=dz(gp.axes[1]||0);
@@ -5470,5 +5474,6 @@ function menuScene(){
 
 loop();
 </script>
+  <script src="../../shared/gamepad.js" defer></script>
 </body>
 </html>

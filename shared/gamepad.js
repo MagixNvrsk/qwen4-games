@@ -1,0 +1,398 @@
+/* Qwen4 Games — shared Xbox / Gamepad API bridge.
+ * First fresh button press wins; active controller is locked until disconnect.
+ * Also provides generic focus navigation for HTML game menus and dialogs.
+ */
+(() => {
+  'use strict';
+  if (window.__QWEN4_GAMEPAD__) return;
+  window.__QWEN4_GAMEPAD__ = true;
+  if (!navigator.getGamepads) {
+    console.warn('[Gamepad] Gamepad API unavailable.');
+    return;
+  }
+
+  const BUTTON_ON = 0.5;
+  const AXIS_ON = 0.55;
+  const AXIS_OFF = 0.35;
+  const buttonKeys = new Map([
+    [0, 'Space'], [1, 'Escape'], [2, 'KeyE'], [3, 'KeyQ'],
+    [4, 'ShiftLeft'], [5, 'ShiftRight'], [6, 'KeyF'], [7, 'KeyG'],
+    [8, 'Tab'], [9, 'Enter'], [10, 'KeyM'], [11, 'KeyR']
+  ]);
+  const dpad = [[12,'ArrowUp'],[13,'ArrowDown'],[14,'ArrowLeft'],[15,'ArrowRight']];
+  const previous = new Map();
+  const axisLatch = new Map();
+  const held = new Set();
+  const uiConsumedButtons = new Set();
+  const uiConsumedKeys = new Set();
+  let activeIndex = null;
+  let activeId = '';
+  let lastTime = 0;
+  let lastUiScan = -Infinity;
+  let cachedUiControls = [];
+  let cursorX = innerWidth / 2;
+  let cursorY = innerHeight / 2;
+
+  function keyName(code) {
+    if (code === 'Space') return ' ';
+    if (code.startsWith('Key')) return code.slice(3).toLowerCase();
+    if (code.startsWith('Arrow')) return code;
+    if (code.startsWith('Shift')) return 'Shift';
+    if (code.startsWith('Control')) return 'Control';
+    return code;
+  }
+  function dispatch(type, code) {
+    const target = document.activeElement && document.activeElement !== document
+      ? document.activeElement : document.body || document.documentElement;
+    target.dispatchEvent(new KeyboardEvent(type, {
+      key: keyName(code), code, bubbles: true, cancelable: true, composed: true
+    }));
+  }
+  function reconcile(next) {
+    for (const code of held) if (!next.has(code)) dispatch('keyup', code);
+    for (const code of next) if (!held.has(code)) dispatch('keydown', code);
+    held.clear();
+    for (const code of next) held.add(code);
+  }
+  function dispatchHoldEvent(type) {
+    const target = document.elementFromPoint(cursorX, cursorY) || document.body || document.documentElement;
+    const init = { bubbles: true, cancelable: true, clientX: cursorX, clientY: cursorY, button: 0, buttons: type.endsWith('down') ? 1 : 0, view: window };
+    if (pointerHoldProfile && typeof PointerEvent !== 'undefined') {
+      target.dispatchEvent(new PointerEvent(type, { ...init, pointerId: 1, pointerType: 'mouse', isPrimary: true }));
+    } else {
+      target.dispatchEvent(new MouseEvent(type, init));
+    }
+  }
+  function releaseAll() {
+    reconcile(new Set());
+    if (pointerHeld) { dispatchHoldEvent(pointerHoldProfile ? 'pointerup' : 'mouseup'); pointerHeld = false; }
+  }
+  function isPressed(button) {
+    return !!button && (button.pressed || button.value > BUTTON_ON);
+  }
+  function snapshot(pad) { return (pad.buttons || []).map(isPressed); }
+  function findFirstButtonPress(pads) {
+    for (const pad of pads) {
+      const now = snapshot(pad);
+      const old = previous.get(pad.index) || [];
+      const fresh = now.some((down, i) => down && !old[i]);
+      previous.set(pad.index, now);
+      if (fresh) return pad;
+    }
+    return null;
+  }
+  function updateAxis(pad, axis, negative, positive, next) {
+    const value = pad.axes?.[axis] || 0;
+    const stateKey = pad.index + ':' + axis;
+    const was = axisLatch.get(stateKey) || 0;
+    let state = was;
+    if (value < -AXIS_ON) state = -1;
+    else if (value > AXIS_ON) state = 1;
+    else if (Math.abs(value) < AXIS_OFF) state = 0;
+    axisLatch.set(stateKey, state);
+    if (state < 0) negative.forEach(code => next.add(code));
+    if (state > 0) positive.forEach(code => next.add(code));
+  }
+  function movePointer(pad, dt) {
+    const x = pad.axes?.[2] || 0;
+    const y = pad.axes?.[3] || 0;
+    if (Math.abs(x) < 0.12 && Math.abs(y) < 0.12) return;
+    cursorX = Math.max(0, Math.min(innerWidth, cursorX + x * dt * 0.75));
+    cursorY = Math.max(0, Math.min(innerHeight, cursorY + y * dt * 0.75));
+    const init = { clientX: cursorX, clientY: cursorY, bubbles: true, cancelable: true, view: window };
+    const target = document.elementFromPoint(cursorX, cursorY) || document;
+    target.dispatchEvent(new MouseEvent('mousemove', init));
+    if (typeof PointerEvent !== 'undefined') {
+      target.dispatchEvent(new PointerEvent('pointermove', {
+        ...init, pointerId: 1, pointerType: 'mouse', isPrimary: true
+      }));
+    }
+  }
+
+  const UI_SELECTOR = [
+    '[role="dialog"]', '[aria-modal="true"]', '.modal', '.overlay', '.screen', '[id="screen" i]',
+    '.menu', '[id*="menu" i]', '[id*="select" i]', '[id*="pause" i]',
+    '[id*="start" i]', '[id*="levels" i]', '[id*="brief" i]',
+    '[id*="result" i]', '[id*="over" i]', '[id*="win" i]', '[id*="lose" i]'
+  ].join(',');
+  const CONTROL_SELECTOR = 'button, [role="button"], [role="menuitem"], [role="option"], a[href], input:not([type="hidden"]), select, textarea, [onclick], [data-level], [data-action], [tabindex]:not([tabindex="-1"])';
+  const nativePadProfile = window.location.pathname.includes('/games/dungeon/') || window.location.pathname.includes('/games/ironhorse/');
+  const pointerHoldProfile = window.location.pathname.includes('/games/golf/');
+  const mouseHoldProfile = window.location.pathname.includes('/games/skyhook/');
+  let pointerHeld = false;
+  const focusStyle = document.createElement('style');
+  focusStyle.textContent = '[data-qwen4-gamepad-focus="true"]{outline:3px solid #7dd3fc!important;outline-offset:3px!important;box-shadow:0 0 0 4px rgba(14,165,233,.28)!important;}';
+  (document.head || document.documentElement).appendChild(focusStyle);
+
+  function visible(el) {
+    if (!el || !el.isConnected || el.disabled || el.getAttribute('aria-disabled') === 'true') return false;
+    const style = getComputedStyle(el);
+    if (style.display === 'none' || style.visibility === 'hidden' || Number(style.opacity) === 0) return false;
+    const rect = el.getBoundingClientRect();
+    return rect.width > 0 && rect.height > 0;
+  }
+  function getUiControls(time, force = false) {
+    if (!force && time - lastUiScan < 120) return cachedUiControls;
+    lastUiScan = time;
+    const roots = Array.from(document.querySelectorAll(UI_SELECTOR)).filter(visible);
+    const controls = [];
+    for (const root of roots) {
+      for (const el of root.querySelectorAll(CONTROL_SELECTOR)) {
+        if (visible(el) && !el.closest('[data-gamepad-ignore]') && !controls.includes(el)) controls.push(el);
+      }
+    }
+    // Some compact games place their active screen directly in a semantic section.
+    if (!controls.length) {
+      for (const root of document.querySelectorAll('section[aria-label], article[aria-label]')) {
+        if (!visible(root)) continue;
+        for (const el of root.querySelectorAll(CONTROL_SELECTOR)) {
+          if (visible(el) && !controls.includes(el)) controls.push(el);
+        }
+      }
+    }
+    cachedUiControls = controls;
+    return controls;
+  }
+  function focusControl(el) {
+    if (!el) return;
+    document.querySelectorAll('[data-qwen4-gamepad-focus="true"]').forEach(node => node.removeAttribute('data-qwen4-gamepad-focus'));
+    if (!el.matches('button, a[href], input, select, textarea, [tabindex]')) el.setAttribute('tabindex', '-1');
+    el.setAttribute('data-qwen4-gamepad-focus', 'true');
+    if (typeof el.focus === 'function') {
+      try { el.focus({ preventScroll: true }); } catch (_) { el.focus(); }
+    }
+  }
+  function ensureUiFocus(controls) {
+    if (!controls.length) return;
+    if (!controls.includes(document.activeElement)) focusControl(controls[0]);
+  }
+  function moveUiFocus(controls, dx, dy) {
+    if (!controls.length) return;
+    ensureUiFocus(controls);
+    const current = document.activeElement;
+    const from = current && current.getBoundingClientRect ? current.getBoundingClientRect() : controls[0].getBoundingClientRect();
+    const cx = from.left + from.width / 2;
+    const cy = from.top + from.height / 2;
+    let best = null;
+    let bestScore = Infinity;
+    for (const el of controls) {
+      if (el === current) continue;
+      const r = el.getBoundingClientRect();
+      const x = r.left + r.width / 2;
+      const y = r.top + r.height / 2;
+      const primary = dx ? (x - cx) * dx : (y - cy) * dy;
+      if (primary <= 3) continue;
+      const secondary = dx ? Math.abs(y - cy) : Math.abs(x - cx);
+      const score = primary + secondary * 2.2;
+      if (score < bestScore) { bestScore = score; best = el; }
+    }
+    if (!best) {
+      // Wrap to the opposite edge when there is no control in the requested direction.
+      bestScore = -Infinity;
+      for (const el of controls) {
+        if (el === current) continue;
+        const r = el.getBoundingClientRect();
+        const x = r.left + r.width / 2;
+        const y = r.top + r.height / 2;
+        const primary = dx ? (x - cx) * dx : (y - cy) * dy;
+        const secondary = dx ? Math.abs(y - cy) : Math.abs(x - cx);
+        const score = primary - secondary * 2.2;
+        if (score > bestScore) { bestScore = score; best = el; }
+      }
+    }
+    focusControl(best);
+  }
+  function directionState(pad) {
+    const dirs = new Set();
+    const pressed = i => isPressed(pad.buttons?.[i]);
+    if (pressed(12)) dirs.add('up');
+    if (pressed(13)) dirs.add('down');
+    if (pressed(14)) dirs.add('left');
+    if (pressed(15)) dirs.add('right');
+    const x = pad.axes?.[0] || 0;
+    const y = pad.axes?.[1] || 0;
+    if (x < -AXIS_ON) dirs.add('left');
+    if (x > AXIS_ON) dirs.add('right');
+    if (y < -AXIS_ON) dirs.add('up');
+    if (y > AXIS_ON) dirs.add('down');
+    return dirs;
+  }
+
+  function applyPad(pad, dt, time, initialPress = false) {
+    const now = snapshot(pad);
+    if (initialPress) previous.set(pad.index, []);
+    const old = previous.get(pad.index) || [];
+    const justPressed = index => !!now[index] && !old[index];
+    const next = new Set();
+    const directions = directionState(pad);
+    const controls = getUiControls(time, justPressed(0) || justPressed(9) || directions.size > 0);
+    const uiMode = controls.length > 0;
+
+    if (uiMode) {
+      ensureUiFocus(controls);
+      for (const dir of directions) {
+        if (dir === 'up' && !uiDirections.has(dir)) moveUiFocus(controls, 0, -1);
+        if (dir === 'down' && !uiDirections.has(dir)) moveUiFocus(controls, 0, 1);
+        if (dir === 'left' && !uiDirections.has(dir)) moveUiFocus(controls, -1, 0);
+        if (dir === 'right' && !uiDirections.has(dir)) moveUiFocus(controls, 1, 0);
+      }
+      if (justPressed(0) || justPressed(9)) {
+        const target = controls.includes(document.activeElement) ? document.activeElement : controls[0];
+        if (target && typeof target.click === 'function') target.click();
+        if (justPressed(0)) uiConsumedButtons.add(0);
+        if (justPressed(9)) uiConsumedButtons.add(9);
+      }
+      for (const dir of directions) {
+        const code = ({up:'ArrowUp',down:'ArrowDown',left:'ArrowLeft',right:'ArrowRight'})[dir];
+        uiConsumedKeys.add(code);
+        uiConsumedKeys.add(({ArrowUp:'KeyW',ArrowDown:'KeyS',ArrowLeft:'KeyA',ArrowRight:'KeyD'})[code]);
+      }
+    }
+    uiDirections.clear();
+    for (const dir of directions) uiDirections.add(dir);
+
+    // Dungeon and Ironhorse already have full native Gamepad API input paths.
+    // Their pollers now use the same selected controller; avoid sending duplicate
+    // keyboard actions (notably B/Escape) while their gameplay is active.
+    if (nativePadProfile && !uiMode) {
+      reconcile(new Set());
+      previous.set(pad.index, now);
+      return;
+    }
+
+    const chordMaps = [
+      [4, ['Digit1','Digit2','Digit3','Digit4']],
+      [5, ['Digit5','Digit6','Digit7','Digit8']],
+      [6, ['KeyJ','KeyZ','KeyB','KeyI']],
+      [7, ['KeyO','KeyK','KeyL','KeyC']],
+      [8, ['KeyH','KeyT','KeyN','KeyS']],
+      [10, ['KeyU','KeyX','KeyP','KeyM']],
+      [11, ['KeyG','KeyF','KeyV','KeyC']]
+    ];
+    const chordedFaces = new Set();
+    const usedModifiers = new Set();
+    if (!uiMode) {
+      for (const [modifier, keys] of chordMaps) {
+        if (!now[modifier]) continue;
+        for (let face = 0; face < 4; face++) {
+          if (!now[face]) continue;
+          next.add(keys[face]);
+          chordedFaces.add(face);
+          usedModifiers.add(modifier);
+          uiConsumedButtons.add(face);
+          uiConsumedButtons.add(modifier);
+        }
+      }
+    }
+    for (const [index, code] of buttonKeys) {
+      const down = !!now[index];
+      if (!down) uiConsumedButtons.delete(index);
+      if (uiMode && (index === 0 || index === 9)) continue;
+      if (uiConsumedButtons.has(index) || chordedFaces.has(index) || usedModifiers.has(index)) continue;
+      if (down) {
+        next.add(code);
+        if (index === 9 && !uiMode) next.add('KeyP');
+      }
+    }
+    for (const [index, code] of dpad) {
+      const down = !!now[index];
+      if (uiMode || (uiConsumedKeys.has(code))) continue;
+      if (down) next.add(code);
+    }
+    // Mirror left stick to both keyboard layouts used throughout the game collection.
+    const axes = pad.axes || [];
+    const x = axes[0] || 0, y = axes[1] || 0;
+    const axisKey = pad.index + ':0';
+    const oldX = axisLatch.get(axisKey) || 0;
+    const axisX = x < -AXIS_ON ? -1 : x > AXIS_ON ? 1 : Math.abs(x) < AXIS_OFF ? 0 : oldX;
+    const axisKeyY = pad.index + ':1';
+    const oldY = axisLatch.get(axisKeyY) || 0;
+    const axisY = y < -AXIS_ON ? -1 : y > AXIS_ON ? 1 : Math.abs(y) < AXIS_OFF ? 0 : oldY;
+    axisLatch.set(axisKey, axisX);
+    axisLatch.set(axisKeyY, axisY);
+    if (!uiMode) {
+      if (axisX < 0 && !uiConsumedKeys.has('ArrowLeft')) { next.add('ArrowLeft'); next.add('KeyA'); }
+      if (axisX > 0 && !uiConsumedKeys.has('ArrowRight')) { next.add('ArrowRight'); next.add('KeyD'); }
+      if (axisY < 0 && !uiConsumedKeys.has('ArrowUp')) { next.add('ArrowUp'); next.add('KeyW'); }
+      if (axisY > 0 && !uiConsumedKeys.has('ArrowDown')) { next.add('ArrowDown'); next.add('KeyS'); }
+    }
+    // Prevent a held menu direction from becoming a movement command after a screen transition.
+    for (const code of Array.from(uiConsumedKeys)) {
+      const stillDown = code.startsWith('Arrow')
+        ? (code === 'ArrowUp' ? directions.has('up') : code === 'ArrowDown' ? directions.has('down') : code === 'ArrowLeft' ? directions.has('left') : directions.has('right'))
+        : (code === 'KeyW' ? directions.has('up') : code === 'KeyS' ? directions.has('down') : code === 'KeyA' ? directions.has('left') : directions.has('right'));
+      if (!stillDown) uiConsumedKeys.delete(code);
+    }
+    reconcile(next);
+    previous.set(pad.index, now);
+    movePointer(pad, dt);
+    if (pointerHoldProfile || mouseHoldProfile) {
+      const wantPointerHold = !uiMode && isPressed(pad.buttons[7]);
+      if (wantPointerHold !== pointerHeld) {
+        dispatchHoldEvent(pointerHoldProfile ? (wantPointerHold ? 'pointerdown' : 'pointerup') : (wantPointerHold ? 'mousedown' : 'mouseup'));
+        pointerHeld = wantPointerHold;
+      }
+    }
+  }
+  const uiDirections = new Set();
+  function padsNow() { return Array.from(navigator.getGamepads() || []).filter(Boolean); }
+
+  function frame(time) {
+    const dt = lastTime ? Math.min(time - lastTime, 50) : 16;
+    lastTime = time;
+    const pads = padsNow();
+    if (activeIndex === null) {
+      const winner = findFirstButtonPress(pads);
+      if (winner) {
+        activeIndex = winner.index;
+        activeId = winner.id || 'Unknown controller';
+        console.info('[Gamepad] Selected first controller to receive a button press:', activeId, activeIndex);
+        window.dispatchEvent(new CustomEvent('qwen4gamepadconnected', {
+          detail: { index: activeIndex, id: activeId, mapping: winner.mapping || '' }
+        }));
+        applyPad(winner, dt, time, true);
+      }
+    } else {
+      const active = pads.find(pad => pad.index === activeIndex);
+      if (!active) {
+        const old = { index: activeIndex, id: activeId };
+        releaseAll();
+        activeIndex = null;
+        activeId = '';
+        uiDirections.clear();
+        uiConsumedButtons.clear();
+        uiConsumedKeys.clear();
+        window.dispatchEvent(new CustomEvent('qwen4gamepaddisconnected', { detail: old }));
+      } else {
+        // Keep non-active snapshots current so a held button cannot steal focus later.
+        for (const pad of pads) if (pad.index !== activeIndex) previous.set(pad.index, snapshot(pad));
+        applyPad(active, dt, time);
+      }
+    }
+    requestAnimationFrame(frame);
+  }
+
+  window.addEventListener('gamepaddisconnected', event => {
+    previous.delete(event.gamepad.index);
+    if (activeIndex === event.gamepad.index) {
+      const old = { index: activeIndex, id: activeId };
+      releaseAll();
+      activeIndex = null;
+      activeId = '';
+      uiDirections.clear();
+      uiConsumedButtons.clear();
+      uiConsumedKeys.clear();
+      window.dispatchEvent(new CustomEvent('qwen4gamepaddisconnected', { detail: old }));
+    }
+  });
+  window.addEventListener('blur', releaseAll);
+  document.addEventListener('visibilitychange', () => { if (document.hidden) releaseAll(); });
+
+  window.Qwen4Gamepad = {
+    get activeIndex() { return activeIndex; },
+    get activeId() { return activeId; },
+    get connected() { return activeIndex !== null; },
+    release: releaseAll
+  };
+  requestAnimationFrame(frame);
+})();

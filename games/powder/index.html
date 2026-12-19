@@ -3326,7 +3326,7 @@ addEventListener('blur',()=>{for(const k in keys)keys[k]=false;if(P)P.charging=f
    The game was keyboard-only for nineteen rounds. A pad now mirrors the keyboard 1:1 (sticks
    carve, A ollies, X grabs, Start pauses) and a touch layer appears on any coarse-pointer
    device, so the game is playable on a laptop trackpad, a console browser or a phone. */
-const touchKeys={ArrowLeft:false,ArrowRight:false,ArrowUp:false,Space:false,ShiftLeft:false};
+const touchKeys={ArrowLeft:false,ArrowRight:false,ArrowUp:false,ArrowDown:false,Space:false,ShiftLeft:false};
 if(matchMedia('(pointer:coarse)').matches)document.body.classList.add('touch');
 [['tL','ArrowLeft'],['tR','ArrowRight'],['tU','ArrowUp'],['tJ','Space']].forEach(([id,code])=>{
  const el=$(id);if(!el)return;
@@ -3345,24 +3345,30 @@ if(matchMedia('(pointer:coarse)').matches)document.body.classList.add('touch');
 });
 let padPrev={};
 function pollPad(){
- const gp=navigator.getGamepads?navigator.getGamepads()[0]:null;
- const map={0:'Space',2:'ShiftLeft',12:'ArrowUp',13:'ArrowDown',14:'ArrowLeft',15:'ArrowRight'};
+ const activeIndex=window.Qwen4Gamepad?.activeIndex;
+ const pads=navigator.getGamepads?navigator.getGamepads():[];
+ const gp=activeIndex===null||activeIndex===undefined?null:pads[activeIndex]||null;
  let any=false;
- if(gp){
-  const ax=gp.axes[0]||0;
-  const st={ArrowLeft:ax<-.35||gp.buttons[14]&&gp.buttons[14].pressed,
-            ArrowRight:ax>.35||gp.buttons[15]&&gp.buttons[15].pressed,
-            ArrowUp:(gp.axes[1]||0)<-.5||(gp.buttons[12]&&gp.buttons[12].pressed)};
-  for(const k in map)st[k]=!!(gp.buttons[map[k]]&&gp.buttons[map[k]].pressed);
-  for(const k in st)if(st[k]!==touchKeys[k]){touchKeys[k]=st[k];any=true}
-  const start=!!(gp.buttons[9]&&gp.buttons[9].pressed);
-  if(start&&!padPrev.start){if(mode==='play'||mode==='crash')doPause();else if(mode==='pause')doResume()}
+ if(gp&&gp.connected){
+  const ax=gp.axes[0]||0, ay=gp.axes[1]||0, b=gp.buttons||[];
+  const down=i=>!!(b[i]&&(b[i].pressed||b[i].value>0.5));
+  const st={
+   ArrowLeft:ax<-.35||down(14), ArrowRight:ax>.35||down(15),
+   ArrowUp:ay<-.35||down(12), ArrowDown:ay>.35||down(13),
+   Space:down(0), ShiftLeft:down(2)
+  };
+  for(const k in touchKeys){const value=!!st[k];if(value!==touchKeys[k]){touchKeys[k]=value;any=true;}}
+  const start=down(9);
+  if(start&&!padPrev.start){if(mode==='play'||mode==='crash')doPause();else if(mode==='pause')doResume();}
   padPrev.start=start;
+ }else{
+  for(const k in touchKeys){if(touchKeys[k]){touchKeys[k]=false;any=true;}}
+  padPrev.start=false;
  }
  if(any&&matchMedia('(pointer:coarse)').matches)document.body.classList.add('touch');
 }
 const kL=()=>keys.ArrowLeft||keys.KeyA||touchKeys.ArrowLeft, kR=()=>keys.ArrowRight||keys.KeyD||touchKeys.ArrowRight,
- kU=()=>keys.ArrowUp||keys.KeyW||touchKeys.ArrowUp, kD=()=>keys.ArrowDown||keys.KeyS,
+ kU=()=>keys.ArrowUp||keys.KeyW||touchKeys.ArrowUp, kD=()=>keys.ArrowDown||keys.KeyS||touchKeys.ArrowDown,
  kGrab=()=>!!(keys.ShiftLeft||keys.ShiftRight||touchKeys.ShiftLeft);
 
 /* ---------- HUD ---------- */
@@ -4727,4 +4733,5 @@ if(location.hash.includes('nosun'))sunSprite.visible=false;
 if(location.hash.includes('nobloom'))bloom.enabled=false;
 if(location.hash.includes('cam')){camera.fov=30;camera.updateProjectionMatrix();window.DBG.zoom=1}
 </script>
+  <script src="../../shared/gamepad.js" defer></script>
 </body></html>
