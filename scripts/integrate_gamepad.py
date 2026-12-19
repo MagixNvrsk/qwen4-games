@@ -15,12 +15,12 @@ for page in sorted(GAMES.glob("*/index.html")):
     if "shared/gamepad.js" in source:
         skipped.append(page.relative_to(ROOT).as_posix())
         continue
-    if not re.search(r"</body\\s*>", source, re.IGNORECASE):
+    if not re.search(r"</body\s*>", source, re.IGNORECASE):
         print(f"ERROR: no closing body tag: {page}", file=sys.stderr)
         sys.exit(1)
     updated, count = re.subn(
-        r"</body\\s*>",
-        f"  {TAG}\\n</body>",
+        r"</body\s*>",
+        f"  {TAG}\n</body>",
         source,
         count=1,
         flags=re.IGNORECASE,
@@ -33,6 +33,6 @@ for page in sorted(GAMES.glob("*/index.html")):
 
 print(f"Gamepad bridge added to {len(changed)} game pages.")
 print(f"Already integrated: {len(skipped)}.")
-if len(changed) == 0 and len(skipped) == 0:
+if not changed and not skipped:
     print("ERROR: no games/*/index.html files found.", file=sys.stderr)
     sys.exit(1)
