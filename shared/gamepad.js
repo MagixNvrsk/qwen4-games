@@ -104,6 +104,9 @@
     '[id*="result" i]', '[id*="over" i]', '[id*="win" i]', '[id*="lose" i]'
   ].join(',');
   const CONTROL_SELECTOR = 'button, [role="button"], [role="menuitem"], [role="option"], a[href], input:not([type="hidden"]), select, textarea, [onclick], [data-level], [data-action], [tabindex]:not([tabindex="-1"])';
+  const focusStyle = document.createElement('style');
+  focusStyle.textContent = '[data-qwen4-gamepad-focus="true"]{outline:3px solid #7dd3fc!important;outline-offset:3px!important;box-shadow:0 0 0 4px rgba(14,165,233,.28)!important;}';
+  (document.head || document.documentElement).appendChild(focusStyle);
 
   function visible(el) {
     if (!el || !el.isConnected || el.disabled || el.getAttribute('aria-disabled') === 'true') return false;
@@ -136,7 +139,9 @@
   }
   function focusControl(el) {
     if (!el) return;
+    document.querySelectorAll('[data-qwen4-gamepad-focus="true"]').forEach(node => node.removeAttribute('data-qwen4-gamepad-focus'));
     if (!el.matches('button, a[href], input, select, textarea, [tabindex]')) el.setAttribute('tabindex', '-1');
+    el.setAttribute('data-qwen4-gamepad-focus', 'true');
     if (typeof el.focus === 'function') {
       try { el.focus({ preventScroll: true }); } catch (_) { el.focus(); }
     }
