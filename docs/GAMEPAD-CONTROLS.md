@@ -38,6 +38,8 @@ Hold a modifier and press a face button to send an additional keyboard shortcut.
 | --- | --- | --- | --- | --- |
 | LB | 1 | 2 | 3 | 4 |
 | RB | 5 | 6 | 7 | 8 |
+| LT | J | Z | B | I |
+| RT | O | K | L | C |
 | View | H | T | N | S |
 | L3 | U | X | P | M |
 | R3 | G | F | V | C |
