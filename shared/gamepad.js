@@ -246,6 +246,8 @@
           next.add(keys[face]);
           chordedFaces.add(face);
           usedModifiers.add(modifier);
+          uiConsumedButtons.add(face);
+          uiConsumedButtons.add(modifier);
         }
       }
     }
