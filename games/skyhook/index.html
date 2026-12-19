@@ -4031,4 +4031,5 @@ ringScr:i=>{const v=S.rings[i].m.position.clone().project(camera);return[(v.x*.5
 cam:()=>['cam',camera.position.x.toFixed(1),camera.position.y.toFixed(1),camera.position.z.toFixed(1),'yaw',camYaw.toFixed(2),'fov',camera.fov.toFixed(0),'spd',P.vel.length().toFixed(1)].join(' '),
 vel:()=>[P.vel.x.toFixed(1),P.vel.y.toFixed(1),P.vel.z.toFixed(1)].join(','),
 scr:i=>{const v=P.pos.clone().project(camera);return[((v.x*.5+.5)*innerWidth)|0,((0.5-v.y*.5)*innerHeight)|0].join(',');}};
-</script></body></html>
+</script>  <script src="../../shared/gamepad.js" defer></script>
+</body></html>
