@@ -34,6 +34,13 @@ for page in PAGES:
     found.update(codes)
     by_game[page.parent.name] = codes
 
+native_pad_games = ("dungeon", "ironhorse", "powder")
+for name in native_pad_games:
+    source = (ROOT / "games" / name / "index.html").read_text(encoding="utf-8")
+    if "function pollPad" not in source or "window.Qwen4Gamepad?.activeIndex" not in source:
+        print(f"ERROR: {name} has a native gamepad poller that bypasses active-controller selection.", file=sys.stderr)
+        sys.exit(1)
+
 missing = sorted(found - SUPPORTED)
 if missing:
     print("ERROR: game keyboard shortcuts without an Xbox mapping:", file=sys.stderr)
@@ -43,4 +50,5 @@ if missing:
     sys.exit(1)
 
 print(f"Verified {len(found)} distinct keyboard codes across {len(PAGES)} games.")
+print("All native gamepad pollers use the first-button-selected controller.")
 print("Every discovered code is available through direct controls, stick input, or a documented Xbox chord.")
