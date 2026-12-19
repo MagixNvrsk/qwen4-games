@@ -103,7 +103,7 @@
     '[id*="start" i]', '[id*="levels" i]', '[id*="brief" i]',
     '[id*="result" i]', '[id*="over" i]', '[id*="win" i]', '[id*="lose" i]'
   ].join(',');
-  const CONTROL_SELECTOR = 'button, [role="button"], a[href], input:not([type="hidden"]), select, textarea, [tabindex]:not([tabindex="-1"])';
+  const CONTROL_SELECTOR = 'button, [role="button"], [role="menuitem"], [role="option"], a[href], input:not([type="hidden"]), select, textarea, [onclick], [data-level], [data-action], [tabindex]:not([tabindex="-1"])';
 
   function visible(el) {
     if (!el || !el.isConnected || el.disabled || el.getAttribute('aria-disabled') === 'true') return false;
@@ -136,6 +136,7 @@
   }
   function focusControl(el) {
     if (!el) return;
+    if (!el.matches('button, a[href], input, select, textarea, [tabindex]')) el.setAttribute('tabindex', '-1');
     if (typeof el.focus === 'function') {
       try { el.focus({ preventScroll: true }); } catch (_) { el.focus(); }
     }
