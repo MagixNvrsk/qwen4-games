@@ -238,6 +238,8 @@
     const chordMaps = [
       [4, ['Digit1','Digit2','Digit3','Digit4']],
       [5, ['Digit5','Digit6','Digit7','Digit8']],
+      [6, ['KeyJ','KeyZ','KeyB','KeyI']],
+      [7, ['KeyO','KeyK','KeyL','KeyC']],
       [8, ['KeyH','KeyT','KeyN','KeyS']],
       [10, ['KeyU','KeyX','KeyP','KeyM']],
       [11, ['KeyG','KeyF','KeyV','KeyC']]
