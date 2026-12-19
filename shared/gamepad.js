@@ -104,7 +104,7 @@
     '[id*="result" i]', '[id*="over" i]', '[id*="win" i]', '[id*="lose" i]'
   ].join(',');
   const CONTROL_SELECTOR = 'button, [role="button"], [role="menuitem"], [role="option"], a[href], input:not([type="hidden"]), select, textarea, [onclick], [data-level], [data-action], [tabindex]:not([tabindex="-1"])';
-  const nativePadProfile = /\\/games\\/(?:dungeon|ironhorse)\\//i.test(window.location.pathname);
+  const nativePadProfile = window.location.pathname.includes('/games/dungeon/') || window.location.pathname.includes('/games/ironhorse/');
   const focusStyle = document.createElement('style');
   focusStyle.textContent = '[data-qwen4-gamepad-focus="true"]{outline:3px solid #7dd3fc!important;outline-offset:3px!important;box-shadow:0 0 0 4px rgba(14,165,233,.28)!important;}';
   (document.head || document.documentElement).appendChild(focusStyle);
