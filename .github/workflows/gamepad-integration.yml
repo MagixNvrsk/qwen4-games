@@ -6,6 +6,7 @@ on:
     paths:
       - 'shared/gamepad.js'
       - 'scripts/integrate_gamepad.py'
+      - 'scripts/check_gamepad_key_coverage.py'
       - '.github/workflows/gamepad-integration.yml'
 
 permissions:
@@ -24,6 +25,8 @@ jobs:
           python-version: '3.x'
       - name: Validate shared Gamepad API bridge syntax
         run: node --check shared/gamepad.js
+      - name: Audit keyboard shortcut coverage across all games
+        run: python scripts/check_gamepad_key_coverage.py
       - name: Inject shared bridge into every game
         run: python scripts/integrate_gamepad.py
       - name: Verify all standalone games are integrated
