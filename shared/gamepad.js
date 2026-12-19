@@ -104,6 +104,7 @@
     '[id*="result" i]', '[id*="over" i]', '[id*="win" i]', '[id*="lose" i]'
   ].join(',');
   const CONTROL_SELECTOR = 'button, [role="button"], [role="menuitem"], [role="option"], a[href], input:not([type="hidden"]), select, textarea, [onclick], [data-level], [data-action], [tabindex]:not([tabindex="-1"])';
+  const nativePadProfile = /\\/games\\/(?:dungeon|ironhorse)\\//i.test(window.location.pathname);
   const focusStyle = document.createElement('style');
   focusStyle.textContent = '[data-qwen4-gamepad-focus="true"]{outline:3px solid #7dd3fc!important;outline-offset:3px!important;box-shadow:0 0 0 4px rgba(14,165,233,.28)!important;}';
   (document.head || document.documentElement).appendChild(focusStyle);
@@ -234,6 +235,15 @@
     }
     uiDirections.clear();
     for (const dir of directions) uiDirections.add(dir);
+
+    // Dungeon and Ironhorse already have full native Gamepad API input paths.
+    // Their pollers now use the same selected controller; avoid sending duplicate
+    // keyboard actions (notably B/Escape) while their gameplay is active.
+    if (nativePadProfile && !uiMode) {
+      reconcile(new Set());
+      previous.set(pad.index, now);
+      return;
+    }
 
     const chordMaps = [
       [4, ['Digit1','Digit2','Digit3','Digit4']],
