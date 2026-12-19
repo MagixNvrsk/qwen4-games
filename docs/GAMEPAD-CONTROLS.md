@@ -30,6 +30,8 @@ The bridge uses the visible HTML controls inside menu, dialog, pause, level-sele
 | Left stick | Arrow keys + WASD |
 | Right stick | Mouse/pointer movement for games that use aiming |
 
+In **Golf**, holding RT performs the pointer-down/hold/release sequence used to charge and shoot a putt. In **Skyhook**, holding RT holds the grappling action. The right stick positions the pointer for both games.
+
 ## Extended actions
 
 Hold a modifier and press a face button to send an additional keyboard shortcut. The modifier's normal action is suppressed while the combination is held.
