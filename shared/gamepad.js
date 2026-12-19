@@ -115,8 +115,8 @@
     const rect = el.getBoundingClientRect();
     return rect.width > 0 && rect.height > 0;
   }
-  function getUiControls(time) {
-    if (time - lastUiScan < 120) return cachedUiControls;
+  function getUiControls(time, force = false) {
+    if (!force && time - lastUiScan < 120) return cachedUiControls;
     lastUiScan = time;
     const roots = Array.from(document.querySelectorAll(UI_SELECTOR)).filter(visible);
     const controls = [];
@@ -208,9 +208,9 @@
     const old = previous.get(pad.index) || [];
     const justPressed = index => !!now[index] && !old[index];
     const next = new Set();
-    const controls = getUiControls(time);
-    const uiMode = controls.length > 0;
     const directions = directionState(pad);
+    const controls = getUiControls(time, justPressed(0) || justPressed(9) || directions.size > 0);
+    const uiMode = controls.length > 0;
 
     if (uiMode) {
       ensureUiFocus(controls);
