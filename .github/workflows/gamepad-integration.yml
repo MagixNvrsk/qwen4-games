@@ -5,6 +5,7 @@ on:
     branches: [gamepad-support]
     paths:
       - 'shared/gamepad.js'
+      - 'games/**'
       - 'scripts/integrate_gamepad.py'
       - 'scripts/check_gamepad_key_coverage.py'
       - '.github/workflows/gamepad-integration.yml'
