@@ -4702,10 +4702,10 @@ function pollPad(){
   const v=i=>{const b=gp.buttons[i];return b?(b.value!==undefined?b.value:(b.pressed?1:0)):0;};
   const now={jump:bt(0),punch:bt(2),adr:bt(1),pause:bt(9),
     sprint:v(7)>0.3||bt(12),brake:v(6)>0.3||bt(13),slide:bt(5)||bt(4)};
-  for(const k in now)if(now[k]&&!PAD._b[k]){
+  for(const k in now)if(now[k]&&!PAD._b[k]&&S.mode==='play'){
     if(k==='jump')jump();else if(k==='punch')doPunch();
     else if(k==='adr')adrBurst();
-    else if(k==='pause'&&S.mode==='play'){sfx('ui');setMode('pause');}
+    else if(k==='pause'){sfx('ui');setMode('pause');}
   }
   PAD._b=now;
 }
