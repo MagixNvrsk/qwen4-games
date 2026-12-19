@@ -54,7 +54,19 @@
     held.clear();
     for (const code of next) held.add(code);
   }
-  function releaseAll() { reconcile(new Set()); }
+  function dispatchHoldEvent(type) {
+    const target = document.elementFromPoint(cursorX, cursorY) || document.body || document.documentElement;
+    const init = { bubbles: true, cancelable: true, clientX: cursorX, clientY: cursorY, button: 0, buttons: type.endsWith('down') ? 1 : 0, view: window };
+    if (pointerHoldProfile && typeof PointerEvent !== 'undefined') {
+      target.dispatchEvent(new PointerEvent(type, { ...init, pointerId: 1, pointerType: 'mouse', isPrimary: true }));
+    } else {
+      target.dispatchEvent(new MouseEvent(type, init));
+    }
+  }
+  function releaseAll() {
+    reconcile(new Set());
+    if (pointerHeld) { dispatchHoldEvent(pointerHoldProfile ? 'pointerup' : 'mouseup'); pointerHeld = false; }
+  }
   function isPressed(button) {
     return !!button && (button.pressed || button.value > BUTTON_ON);
   }
@@ -105,6 +117,9 @@
   ].join(',');
   const CONTROL_SELECTOR = 'button, [role="button"], [role="menuitem"], [role="option"], a[href], input:not([type="hidden"]), select, textarea, [onclick], [data-level], [data-action], [tabindex]:not([tabindex="-1"])';
   const nativePadProfile = window.location.pathname.includes('/games/dungeon/') || window.location.pathname.includes('/games/ironhorse/');
+  const pointerHoldProfile = window.location.pathname.includes('/games/golf/');
+  const mouseHoldProfile = window.location.pathname.includes('/games/skyhook/');
+  let pointerHeld = false;
   const focusStyle = document.createElement('style');
   focusStyle.textContent = '[data-qwen4-gamepad-focus="true"]{outline:3px solid #7dd3fc!important;outline-offset:3px!important;box-shadow:0 0 0 4px rgba(14,165,233,.28)!important;}';
   (document.head || document.documentElement).appendChild(focusStyle);
@@ -311,6 +326,13 @@
     reconcile(next);
     previous.set(pad.index, now);
     movePointer(pad, dt);
+    if (pointerHoldProfile || mouseHoldProfile) {
+      const wantPointerHold = !uiMode && isPressed(pad.buttons[7]);
+      if (wantPointerHold !== pointerHeld) {
+        dispatchHoldEvent(pointerHoldProfile ? (wantPointerHold ? 'pointerdown' : 'pointerup') : (wantPointerHold ? 'mousedown' : 'mouseup'));
+        pointerHeld = wantPointerHold;
+      }
+    }
   }
   const uiDirections = new Set();
   function padsNow() { return Array.from(navigator.getGamepads() || []).filter(Boolean); }
