@@ -1,0 +1,37 @@
+name: Integrate shared gamepad support
+
+on:
+  push:
+    branches: [gamepad-support]
+    paths:
+      - 'shared/gamepad.js'
+      - 'scripts/integrate_gamepad.py'
+      - '.github/workflows/gamepad-integration.yml'
+
+permissions:
+  contents: write
+
+jobs:
+  integrate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: gamepad-support
+          token: ${{ secrets.GITHUB_TOKEN }}
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.x'
+      - name: Inject shared bridge into every game
+        run: python scripts/integrate_gamepad.py
+      - name: Commit integrated game pages
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add games/*/index.html
+          if git diff --cached --quiet; then
+            echo "All game pages already include the shared bridge."
+            exit 0
+          fi
+          git commit -m "Add Xbox and multi-controller support to all games"
+          git push
