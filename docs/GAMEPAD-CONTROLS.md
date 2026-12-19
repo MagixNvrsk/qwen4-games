@@ -1,0 +1,53 @@
+# Xbox Gamepad Controls
+
+The shared bridge is loaded by all 21 standalone games from `shared/gamepad.js`.
+
+## Menu and screen navigation
+
+- **D-pad / Left stick** — move focus between visible menu buttons and controls.
+- **A** — activate the focused button or menu item.
+- **B** — back, cancel, or close the current menu (the game's Escape action).
+- **Start** — activate the focused item; during gameplay it also sends the game's pause shortcut.
+- Focus moves geometrically between visible controls and wraps at the edge of a menu.
+
+The bridge uses the visible HTML controls inside menu, dialog, pause, level-select, start, and result screens. Keyboard and touch controls remain available.
+
+## Standard Xbox layout
+
+| Xbox control | Default action |
+| --- | --- |
+| A | Space / primary action |
+| B | Escape / back |
+| X | E |
+| Y | Q |
+| LB / RB | Shift |
+| LT / RT | F / G |
+| View / Back | Tab |
+| Start | Enter; also P while playing |
+| Left-stick click (L3) | M / sound toggle where supported |
+| Right-stick click (R3) | R / restart where supported |
+| D-pad | Arrow keys |
+| Left stick | Arrow keys + WASD |
+| Right stick | Mouse/pointer movement for games that use aiming |
+
+## Extended actions
+
+Hold a modifier and press a face button to send an additional keyboard shortcut. The modifier's normal action is suppressed while the combination is held.
+
+| Hold | A | B | X | Y |
+| --- | --- | --- | --- | --- |
+| LB | 1 | 2 | 3 | 4 |
+| RB | 5 | 6 | 7 | 8 |
+| View | H | T | N | S |
+| L3 | U | X | P | M |
+| R3 | G | F | V | C |
+
+These combinations expose number-key level/boon/tower selection and less common game actions without removing the standard face-button mappings.
+
+## Controller selection
+
+The first controller that produces a fresh button press becomes active. It remains active until it disconnects; another connected controller cannot take over merely by pressing a button. After disconnect, the next controller must make a fresh press to become active.
+
+## Browser requirements and test status
+
+The browser must support the Gamepad API. In normal browser security contexts, serve the games over HTTPS or localhost. This repository change is statically validated by GitHub Actions; a physical Xbox controller and multiple-controller setup still need hands-on testing on the target browser/device.
