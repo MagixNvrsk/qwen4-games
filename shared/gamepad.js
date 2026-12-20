@@ -129,9 +129,10 @@
   ].join(',');
   const CONTROL_SELECTOR = 'button, [role="button"], [role="menuitem"], [role="option"], a[href], input:not([type="hidden"]), select, textarea, [onclick], [data-level], [data-action], [tabindex]:not([tabindex="-1"])';
   const nativePadProfile = /\/games\/(dungeon|ironhorse|powder)\//.test(window.location.pathname);
-  // These two games expose horizontal steering through a reversed in-game yaw convention.
-  // Keep D-pad semantics unchanged; invert only the analog X axis for their stick input.
-  const invertHorizontalAxis = /\/games\/(powder|firehawk|kaiju)\//.test(window.location.pathname);
+  // Controller testing confirmed the common-bridge games use the opposite horizontal
+  // convention from the physical stick. Invert analog X for those games globally.
+  // Keep the already-corrected exceptions unchanged; native pollers own Dungeon/Ironhorse/Powder.
+  const invertHorizontalAxis = !/\/games\/(powder|firehawk|kaiju)\//.test(window.location.pathname);
   const horizontalAxis = pad => (pad.axes?.[0] || 0) * (invertHorizontalAxis ? -1 : 1);
   const pointerHoldProfile = window.location.pathname.includes('/games/golf/');
   const mouseHoldProfile = window.location.pathname.includes('/games/skyhook/');
