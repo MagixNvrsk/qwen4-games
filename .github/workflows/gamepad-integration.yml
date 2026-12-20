@@ -44,7 +44,7 @@ jobs:
           assert not missing, f'Missing gamepad bridge: {missing}'
           print(f'Validated shared gamepad integration in all {len(pages)} games.')
           PY
-      - name: Verify controller catalog navigation and game return links
+      - name: Verify gamepad navigation in both catalog sections
         run: |
           python - <<'PY'
           from pathlib import Path
@@ -58,11 +58,11 @@ jobs:
           assert 'now.map((down, i) => !!down && !freshInitialButtons.has(i))' in bridge
           assert "(dungeon|ironhorse|powder)" in bridge
           assert 'UI navigation' in bridge
-          assert 'id = \'qwen4-catalog-link\'' in bridge
-          assert "catalogLink.href = /\\/magix\\/[^/]+\\.html$/.test(window.location.pathname) ? '../index.html' : '../../index.html';" in bridge
           assert "magix\\/[^/]+\\.html)$/.test(window.location.pathname)" in bridge
-          assert "'#grid'" in bridge or "'#grid'" in bridge
+          assert "'#grid'" in bridge and "'#magix-grid'" in bridge
           assert 'shared/gamepad.js' in catalog
+          assert 'overlay-back' not in catalog and 'В каталог' not in catalog
+          assert 'catalogLink' not in bridge and 'qwen4-catalog-link' not in bridge
           assert 'D-pad / left stick selects a game' in catalog
           assert 'const ax=-(gp.axes[0]||0)' in powder
           assert "if (index === 8 || (uiMode && (index === 0 || index === 9)) || (!uiMode && index === 1)) continue;" in bridge
@@ -79,10 +79,6 @@ jobs:
           assert 'uiModeOverride === null ? automaticUiMode : uiModeOverride' in bridge
           assert 'if (index === 8 || (uiMode && (index === 0 || index === 9))' in bridge
           assert "[8, ['KeyH','KeyT','KeyN','KeyS']]" not in bridge
-          assert "catalogLink.hidden = true" in bridge
-          assert 'catalogLink.hidden = !uiMode' in bridge
-          assert "catalogLink.style.display = uiMode ? 'block' : 'none'" in bridge
-          assert "catalogLink.setAttribute('aria-hidden', uiMode ? 'false' : 'true')" in bridge
           harvest = Path('games/harvest/index.html').read_text(encoding='utf-8')
           assert 'window.__QWEN4_GAMEPAD_UI_ACTIVE__ = () => !state.started || paused || state.over || state.finished;' in harvest
           assert 'else if (!state.over && !state.finished) setPaused(!paused);' in harvest
@@ -103,7 +99,7 @@ jobs:
           assert 'QWEN4 GAMES' in catalog and 'MAGIX GAMES' in catalog
           assert 'const MAGIX_GAMES' in catalog
           assert 'nativeMagixPadProfile' in bridge
-          print(f'Catalog navigation and all {len(pages)} Qwen4 + {len(magix_pages)} Magix game integrations verified.')
+          print(f'Gamepad navigation in both catalog sections and all {len(pages)} Qwen4 + {len(magix_pages)} Magix game integrations verified.')
           PY
       - name: Commit integrated game pages
         run: |
