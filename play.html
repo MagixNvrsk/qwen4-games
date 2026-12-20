@@ -36,7 +36,17 @@ html,body{width:100%;height:100%;margin:0;overflow:hidden;background:#050609;col
   }
   const frame = document.getElementById('player');
   frame.src = raw;
-  frame.addEventListener('load', () => { try { frame.contentWindow.focus(); } catch {} });
+  frame.addEventListener('load', () => {
+    try {
+      const doc = frame.contentDocument;
+      if (doc && doc.head) {
+        const fit = doc.createElement('style');
+        fit.textContent = 'html,body{width:100%!important;height:100%!important;min-height:100%!important;margin:0!important;overflow:hidden!important}';
+        doc.head.appendChild(fit);
+      }
+      frame.contentWindow.focus();
+    } catch {}
+  });
   document.getElementById('back').addEventListener('click', () => { location.href = './'; });
   const button = document.getElementById('fullscreen');
   async function enterFullscreen() {
