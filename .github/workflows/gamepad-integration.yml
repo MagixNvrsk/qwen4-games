@@ -72,7 +72,8 @@ jobs:
           assert 'explicitUiMode === null ? controls.length > 0 : explicitUiMode' in bridge
           assert 'let uiModeOverride = null' in bridge
           assert 'if (justPressed(8)) uiModeOverride = !(uiModeOverride === null ? automaticUiMode : uiModeOverride);' in bridge
-          assert 'const uiMode = uiModeOverride === null ? automaticUiMode : uiModeOverride;' in bridge
+          assert 'const uiMode = explicitUiMode === true' in bridge
+          assert 'uiModeOverride === null ? automaticUiMode : uiModeOverride' in bridge
           assert 'if (index === 8 || (uiMode && (index === 0 || index === 9))' in bridge
           assert "[8, ['KeyH','KeyT','KeyN','KeyS']]" not in bridge
           assert "catalogLink.hidden = true" in bridge
