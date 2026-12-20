@@ -2,7 +2,7 @@ import fs from 'node:fs/promises';
 import { chromium } from 'playwright';
 
 const html = await fs.readFile('index.html', 'utf8');
-const match = html.match(/const MAGIX_GAMES = (\\[[\\s\\S]*?\\]);/);
+const match = html.match(/const MAGIX_GAMES = (\[[\s\\S]*?\]);/);
 if (!match) throw new Error('MAGIX_GAMES list not found in index.html');
 const games = JSON.parse(match[1]);
 await fs.mkdir('assets/magix-thumbs', { recursive: true });
