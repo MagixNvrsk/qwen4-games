@@ -116,9 +116,11 @@ html,body{width:100%;height:100%;margin:0;overflow:hidden;background:#050609;col
       const buttons = pad.buttons || [];
       const pressed = index => !!buttons[index] && (buttons[index].pressed || buttons[index].value > 0.5);
       const old = exitPadPrevious.get(pad.index) || [];
-      if (pressed(8) && !old[8]) showExitDialog();
-      if (exitOpen && pressed(0) && !old[0]) closeToCatalog();
-      if (exitOpen && pressed(1) && !old[1]) hideExitDialog();
+      const selectPressed = pressed(8) && !old[8];
+      if (selectPressed) showExitDialog();
+      // Do not let a simultaneous Select+A chord confirm the exit immediately.
+      if (exitOpen && !selectPressed && pressed(0) && !old[0]) closeToCatalog();
+      if (exitOpen && !selectPressed && pressed(1) && !old[1]) hideExitDialog();
       exitPadPrevious.set(pad.index, buttons.map(b => !!b && (b.pressed || b.value > 0.5)));
     }
     requestAnimationFrame(pollExitGamepads);
