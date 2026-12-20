@@ -375,6 +375,7 @@ hr{border:0;border-top:1px solid var(--line);margin:20px 0}
 }
 @media(prefers-reduced-motion:reduce){*,*:before,*:after{animation-duration:.01ms!important;transition-duration:.01ms!important}}
 </style>
+<style id="gamepad-input-mode">.gamepad-controls{display:none!important}.gamepad-connected .keyboard-controls{display:none!important}.gamepad-connected .gamepad-controls{display:block!important}.gamepad-connected button:focus{outline:3px solid var(--gold);outline-offset:4px}</style>
 </head>
 <body>
 <div id="game" class="screen" hidden>
@@ -2223,8 +2224,84 @@ function createWorld(){
 }
 
 /* Управление и игровой процесс */
-const keys={},joy={x:0,y:0};
+const keys={},joy={x:0,y:0},gamepadLook={x:0,y:0};
+let gamepadConnected=false;
 let touchRun=false,jumpQueued=false,lookId=null,stickId=null,lookX=0,lookY=0,downX=0,downY=0;
+
+/* Поддержка стандартных Xbox/Microsoft Gamepad API */
+const gamepadButtonStates=new Map();
+let activeGamepadIndex=-1,gamepadRun=false;
+
+let gamepadNavAxisX=0,gamepadNavAxisY=0;
+function gamepadNavigate(pad,pressed){
+ const axes=pad.axes||[],x=Number(axes[0])||0,y=Number(axes[1])||0;
+ let direction=0;
+ if(pressed(12)||(y<-.55&&gamepadNavAxisY>=-.55))direction=-1;
+ else if(pressed(13)||(y>.55&&gamepadNavAxisY<=.55))direction=1;
+ else if(pressed(14)||(x<-.55&&gamepadNavAxisX>=-.55))direction=-1;
+ else if(pressed(15)||(x>.55&&gamepadNavAxisX<=.55))direction=1;
+ gamepadNavAxisX=x;gamepadNavAxisY=y;
+ const buttons=[...document.querySelectorAll('button:not(:disabled),[role="button"],a[href]')].filter(el=>el.getClientRects().length&&!el.classList.contains('close')&&getComputedStyle(el).visibility!=='hidden');
+ if(direction&&buttons.length){
+  let index=buttons.indexOf(document.activeElement);
+  index=index<0?(direction>0?0:buttons.length-1):(index+direction+buttons.length)%buttons.length;
+  buttons[index].focus();
+ }
+ if(pressed(0)){
+  let target=buttons.includes(document.activeElement)?document.activeElement:(buttons.includes(document.querySelector('#start-btn'))?document.querySelector('#start-btn'):buttons[0]);
+  if(target){target.focus();target.click()}
+ }
+ if(pressed(1))gamepadBack();
+}
+
+function gamepadBack(){
+ if(!$('modal').hidden){
+  if(backAction){backAction();return}
+  const close=$('panel').querySelector('.close');
+  if(close){close.click();return}
+  if(enterAction){enterAction();return}
+  closePanel();return;
+ }
+ if(active&&playing)pause();
+}
+function updateGamepad(dt){
+ const pads=Array.from(navigator.getGamepads?.()||[]).filter(Boolean).sort((a,b)=>a.index-b.index);
+ gamepadConnected=pads.length>0;
+ document.body.classList.toggle('gamepad-connected',gamepadConnected);
+ const connected=new Set(pads.map(p=>p.index)),previous=new Map(gamepadButtonStates);
+ for(const index of gamepadButtonStates.keys())if(!connected.has(index))gamepadButtonStates.delete(index);
+ if(!connected.has(activeGamepadIndex))activeGamepadIndex=-1;
+ const states=new Map(),edges=[];
+ for(const pad of pads){
+  const now=Array.from(pad.buttons||[],b=>!!(b&&(b.pressed||b.value>.5)));
+  const prev=previous.get(pad.index)||[];
+  if(now.some((v,i)=>v&&!prev[i])||(pad.axes||[]).some(v=>Math.abs(Number(v)||0)>.25))edges.push(pad.index);
+  states.set(pad.index,now);
+ }
+ let selectedNow=false;
+ if(activeGamepadIndex<0&&edges.length){activeGamepadIndex=edges[0];selectedNow=true}
+ for(const [index,state] of states)gamepadButtonStates.set(index,state);
+ const pad=pads.find(p=>p.index===activeGamepadIndex);
+ if(!pad){joy.x=joy.y=0;gamepadRun=false;gamepadLook.x=gamepadLook.y=0;gamepadNavAxisX=gamepadNavAxisY=0;return}
+ const b=pad.buttons||[],down=i=>!!(b[i]&&(b[i].pressed||b[i].value>.5));
+ const current=Array.from(b,x=>!!(x&&(x.pressed||x.value>.5))),old=previous.get(pad.index)||[];
+ const justPressed=i=>!!current[i]&&!old[i];
+ const uiPressed=i=>!!current[i]&&!old[i];
+ if(!active||!playing||!$('modal').hidden){
+  joy.x=joy.y=0;gamepadRun=false;gamepadLook.x=gamepadLook.y=0;gamepadNavigate(pad,uiPressed);return;
+ }
+ const axis=v=>Math.abs(v)>.18?v:0;
+ joy.x=axis(pad.axes?.[0]||0);joy.y=axis(pad.axes?.[1]||0);
+ gamepadLook.x=axis(pad.axes?.[2]||0);gamepadLook.y=axis(pad.axes?.[3]||0);
+ gamepadRun=down(4)||down(5)||down(7)||down(10);
+ if(justPressed(0))jumpQueued=true;
+ if(justPressed(2))use();
+ if(justPressed(3))dropBread();
+ if(justPressed(1))faceTarget();
+ if(justPressed(8))openMap(resume);
+ if(justPressed(9))pause();
+}
+
 let particles=[],bannerTimer=0,wallTimer=0,ambientTimer=0,autoSave=0,helpedLock=false;
 function clearControls(){
  for(let k in keys)delete keys[k];
@@ -2256,7 +2333,7 @@ function watchTalk(){
  if(level===11)lines.push('Я напишу ответ. Только помоги мне решить, как его отправить. Идём к воротам.');
  talk(level===0?'Ночной Сторож':'Элиас',level<6?'Ночной Сторож':'Спутник рассвета',lines,()=>{
   D.watch=true;targetId='gate';persist();resume();chord([330,494,659],.1);
-  toast('Ворота открылись. Пройдите через них или нажмите E рядом.');
+  toast('Ворота открылись. Пройдите через них или '+(gamepadConnected?'нажмите X рядом.':'нажмите E рядом.'));
  });
 }
 function touchStatue(i){
@@ -2314,7 +2391,7 @@ function use(){
  if(ride>=0){dismount();return}
  near=findNear();
  if(near){near.use();refreshHUD()}
- else toast('Подойдите ближе к огоньку, жителю или памятнику. Карта открывается клавишей Tab.',2200);
+ else toast('Подойдите ближе к огоньку, жителю или памятнику. '+(gamepadConnected?'Карта: View / Back.':'Карта открывается клавишей Tab.'),2200);
 }
 function hurt(){
  if(player.invuln>0||ride>=0)return;
@@ -2360,11 +2437,11 @@ function faceTarget(){
 }
 function advancePlayer(dt){
  let p=player;
- p.yaw+=((keys.ArrowRight?1:0)-(keys.ArrowLeft?1:0))*dt*1.85;
- p.pitch=clamp(p.pitch+((keys.KeyI?1:0)-(keys.KeyK?1:0))*dt*1.4,-1.22,1.25);
+ p.yaw+=((keys.ArrowRight?1:0)-(keys.ArrowLeft?1:0))*dt*1.85+gamepadLook.x*dt*2.7;
+ p.pitch=clamp(p.pitch+((keys.KeyI?1:0)-(keys.KeyK?1:0))*dt*1.4-gamepadLook.y*dt*2.2,-1.22,1.25);
  let ix=(keys.KeyD?1:0)-(keys.KeyA?1:0)+joy.x,iz=(keys.KeyW||keys.ArrowUp?1:0)-(keys.KeyS||keys.ArrowDown?1:0)-joy.y;
  let len=hypot(ix,iz);if(len>1){ix/=len;iz/=len}
- const run=(keys.ShiftLeft||keys.ShiftRight||touchRun)&&len>.1&&!p.tired;
+ const run=(keys.ShiftLeft||keys.ShiftRight||touchRun||gamepadRun)&&len>.1&&!p.tired;
  if(run){p.stamina=Math.max(0,p.stamina-dt*(ride<0?17:7));if(p.stamina<=0)p.tired=true}
  else{p.stamina=Math.min(100,p.stamina+dt*(len>.1?10:18));if(p.stamina>24)p.tired=false}
  const wet=p.y<.01&&level!==4,sp=(ride<0?(run?9.8:5.55):vehicles[ride].kind==='horse'?(run?17:10.2):(run?19:11.8))*(wet?.54:1);
@@ -2735,7 +2812,7 @@ function chapterIntro(){
  if(level===6)text=['Шесть маяков снова горят. Но солнце не отражается в воде. На обороте старой карты проступают ещё шесть долин — и печать Лады, матери Элиаса.',C.intro];
  storyBook((level===0?'Пролог':level===6?'Книга II':'Глава '+roman[level])+' · '+BOOKS[level<6?0:1],level===0?'Потерянное письмо':C.name,text,()=>{
   resume();banner(C.name,C.sub);chord([392,523,659],.15,.75);
-  if(level===0)setTimeout(()=>{if(playing&&level===0&&!D.met)toast(mobile?'Левый круг — движение. Ведите пальцем по миру, чтобы смотреть вокруг.':'WASD — идти · Тяните мышью для обзора · Q — повернуться к цели · E — действие',6000)},3300);
+  if(level===0)setTimeout(()=>{if(playing&&level===0&&!D.met)toast(gamepadConnected?'Левый стик — движение · правый стик — обзор · A — действие · B — цель · Start — пауза':mobile?'Левый круг — движение. Ведите пальцем по миру, чтобы смотреть вокруг.':'WASD — идти · Тяните мышью для обзора · Q — повернуться к цели · E — действие',6000)},3300);
  },level>=6?'feather':'lantern','Войти в долину');
 }
 function talk(name,role,lines,onDone=resume){
@@ -2743,7 +2820,7 @@ function talk(name,role,lines,onDone=resume){
  function draw(){
   const next=()=>{if(++i<lines.length){tone(430+i*25,.09,'triangle',.06);draw()}else onDone()};
   panel(`<div class="speaker"><div class="badge">${I('person',27)}</div><div><h2>${name}</h2><div class="eyebrow">${role}</div></div></div>
-  <p class="lead">${lines[i]}</p><div class="spread"><span class="muted small">${i+1} / ${lines.length} · Запись в дневнике</span><button class="primary" id="talk-next">${i===lines.length-1?'Закончить':'Дальше'} ${mobile?I('arrow',17):'<span>· E</span>'}</button></div>`,'',onDone,next,'talk');
+  <p class="lead">${lines[i]}</p><div class="spread"><span class="muted small">${i+1} / ${lines.length} · Запись в дневнике</span><button class="primary" id="talk-next">${i===lines.length-1?'Закончить':'Дальше'} ${gamepadConnected?'<span>· A</span>':mobile?I('arrow',17):'<span>· E</span>'}</button></div>`,'',onDone,next,'talk');
   $('talk-next').onclick=next;
  }
  tone(415,.1,'triangle',.06);draw();
@@ -2769,7 +2846,7 @@ function pause(){
 function openHelp(back=closePanel){
  panel(`<div class="eyebrow">Памятка путнику</div><h2>Дорога найдётся</h2>
  <p>В двенадцати долинах нужно вернуть свет маякам и доставить потерянное письмо. Путешествуйте по сюжету или выберите любую главу в книге.</p>
- <div class="help-grid">
+ <div class="help-grid keyboard-controls">
  <div><i class="key">WASD</i> Движение</div><div><i class="key">Мышь</i> Тянуть для обзора, щелчок — захват</div>
  <div><i class="key">← →</i> Поворот камеры</div><div><i class="key">Q</i> Повернуться к выбранной цели</div>
  <div><i class="key">E</i> Взаимодействие, разговор, транспорт</div><div><i class="key">Shift</i> Бег или галоп</div>
@@ -3268,6 +3345,7 @@ function loop(now){
  requestAnimationFrame(loop);
  if(document.hidden)return;
  let dt=clamp((now-frameTime)/1000,0,.05);frameTime=now;
+ updateGamepad(dt);
  if(!active){
   if(!reduceMotion&&now-lastCover>32&&$('modal').hidden){paintFx(now*.001);lastCover=now}
   return;
