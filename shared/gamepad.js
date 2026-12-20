@@ -260,7 +260,9 @@
     if (pressed(13)) dirs.add('down');
     if (pressed(14)) dirs.add('left');
     if (pressed(15)) dirs.add('right');
-    const x = horizontalAxis(pad);
+    // Menu navigation always follows the physical stick direction. Game-specific
+    // steering inversion is applied only to gameplay keyboard mapping below.
+    const x = pad.axes?.[0] || 0;
     const y = pad.axes?.[1] || 0;
     if (x < -AXIS_ON) dirs.add('left');
     if (x > AXIS_ON) dirs.add('right');
