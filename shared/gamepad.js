@@ -21,6 +21,7 @@
   ]);
   const dpad = [[12,'ArrowUp'],[13,'ArrowDown'],[14,'ArrowLeft'],[15,'ArrowRight']];
   const previous = new Map();
+  const previousAxes = new Map();
   const axisLatch = new Map();
   const held = new Set();
   const uiConsumedButtons = new Set();
@@ -71,13 +72,19 @@
     return !!button && (button.pressed || button.value > BUTTON_ON);
   }
   function snapshot(pad) { return (pad.buttons || []).map(isPressed); }
-  function findFirstButtonPress(pads) {
+  function findFirstInput(pads) {
     for (const pad of pads) {
       const now = snapshot(pad);
       const old = previous.get(pad.index) || [];
-      const fresh = now.some((down, i) => down && !old[i]);
+      const axes = Array.from(pad.axes || []);
+      const oldAxes = previousAxes.get(pad.index) || [];
+      const freshButton = now.some((down, i) => down && !old[i]);
+      const freshAxis = axes.some((value, i) =>
+        Math.abs(value) > AXIS_ON && Math.abs(oldAxes[i] || 0) <= AXIS_ON
+      );
       previous.set(pad.index, now);
-      if (fresh) return pad;
+      previousAxes.set(pad.index, axes);
+      if (freshButton || freshAxis) return pad;
     }
     return null;
   }
@@ -296,6 +303,7 @@
     if (nativePadProfile && !uiMode) {
       reconcile(new Set());
       previous.set(pad.index, now);
+      previousAxes.set(pad.index, Array.from(pad.axes || []));
       return;
     }
 
@@ -364,6 +372,7 @@
     }
     reconcile(next);
     previous.set(pad.index, now);
+    previousAxes.set(pad.index, Array.from(pad.axes || []));
     movePointer(pad, dt);
     if (pointerHoldProfile || mouseHoldProfile) {
       const wantPointerHold = !uiMode && isPressed(pad.buttons[7]);
@@ -381,7 +390,7 @@
     lastTime = time;
     const pads = padsNow();
     if (activeIndex === null) {
-      const winner = findFirstButtonPress(pads);
+      const winner = findFirstInput(pads);
       if (winner) {
         activeIndex = winner.index;
         activeId = winner.id || 'Unknown controller';
@@ -404,7 +413,10 @@
         window.dispatchEvent(new CustomEvent('qwen4gamepaddisconnected', { detail: old }));
       } else {
         // Keep non-active snapshots current so a held button cannot steal focus later.
-        for (const pad of pads) if (pad.index !== activeIndex) previous.set(pad.index, snapshot(pad));
+        for (const pad of pads) if (pad.index !== activeIndex) {
+          previous.set(pad.index, snapshot(pad));
+          previousAxes.set(pad.index, Array.from(pad.axes || []));
+        }
         applyPad(active, dt, time);
       }
     }
@@ -413,6 +425,7 @@
 
   window.addEventListener('gamepaddisconnected', event => {
     previous.delete(event.gamepad.index);
+    previousAxes.delete(event.gamepad.index);
     if (activeIndex === event.gamepad.index) {
       const old = { index: activeIndex, id: activeId };
       releaseAll();
