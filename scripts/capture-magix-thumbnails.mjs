@@ -12,12 +12,12 @@ const browser = await chromium.launch({
   args: ['--no-sandbox', '--disable-dev-shm-usage', '--use-gl=angle', '--use-angle=swiftshader']
 });
 const page = await browser.newPage({ viewport: { width: 1280, height: 720 }, deviceScaleFactor: 1 });
-page.setDefaultTimeout(5000);
+page.setDefaultTimeout(30000);
 
 for (const [id, name] of games) {
   const url = `http://127.0.0.1:8080/magix/${id}.html`;
   try {
-    await page.goto(url, { waitUntil: 'domcontentloaded', timeout: 30000 });
+    await page.goto(url, { waitUntil: 'domcontentloaded', timeout: 60000 });
     await page.waitForTimeout(6500);
     const start = page.getByRole('button', { name: /^(start|play|играть|начать|старт|new game|один игрок|1 player)$/i }).first();
     if (await start.count()) {
@@ -27,7 +27,8 @@ for (const [id, name] of games) {
       path: `assets/magix-thumbs/${id}.jpg`,
       type: 'jpeg',
       quality: 86,
-      animations: 'disabled'
+      animations: 'disabled',
+      timeout: 30000
     });
     console.log(`Captured: ${id} — ${name}`);
   } catch (error) {
