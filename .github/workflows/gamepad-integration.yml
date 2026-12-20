@@ -2,7 +2,7 @@ name: Integrate shared gamepad support
 
 on:
   push:
-    branches: [main, gamepad-support, gamepad-controls-catalog-fix, gamepad-first-input-fix, powder-native-gamepad-routing]
+    branches: [main, gamepad-support, gamepad-controls-catalog-fix, gamepad-first-input-fix, powder-native-gamepad-routing, powder-gamepad-ollie-fix]
     paths:
       - 'shared/gamepad.js'
       - 'index.html'
@@ -62,6 +62,9 @@ jobs:
           assert 'shared/gamepad.js' in catalog
           assert 'D-pad / left stick selects a game' in catalog
           assert 'const ax=-(gp.axes[0]||0)' in powder
+          assert 'if(space&&!padPrev.space&&mode===\'play\'' in powder
+          assert 'else if(!space&&padPrev.space&&mode===\'play\'' in powder
+          assert "pop(8.0+c*12.5,'ollie');sfx.jump(c)" in powder
           pages = sorted(Path('games').glob('*/index.html'))
           assert len(pages) == 21
           assert all('../../shared/gamepad.js' in p.read_text(encoding='utf-8') for p in pages)
