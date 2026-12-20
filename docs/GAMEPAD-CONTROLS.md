@@ -50,7 +50,7 @@ These combinations expose number-key level/boon/tower selection and less common 
 
 ## Controller selection
 
-The first controller that produces a fresh button press or moves a stick beyond the dead zone becomes active. This means menu navigation works even if the first input is only a stick movement. It remains active until it disconnects; another connected controller cannot take over merely by pressing a button or moving a stick. After disconnect, the next controller must make a fresh input to become active.
+The first controller that produces a fresh button press or moves a stick beyond the dead zone becomes active. This means menu navigation works even if the first input is only a stick movement. When a controller is first selected, only the button(s) that actually triggered selection are treated as new presses; other buttons already held on that controller cannot accidentally activate a menu item. It remains active until it disconnects; another connected controller cannot take over merely by pressing a button or moving a stick. After disconnect, the next controller must make a fresh input to become active.
 
 ## Browser requirements and test status
 
