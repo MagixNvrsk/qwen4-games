@@ -199,6 +199,13 @@
     document.querySelectorAll('[data-qwen4-gamepad-focus="true"]').forEach(node => node.removeAttribute('data-qwen4-gamepad-focus'));
     if (!el.matches('button, a[href], input, select, textarea, [tabindex]')) el.setAttribute('tabindex', '-1');
     el.setAttribute('data-qwen4-gamepad-focus', 'true');
+    // Keep the focused catalog card visible while navigating with a gamepad.
+    // preventScroll on focus avoids a competing browser jump; scroll the nearest
+    // scrollable ancestor/page deliberately instead.
+    if (typeof el.scrollIntoView === 'function') {
+      try { el.scrollIntoView({ block: 'nearest', inline: 'nearest', behavior: 'smooth' }); }
+      catch (_) { el.scrollIntoView(false); }
+    }
     if (typeof el.focus === 'function') {
       try { el.focus({ preventScroll: true }); } catch (_) { el.focus(); }
     }
