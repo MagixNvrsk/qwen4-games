@@ -151,7 +151,9 @@
     catalogLink.href = '../../index.html';
     catalogLink.textContent = '← CATALOG';
     catalogLink.setAttribute('aria-label', 'Return to game catalog');
-    catalogLink.style.cssText = 'position:fixed;top:10px;right:12px;z-index:2147483000;padding:7px 11px;border:1px solid rgba(255,255,255,.35);border-radius:8px;background:rgba(8,12,20,.82);color:#fff;font:700 11px/1.2 system-ui,sans-serif;letter-spacing:.08em;text-decoration:none;backdrop-filter:blur(8px);';
+    catalogLink.hidden = true;
+    catalogLink.setAttribute('aria-hidden', 'true');
+    catalogLink.style.cssText = 'display:none;position:fixed;top:10px;right:12px;z-index:2147483000;padding:7px 11px;border:1px solid rgba(255,255,255,.35);border-radius:8px;background:rgba(8,12,20,.82);color:#fff;font:700 11px/1.2 system-ui,sans-serif;letter-spacing:.08em;text-decoration:none;backdrop-filter:blur(8px);';
     document.body.appendChild(catalogLink);
   }
 
