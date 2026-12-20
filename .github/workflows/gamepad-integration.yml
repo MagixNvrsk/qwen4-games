@@ -2,7 +2,7 @@ name: Integrate shared gamepad support
 
 on:
   push:
-    branches: [main, gamepad-support, gamepad-controls-catalog-fix, gamepad-first-input-fix, powder-native-gamepad-routing, powder-gamepad-ollie-fix]
+    branches: [main, gamepad-support, gamepad-controls-catalog-fix, gamepad-first-input-fix, powder-native-gamepad-routing, powder-gamepad-ollie-fix, gamepad-start-only-pause]
     paths:
       - 'shared/gamepad.js'
       - 'index.html'
@@ -62,6 +62,9 @@ jobs:
           assert 'shared/gamepad.js' in catalog
           assert 'D-pad / left stick selects a game' in catalog
           assert 'const ax=-(gp.axes[0]||0)' in powder
+          assert "if ((uiMode && (index === 0 || index === 9)) || (!uiMode && index === 1)) continue;" in bridge
+          assert "if (index === 9 && !uiMode) next.add('KeyP');" in bridge
+          assert "[1, 'Escape']" in bridge  # B remains available for menu cancel/back only
           assert 'if(space&&!padPrev.space&&mode===\'play\'' in powder
           assert 'else if(!space&&padPrev.space&&mode===\'play\'' in powder
           assert "pop(8.0+c*12.5,'ollie');sfx.jump(c)" in powder

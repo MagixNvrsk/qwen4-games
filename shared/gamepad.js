@@ -345,7 +345,9 @@
     for (const [index, code] of buttonKeys) {
       const down = !!now[index];
       if (!down) uiConsumedButtons.delete(index);
-      if (uiMode && (index === 0 || index === 9)) continue;
+      // B is a UI cancel/back button only. Never translate it to Escape during gameplay,
+      // because several games bind Escape to pause. Start (index 9) is the pause button.
+      if ((uiMode && (index === 0 || index === 9)) || (!uiMode && index === 1)) continue;
       if (uiConsumedButtons.has(index) || chordedFaces.has(index) || usedModifiers.has(index)) continue;
       if (down) {
         next.add(code);
