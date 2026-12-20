@@ -70,6 +70,9 @@ jobs:
           assert "const invertHorizontalAxis = !/\\/games\\/(powder|firehawk|kaiju)\\//.test(window.location.pathname);" in bridge
           assert "const x = pad.axes?.[0] || 0;" in bridge  # menu navigation remains physical, not inverted
           assert 'explicitUiMode === null ? controls.length > 0 : explicitUiMode' in bridge
+          assert 'catalogLink.hidden = !uiMode' in bridge
+          assert "catalogLink.style.display = uiMode ? 'block' : 'none'" in bridge
+          assert "catalogLink.setAttribute('aria-hidden', uiMode ? 'false' : 'true')" in bridge
           harvest = Path('games/harvest/index.html').read_text(encoding='utf-8')
           assert 'window.__QWEN4_GAMEPAD_UI_ACTIVE__ = () => !state.started || paused || state.over || state.finished;' in harvest
           assert 'else if (!state.over && !state.finished) setPaused(!paused);' in harvest
