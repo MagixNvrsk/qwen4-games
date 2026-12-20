@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Тест джойстиков — QWEN4 GAMES</title>
+<style>
+*{box-sizing:border-box}body{margin:0;min-height:100vh;background:#080b12;color:#f4f6fb;font:16px/1.5 system-ui,sans-serif;padding:24px}
+main{width:min(820px,100%);margin:0 auto}.top{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;align-items:center}
+a{color:#ffd23f}h1{font-size:clamp(28px,5vw,42px);margin:12px 0}.muted{color:#9aa6b8}
+.panel{margin-top:22px;padding:clamp(20px,4vw,36px);border:1px solid #ffffff20;border-radius:20px;background:#121925;box-shadow:0 16px 45px #0007}
+#instruction{font-size:clamp(22px,4vw,32px);font-weight:750;margin:12px 0 8px}#detail{color:#aab5c5}
+.progress{height:9px;background:#293344;border-radius:20px;overflow:hidden;margin:22px 0}.progress>div{height:100%;width:0;background:#ffd23f;transition:width .15s}
+.row{display:flex;gap:10px;flex-wrap:wrap;margin-top:24px}
+button{border:1px solid #ffffff35;border-radius:12px;padding:12px 18px;background:#263449;color:#fff;font:700 15px system-ui;cursor:pointer}
+button.primary{background:#ffd23f;color:#151515;border-color:#ffd23f}button:disabled{opacity:.45;cursor:not-allowed}
+.status{display:inline-block;padding:5px 10px;border-radius:99px;background:#263449;color:#dce7f7;font-size:13px}
+#saved{white-space:pre-wrap;overflow-wrap:anywhere;color:#cbd5e1;font-size:13px}
+</style></head><body><main>
+<div class="top"><a href="./">← Вернуться в каталог</a><span class="status" id="connection">Поиск контроллеров…</span></div>
+<h1>Тест двух джойстиков</h1>
+<p class="muted">Подключите до двух контроллеров. Утилита по очереди попросит нажать каждую кнопку и отклонить каждую ось. Для кнопки нажмите и отпустите её; для направления отклоните стик до упора и верните в центр.</p>
+<section class="panel">
+<div class="muted" id="counter">Ожидание запуска</div>
+<div id="instruction">Подключите джойстик и нажмите «Начать тест»</div>
+<div id="detail">Поддерживаются стандартные контроллеры Gamepad API. Номера кнопок и осей будут записаны в результат.</div>
+<div class="progress"><div id="bar"></div></div>
+<div class="row"><button class="primary" id="start">Начать тест</button><button id="skip" disabled>Пропустить шаг</button><button id="finish" disabled>Завершить и сохранить</button></div>
+</section>
+<section class="panel"><div class="top"><strong>Последний сохранённый результат</strong><span class="status" id="saved-at">Нет данных</span></div>
+<pre id="saved">После завершения теста здесь появится результат.</pre>
+<div class="row"><button id="download" disabled>Скачать JSON</button><button id="clear">Очистить сохранённый результат</button></div></section>
+</main>
+<script>
+(() => {
+ const $=id=>document.getElementById(id);
+ const savedKey='qwen4-gamepad-test-v1';
+ let tasks=[],taskIndex=0,results=[],active=false,phase='press',edgeSeen=false,releaseSeen=false,lastPads=[];
+ const pressed=b=>!!b&&(b.pressed||b.value>0.55);
+ function pads(){return Array.from(navigator.getGamepads?.()||[]).filter(Boolean).slice(0,2)}
+ function refreshConnection(){const p=pads();$('connection').textContent=p.length+' контроллер(а) обнаружено';lastPads=p}
+ window.addEventListener('gamepadconnected',refreshConnection);window.addEventListener('gamepaddisconnected',refreshConnection);
+ function makeTasks(pad,slot){
+  const list=[];
+  for(let b=0;b<(pad.buttons||[]).length;b++)list.push({kind:'button',padIndex:pad.index,slot,button:b,label:'Кнопка '+(b+1)});
+  const axisLabels=[
+   ['Левый стик ←','Левый стик →'],['Левый стик ↑','Левый стик ↓'],
+   ['Правый стик ←','Правый стик →'],['Правый стик ↑','Правый стик ↓']
+  ];
+  for(let a=0;a<(pad.axes||[]).length;a++){
+   const pair=axisLabels[a]||['Ось '+(a+1)+' −','Ось '+(a+1)+' +'];
+   list.push({kind:'axis',padIndex:pad.index,slot,axis:a,direction:-1,label:pair[0]});
+   list.push({kind:'axis',padIndex:pad.index,slot,axis:a,direction:1,label:pair[1]});
+  }
+  return list;
+ }
+ function currentPad(task){return pads().find(p=>p.index===task.padIndex)}
+ function render(){
+  const total=tasks.length,done=taskIndex;
+  $('counter').textContent=active?'Контроллер '+(tasks[taskIndex]?.slot+1)+' · Шаг '+(done+1)+' из '+total:'Тест не запущен';
+  $('bar').style.width=(total?done/total*100:0)+'%';
+  if(!active){$('instruction').textContent='Тест завершён';$('detail').textContent='Результаты сохранены в этом браузере. Можно скачать JSON-файл.';return}
+  const t=tasks[taskIndex];$('instruction').textContent='Поверните или нажмите: '+t.label;
+  $('detail').textContent=t.kind==='button'?'Нажмите кнопку '+(t.button+1)+' и полностью отпустите её.': 'Отклоните ось '+(t.axis+1)+' в указанную сторону до значения примерно 0,7 или выше, затем верните в центр.';
+ }
+ function save(){
+  const report={format:'qwen4-gamepad-map-v1',createdAt:new Date().toISOString(),controllers:results};
+  localStorage.setItem(savedKey,JSON.stringify(report,null,2));showSaved();return report;
+ }
+ function showSaved(){const raw=localStorage.getItem(savedKey);$('download').disabled=!raw;if(!raw){$('saved').textContent='После завершения теста здесь появится результат.';$('saved-at').textContent='Нет данных';return}
+  const data=JSON.parse(raw);$('saved').textContent=JSON.stringify(data,null,2);$('saved-at').textContent=new Date(data.createdAt).toLocaleString();}
+ function next(){taskIndex++;phase='press';edgeSeen=false;releaseSeen=false;if(taskIndex>=tasks.length){active=false;save();render();$('finish').disabled=true;$('skip').disabled=true;$('start').disabled=false;return}render();}
+ $('start').onclick=()=>{
+  const connected=pads();if(!connected.length){$('instruction').textContent='Контроллер не обнаружен';$('detail').textContent='Подключите джойстик, нажмите любую кнопку и повторите запуск.';return}
+  tasks=[];results=connected.map((p,slot)=>({slot:slot+1,index:p.index,id:p.id,mapping:p.mapping||'',buttons:[],axes:[]}));
+  connected.forEach((p,slot)=>tasks.push(...makeTasks(p,slot)));
+  taskIndex=0;active=true;phase='press';edgeSeen=false;releaseSeen=false;$('start').disabled=true;$('skip').disabled=false;$('finish').disabled=false;render();
+ };
+ $('skip').onclick=()=>{if(active){results[tasks[taskIndex].slot][tasks[taskIndex].kind==='button'?'buttons':'axes'].push({...tasks[taskIndex],skipped:true});next()}};
+ $('finish').onclick=()=>{if(active){active=false;save();$('start').disabled=false;$('skip').disabled=true;$('finish').disabled=true;render()}};
+ $('download').onclick=()=>{const raw=localStorage.getItem(savedKey);if(!raw)return;const blob=new Blob([raw],{type:'application/json'});const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download='qwen4-gamepad-mapping.json';a.click();URL.revokeObjectURL(url)};
+ $('clear').onclick=()=>{localStorage.removeItem(savedKey);showSaved()};
+ function poll(){
+  refreshConnection();
+  if(active){const t=tasks[taskIndex],p=currentPad(t);
+   if(!p){$('detail').textContent='Ожидаю контроллер '+(t.slot+1)+' (index '+t.padIndex+'). Подключите его снова.';}
+   else if(t.kind==='button'){
+    const down=pressed(p.buttons?.[t.button]);
+    if(down)edgeSeen=true;else if(edgeSeen)releaseSeen=true;
+    if(edgeSeen&&releaseSeen){results[t.slot].buttons.push({button:t.button,pressed:true});next()}
+   }else{
+    const value=p.axes?.[t.axis]||0,hit=t.direction<0?value<-.65:value>.65,center=Math.abs(value)<.25;
+    if(hit)edgeSeen=true;else if(edgeSeen&&center)releaseSeen=true;
+    if(edgeSeen&&releaseSeen){results[t.slot].axes.push({axis:t.axis,direction:t.direction,label:t.label,observed:true});next()}
+   }
+  }
+  requestAnimationFrame(poll);
+ }
+ showSaved();refreshConnection();requestAnimationFrame(poll);
+})();
+</script></body></html>
