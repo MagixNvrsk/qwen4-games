@@ -3350,9 +3350,9 @@ function pollPad(){
  const gp=activeIndex===null||activeIndex===undefined?null:pads[activeIndex]||null;
  let any=false;
  if(gp&&gp.connected){
-  // Powder's board heading uses the opposite horizontal yaw convention to the shared
-  // keyboard bridge, so normalize the stick X direction here as well.
-  const ax=-(gp.axes[0]||0), ay=gp.axes[1]||0, b=gp.buttons||[];
+  // Standard Gamepad API: axis 0 negative is physical LEFT, positive is RIGHT.
+  // Keep the stick direction aligned with the keyboard and D-pad mappings below.
+  const ax=gp.axes[0]||0, ay=gp.axes[1]||0, b=gp.buttons||[];
   const down=i=>!!(b[i]&&(b[i].pressed||b[i].value>0.5));
   const st={
    ArrowLeft:ax<-.35||down(14), ArrowRight:ax>.35||down(15),
