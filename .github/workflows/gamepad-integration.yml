@@ -65,6 +65,7 @@ jobs:
           assert 'D-pad / left stick selects a game' in catalog
           assert 'const ax=-(gp.axes[0]||0)' in powder
           assert "if (index === 8 || (uiMode && (index === 0 || index === 9)) || (!uiMode && index === 1)) continue;" in bridge
+          assert 'View / Select' in Path('docs/GAMEPAD-CONTROLS.md').read_text(encoding='utf-8')
           assert "if (index === 9 && !uiMode) next.add('KeyP');" in bridge
           assert "(powder|firehawk|kaiju)" in bridge
           assert "const invertHorizontalAxis = !/\\/games\\/(powder|firehawk|kaiju)\\//.test(window.location.pathname);" in bridge
