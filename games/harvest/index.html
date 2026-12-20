@@ -5248,6 +5248,7 @@ function openMenu() {
 
 /* ---- R26 pause ---- */
 let paused = false;
+window.__QWEN4_GAMEPAD_UI_ACTIVE__ = () => !state.started || paused || state.over || state.finished;
 function setPaused(on) {
   if (on === paused) return;
   paused = !!on && state.started && !state.over && !state.finished;
@@ -5270,7 +5271,7 @@ addEventListener('keydown', (e) => {
     if (e.code === 'KeyT') setSky(skyNow === 'day' ? 'sunset' : 'day');
     if (e.code === 'KeyP') {
       if (!state.started) beginGame(true);
-      else $('bAuto').click();
+      else if (!state.over && !state.finished) setPaused(!paused);
     }
     if (e.code === 'KeyR') { const i = state.lv; setPaused(false); startLevel(i); beginGame(false); }
     if (e.code === 'Escape' && state.started && !state.over && !state.finished) setPaused(!paused);
