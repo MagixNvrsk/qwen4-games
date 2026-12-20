@@ -2,9 +2,11 @@ name: Integrate shared gamepad support
 
 on:
   push:
-    branches: [main, gamepad-support]
+    branches: [main, gamepad-support, gamepad-controls-catalog-fix]
     paths:
       - 'shared/gamepad.js'
+      - 'index.html'
+      - 'docs/GAMEPAD-CONTROLS.md'
       - 'games/**'
       - 'scripts/integrate_gamepad.py'
       - 'scripts/check_gamepad_key_coverage.py'
@@ -39,6 +41,24 @@ jobs:
           missing = [str(p) for p in pages if '../../shared/gamepad.js' not in p.read_text(encoding='utf-8')]
           assert not missing, f'Missing gamepad bridge: {missing}'
           print(f'Validated shared gamepad integration in all {len(pages)} games.')
+          PY
+      - name: Verify controller catalog navigation and game return links
+        run: |
+          python - <<'PY'
+          from pathlib import Path
+          bridge = Path('shared/gamepad.js').read_text(encoding='utf-8')
+          catalog = Path('index.html').read_text(encoding='utf-8')
+          powder = Path('games/powder/index.html').read_text(encoding='utf-8')
+          assert 'id = \'qwen4-catalog-link\'' in bridge
+          assert 'href = \'../../index.html\'' in bridge
+          assert "'#grid'" in bridge or "'#grid'" in bridge
+          assert 'shared/gamepad.js' in catalog
+          assert 'D-pad / left stick selects a game' in catalog
+          assert 'const ax=-(gp.axes[0]||0)' in powder
+          pages = sorted(Path('games').glob('*/index.html'))
+          assert len(pages) == 21
+          assert all('../../shared/gamepad.js' in p.read_text(encoding='utf-8') for p in pages)
+          print('Catalog navigation, in-game catalog links, and all 21 game integrations verified.')
           PY
       - name: Commit integrated game pages
         run: |
