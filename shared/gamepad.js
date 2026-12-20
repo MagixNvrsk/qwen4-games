@@ -126,7 +126,7 @@
 
   const UI_SELECTOR = [
     '[role="dialog"]', '[aria-modal="true"]', '.modal', '.overlay', '.screen', '[id="screen" i]',
-    '.menu', '[id*="menu" i]', '[id*="select" i]', '[id*="pause" i]',
+    '.menu', '.lv', '.sk', '[id*="menu" i]', '[id*="select" i]', '[id*="pause" i]',
     '[id*="start" i]', '[id*="levels" i]', '[id*="brief" i]',
     '[id*="result" i]', '[id*="over" i]', '[id*="win" i]', '[id*="lose" i]', '#grid'
   ].join(',');
