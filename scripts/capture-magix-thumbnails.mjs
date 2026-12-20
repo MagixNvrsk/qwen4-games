@@ -15,7 +15,7 @@ const page = await browser.newPage({ viewport: { width: 1280, height: 720 }, dev
 page.setDefaultTimeout(5000);
 
 for (const [id, name] of games) {
-  const url = \`http://127.0.0.1:8080/magix/\${id}.html\`;
+  const url = `http://127.0.0.1:8080/magix/${id}.html`;
   try {
     await page.goto(url, { waitUntil: 'domcontentloaded', timeout: 30000 });
     await page.waitForTimeout(6500);
@@ -24,14 +24,14 @@ for (const [id, name] of games) {
       try { await start.click({ timeout: 1800 }); await page.waitForTimeout(3500); } catch {}
     }
     await page.screenshot({
-      path: \`assets/magix-thumbs/\${id}.jpg\`,
+      path: `assets/magix-thumbs/${id}.jpg`,
       type: 'jpeg',
       quality: 86,
       animations: 'disabled'
     });
-    console.log(\`Captured: \${id} — \${name}\`);
+    console.log(`Captured: ${id} — ${name}`);
   } catch (error) {
-    console.error(\`Failed: \${id}: \${error.message}\`);
+    console.error(`Failed: ${id}: ${error.message}`);
   }
 }
 await browser.close();
