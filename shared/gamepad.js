@@ -423,10 +423,19 @@
     // game is open in the overlay iframe. The game document has its own bridge
     // instance and remains the sole recipient of controller input.
     if (document.body?.classList.contains('game-open')) {
+      // The game iframe owns input while open, but keep the catalog's snapshots
+      // synchronized. Otherwise the A button used to confirm "exit to catalog"
+      // looks like a brand-new press on the first frame after the overlay closes
+      // and activates the first catalog card (Harvest Day).
+      for (const pad of padsNow()) {
+        previous.set(pad.index, snapshot(pad));
+        previousAxes.set(pad.index, Array.from(pad.axes || []));
+      }
       releaseAll();
       uiDirections.clear();
       uiConsumedButtons.clear();
       uiConsumedKeys.clear();
+      initialButtons.clear();
       requestAnimationFrame(frame);
       return;
     }
