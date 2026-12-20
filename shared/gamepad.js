@@ -22,6 +22,8 @@
   const dpad = [[12,'ArrowUp'],[13,'ArrowDown'],[14,'ArrowLeft'],[15,'ArrowRight']];
   const previous = new Map();
   const previousAxes = new Map();
+  // Only the exact fresh buttons that selected the first controller may activate UI.
+  let initialButtons = new Set();
   const axisLatch = new Map();
   const held = new Set();
   const uiConsumedButtons = new Set();
@@ -84,7 +86,10 @@
       );
       previous.set(pad.index, now);
       previousAxes.set(pad.index, axes);
-      if (freshButton || freshAxis) return pad;
+      if (freshButton || freshAxis) {
+        initialButtons = new Set(now.flatMap((down, i) => down && !old[i] ? [i] : []));
+        return pad;
+      }
     }
     return null;
   }
@@ -266,8 +271,13 @@
 
   function applyPad(pad, dt, time, initialPress = false) {
     const now = snapshot(pad);
-    if (initialPress) previous.set(pad.index, []);
-    const old = previous.get(pad.index) || [];
+    const freshInitialButtons = initialPress ? new Set(initialButtons) : null;
+    if (initialPress) initialButtons.clear();
+    // Do not turn every held button into a fresh press when selecting a controller.
+    // Only the button(s) that actually caused selection are considered newly pressed.
+    const old = initialPress
+      ? now.map((down, i) => !!down && !freshInitialButtons.has(i))
+      : (previous.get(pad.index) || []);
     const justPressed = index => !!now[index] && !old[index];
     const next = new Set();
     const directions = directionState(pad);
