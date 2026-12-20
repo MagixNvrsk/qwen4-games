@@ -43,6 +43,9 @@
   
 
 
+  #catalog-fullscreen { position:fixed; z-index:10001; top:max(12px,env(safe-area-inset-top)); right:max(12px,env(safe-area-inset-right)); border:1px solid #ffffff38; border-radius:999px; padding:11px 16px; background:#101522e8; color:#fff; font:600 14px system-ui; cursor:pointer; backdrop-filter:blur(12px); }
+  #catalog-fullscreen:focus-visible { outline:3px solid #ffd23f; outline-offset:3px; }
+  body.game-open #catalog-fullscreen { display:none; }
   #game-overlay { position:fixed; inset:0; z-index:9999; display:none; background:#050609; }
   #game-overlay.open { display:block; }
   #game-overlay iframe { display:block; width:100%; height:100%; height:100dvh; border:0; background:#050609; }
