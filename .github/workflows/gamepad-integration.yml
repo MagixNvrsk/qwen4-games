@@ -58,7 +58,7 @@ jobs:
           assert 'now.map((down, i) => !!down && !freshInitialButtons.has(i))' in bridge
           assert "(dungeon|ironhorse|powder)" in bridge
           assert 'UI navigation' in bridge
-          assert "magix\\/[^/]+\\.html)$/.test(window.location.pathname)" in bridge
+          assert 'const nativeMagixPadProfile =' in bridge
           assert "'#grid'" in bridge and "'#magix-grid'" in bridge
           assert 'shared/gamepad.js' in catalog
           assert 'overlay-back' not in catalog and 'В каталог' not in catalog
