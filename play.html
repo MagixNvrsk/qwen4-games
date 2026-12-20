@@ -145,6 +145,8 @@ html,body{width:100%;height:100%;margin:0;overflow:hidden;background:#050609;col
     } catch {}
     return false;
   }
+  // Start the selected game inside the player iframe.
+  frame.src = raw;
   frame.addEventListener('load', () => {
     try {
       const doc = frame.contentDocument;
