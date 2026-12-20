@@ -1,6 +1,8 @@
 name: Integrate shared gamepad support
 
 on:
+  pull_request:
+    branches: [main]
   push:
     branches: [main, gamepad-support, gamepad-controls-catalog-fix, gamepad-first-input-fix, powder-native-gamepad-routing, powder-gamepad-ollie-fix, gamepad-start-only-pause, gamepad-start-pause-aliases, fix/gamepad-kaiju-harvest-input]
     paths:
