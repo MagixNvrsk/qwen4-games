@@ -279,7 +279,5 @@ $('touchbar').classList.toggle('touch',navigator.maxTouchPoints>0||matchMedia('(
 function frame(now){let dt=last?Math.min(.05,(now-last)/1000):.016;last=now;scanPads();if(state==='play'||state==='menu')t+=dt;if(notice>0){notice-=dt;if(notice<=0)$('notify').classList.remove('show')}if(state==='play'){acc+=dt;while(acc>=1/120&&state==='play'){update(1/120);acc-=1/120}music()}else acc=0;render();requestAnimationFrame(frame)}
 setupRoom(false);mode(1);requestAnimationFrame(frame);
 </script>
-
-<script src="../shared/gamepad.js" defer></script>
 </body>
 </html>
