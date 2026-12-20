@@ -36,11 +36,11 @@
   a.game:hover .magix-art { transform:scale(1.025); }
   footer { width:100%; max-width:none; margin:0; padding:0 clamp(16px,3vw,48px) 48px; color:var(--dim); font-size:14px; }
   footer a { color:var(--text); }
-  .catalog-fullscreen { position:fixed; z-index:10000; top:12px; right:14px; border:1px solid rgba(255,210,63,.65); border-radius:10px; padding:10px 14px; background:rgba(17,19,24,.92); color:var(--yellow); font:600 14px system-ui,sans-serif; cursor:pointer; box-shadow:0 6px 24px rgba(0,0,0,.4); backdrop-filter:blur(8px); }
-  .catalog-fullscreen:hover { background:#252932; }
-  :fullscreen { overflow-y:auto; background-color:var(--bg); }
-  :-webkit-full-screen { overflow-y:auto; background-color:var(--bg); }
-  .catalog-fullscreen:focus-visible { outline:3px solid #fff; outline-offset:3px; }
+  
+  
+  
+  
+  
 
 
   #game-overlay { position:fixed; inset:0; z-index:9999; display:none; background:#050609; }
@@ -50,7 +50,6 @@
   </style>
 </head>
 <body>
-<button class="catalog-fullscreen" id="catalog-fullscreen" type="button" aria-label="Открыть каталог на весь экран">⛶ На весь экран</button>
 <header>
   <h1>59 games. <span>Two collections.</span> Play them all free.</h1>
   <p>The QWEN4 GAMES collection was built and improved round by round by <b>Qwen4-35B-A3B</b>. MAGIX GAMES brings in 40 additional standalone HTML games. Pick a game and play it right in your browser. Use a keyboard, mouse, touch screen or compatible gamepad. In QWEN4 GAMES, D-pad / left stick selects a game and A launches it.</p>
@@ -140,41 +139,7 @@ document.getElementById('magix-grid').innerHTML = MAGIX_GAMES.map(([id, name, li
 })();
 
 </script>
-<script>
-(() => {
-  const button = document.getElementById("catalog-fullscreen");
-  if (!button) return;
-  const update = () => {
-    const active = Boolean(document.fullscreenElement || document.webkitFullscreenElement);
-    button.textContent = active ? "⛶ Выйти из полного экрана" : "⛶ На весь экран";
-    button.setAttribute("aria-label", active ? "Выйти из полноэкранного режима" : "Открыть каталог на весь экран");
-  };
-  button.addEventListener("click", async () => {
-    try {
-      if (document.fullscreenElement || document.webkitFullscreenElement) {
-        if (document.exitFullscreen) await document.exitFullscreen();
-        else if (document.webkitExitFullscreen) document.webkitExitFullscreen();
-      } else if (document.documentElement.requestFullscreen) {
-        await document.documentElement.requestFullscreen({ navigationUI: "hide" });
-      } else if (document.documentElement.webkitRequestFullscreen) {
-        document.documentElement.webkitRequestFullscreen();
-      } else {
-        button.textContent = "Полный экран недоступен";
-        return;
-      }
-    } catch (error) {
-      console.error("Fullscreen error:", error);
-      button.textContent = "Не удалось открыть полный экран";
-      setTimeout(update, 2200);
-      return;
-    }
-    update();
-  });
-  document.addEventListener("fullscreenchange", update);
-  document.addEventListener("webkitfullscreenchange", update);
-  update();
-})();
-</script>
+
 <script src="shared/gamepad.js" defer></script>
 </body>
 </html>
