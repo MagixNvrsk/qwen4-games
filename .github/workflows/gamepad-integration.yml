@@ -68,7 +68,8 @@ jobs:
           assert 'View / Select' in Path('docs/GAMEPAD-CONTROLS.md').read_text(encoding='utf-8')
           assert "if (index === 9 && !uiMode) next.add('KeyP');" in bridge
           assert "(powder|firehawk|kaiju|harvest)" in bridge
-          assert "const invertHorizontalAxis = !/\\/games\\/(powder|firehawk|kaiju)\\//.test(window.location.pathname);" in bridge
+          assert "'.lv', '.sk'" in bridge  # Harvest level and skin cards are focusable
+          assert "const invertHorizontalAxis = !/\\/games\\/(powder|firehawk|kaiju|harvest)\\//.test(window.location.pathname);" in bridge
           assert "const x = pad.axes?.[0] || 0;" in bridge  # menu navigation remains physical, not inverted
           assert 'explicitUiMode === null ? controls.length > 0 : explicitUiMode' in bridge
           assert 'let uiModeOverride = null' in bridge
