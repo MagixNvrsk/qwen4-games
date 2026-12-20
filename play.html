@@ -107,7 +107,7 @@ html,body{width:100%;height:100%;margin:0;overflow:hidden;background:#050609;col
       const hideTextFullscreen = () => {
         for (const el of doc.querySelectorAll('button,[role="button"],a')) {
           const label = [el.textContent,el.getAttribute('aria-label'),el.getAttribute('title')].filter(Boolean).join(' ');
-          if (/полный экран|на весь экран|fullscreen|exit full.?screen|выйти из полного экрана|вернуться в каталог|назад в каталог|return to catalog|back to catalog/i.test(label)) {
+          if (/полный экран|на весь экран|fullscreen|exit full.?screen|выйти из полного экрана|каталог|catalog|вернуться назад/i.test(label)) {
             el.style.setProperty('display','none','important');
           }
         }
