@@ -411,6 +411,19 @@
   function frame(time) {
     const dt = lastTime ? Math.min(time - lastTime, 50) : 16;
     lastTime = time;
+
+    // The catalog's gamepad bridge must never control catalog cards while a
+    // game is open in the overlay iframe. The game document has its own bridge
+    // instance and remains the sole recipient of controller input.
+    if (document.body?.classList.contains('game-open')) {
+      releaseAll();
+      uiDirections.clear();
+      uiConsumedButtons.clear();
+      uiConsumedKeys.clear();
+      requestAnimationFrame(frame);
+      return;
+    }
+
     const pads = padsNow();
     if (activeIndex === null) {
       const winner = findFirstInput(pads);
