@@ -2,7 +2,7 @@ name: Integrate shared gamepad support
 
 on:
   push:
-    branches: [main, gamepad-support, gamepad-controls-catalog-fix, gamepad-first-input-fix]
+    branches: [main, gamepad-support, gamepad-controls-catalog-fix, gamepad-first-input-fix, powder-native-gamepad-routing]
     paths:
       - 'shared/gamepad.js'
       - 'index.html'
