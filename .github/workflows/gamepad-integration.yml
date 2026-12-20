@@ -2,7 +2,7 @@ name: Integrate shared gamepad support
 
 on:
   push:
-    branches: [main, gamepad-support, gamepad-controls-catalog-fix, gamepad-first-input-fix, powder-native-gamepad-routing, powder-gamepad-ollie-fix, gamepad-start-only-pause]
+    branches: [main, gamepad-support, gamepad-controls-catalog-fix, gamepad-first-input-fix, powder-native-gamepad-routing, powder-gamepad-ollie-fix, gamepad-start-only-pause, gamepad-start-pause-aliases]
     paths:
       - 'shared/gamepad.js'
       - 'index.html'
@@ -65,6 +65,10 @@ jobs:
           assert "if ((uiMode && (index === 0 || index === 9)) || (!uiMode && index === 1)) continue;" in bridge
           assert "if (index === 9 && !uiMode) next.add('KeyP');" in bridge
           assert "[1, 'Escape']" in bridge  # B remains available for menu cancel/back only
+          firehawk = Path('games/firehawk/index.html').read_text(encoding='utf-8')
+          sheep = Path('games/sheep/index.html').read_text(encoding='utf-8')
+          assert "e.code==='Escape'||e.code==='KeyP'" in firehawk
+          assert "e.code === 'Escape' || e.code === 'KeyP'" in sheep
           assert 'if(space&&!padPrev.space&&mode===\'play\'' in powder
           assert 'else if(!space&&padPrev.space&&mode===\'play\'' in powder
           assert "pop(8.0+c*12.5,'ollie');sfx.jump(c)" in powder
