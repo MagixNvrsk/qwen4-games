@@ -67,6 +67,8 @@ jobs:
           assert "if ((uiMode && (index === 0 || index === 9)) || (!uiMode && index === 1)) continue;" in bridge
           assert "if (index === 9 && !uiMode) next.add('KeyP');" in bridge
           assert "(powder|firehawk|kaiju)" in bridge
+          assert "const invertHorizontalAxis = !/\\/games\\/(powder|firehawk|kaiju)\\//.test(window.location.pathname);" in bridge
+          assert "const x = pad.axes?.[0] || 0;" in bridge  # menu navigation remains physical, not inverted
           assert 'explicitUiMode === null ? controls.length > 0 : explicitUiMode' in bridge
           harvest = Path('games/harvest/index.html').read_text(encoding='utf-8')
           assert 'window.__QWEN4_GAMEPAD_UI_ACTIVE__ = () => !state.started || paused || state.over || state.finished;' in harvest
