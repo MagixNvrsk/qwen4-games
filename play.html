@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#07080a">
+<title>QWEN4 GAMES / MAGIX GAMES</title>
+<style>
+*{box-sizing:border-box}
+html,body{width:100%;height:100%;margin:0;overflow:hidden;background:#050609;color:#fff;font-family:system-ui,-apple-system,"Segoe UI",sans-serif}
+#player{position:fixed;inset:0;width:100%;height:100%;height:100dvh;border:0;background:#000;display:block}
+#toolbar{position:fixed;z-index:20;top:max(8px,env(safe-area-inset-top));left:max(8px,env(safe-area-inset-left));right:max(8px,env(safe-area-inset-right));display:flex;justify-content:space-between;align-items:center;gap:8px;pointer-events:none;transition:opacity .25s}
+#toolbar button{pointer-events:auto;border:1px solid #ffffff38;background:#101522d9;color:#fff;border-radius:999px;padding:10px 15px;font:600 14px system-ui;backdrop-filter:blur(12px);cursor:pointer}
+#toolbar button:focus-visible{outline:3px solid #ffd23f;outline-offset:3px}
+#hint{font-size:12px;color:#d9e0ed;background:#101522b8;border-radius:20px;padding:7px 12px;backdrop-filter:blur(12px)}
+:fullscreen #toolbar{opacity:.22}
+:fullscreen #toolbar:hover,:fullscreen #toolbar:focus-within{opacity:1}
+@media(max-width:600px){#hint{display:none}#toolbar button{padding:9px 13px}}
+</style>
+</head>
+<body>
+<iframe id="player" title="Game" allow="autoplay; fullscreen; gamepad; pointer-lock; clipboard-read; clipboard-write" allowfullscreen></iframe>
+<nav id="toolbar" aria-label="Управление проигрывателем">
+  <button id="back" type="button">← Каталог</button>
+  <span id="hint">Нажмите ⛶ для настоящего полноэкранного режима</span>
+  <button id="fullscreen" type="button">⛶ На весь экран</button>
+</nav>
+<script>
+(() => {
+  const params = new URLSearchParams(location.search);
+  const raw = params.get('game') || '';
+  const allowed = /^(games\/[a-z0-9_-]+\/?|magix\/[a-z0-9_-]+\.html)$/i;
+  if (!allowed.test(raw) || raw.includes('..')) {
+    location.replace('./');
+    return;
+  }
+  const frame = document.getElementById('player');
+  frame.src = raw;
+  frame.addEventListener('load', () => { try { frame.contentWindow.focus(); } catch {} });
+  document.getElementById('back').addEventListener('click', () => { location.href = './'; });
+  const button = document.getElementById('fullscreen');
+  async function enterFullscreen() {
+    try {
+      if (!document.fullscreenElement) await document.documentElement.requestFullscreen({navigationUI:'hide'});
+      if (screen.orientation && screen.orientation.lock) {
+        try { await screen.orientation.lock('landscape'); } catch {}
+      }
+      button.textContent = '⤢ Выйти из полного экрана';
+    } catch {
+      button.textContent = 'Полный экран недоступен';
+    }
+  }
+  button.addEventListener('click', async () => {
+    if (document.fullscreenElement) {
+      await document.exitFullscreen();
+      button.textContent = '⛶ На весь экран';
+    } else await enterFullscreen();
+  });
+  document.addEventListener('fullscreenchange', () => {
+    button.textContent = document.fullscreenElement ? '⤢ Выйти из полного экрана' : '⛶ На весь экран';
+  });
+})();
+</script>
+</body>
+</html>
