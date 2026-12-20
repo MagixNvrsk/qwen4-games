@@ -36,7 +36,7 @@
 <body>
 <header>
   <h1>21 games. <span>One AI.</span> Play them all free.</h1>
-  <p>Every game here was built and then improved round by round by <b>Qwen4-35B-A3B</b>. Each one is a single HTML file with three.js. Pick one and play it right in your browser. Desktop with a keyboard works best.</p>
+  <p>Every game here was built and then improved round by round by <b>Qwen4-35B-A3B</b>. Each one is a single HTML file with three.js. Pick one and play it right in your browser. Use a keyboard, mouse, touch screen or Xbox-compatible gamepad. With a gamepad: D-pad / left stick selects a game, A launches it.</p>
 </header>
 <main id="grid"></main>
 <footer>
@@ -74,5 +74,6 @@ document.getElementById('grid').innerHTML = GAMES.map(([id, name, line, tag]) =>
     <div class="info">${tag ? `<span class="tag">${tag}</span>` : ''}<h2>${name}</h2><p>${line}</p></div>
   </a>`).join('');
 </script>
+<script src="shared/gamepad.js" defer></script>
 </body>
 </html>
