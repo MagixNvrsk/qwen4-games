@@ -144,6 +144,7 @@ button:hover{filter:brightness(1.06)}button:active{transform:translateY(1px)}[hi
 .dialog{bottom:25px}.touch-mode .objective{bottom:145px}.compass{top:15px}.hero{top:49%}.help-grid{grid-template-columns:1fr 1fr}
 .book p{min-height:120px;font-size:15px}.book{padding:22px}}
 </style>
+<style id="gamepad-input-mode">.gamepad-controls{display:none!important}.gamepad-connected .keyboard-controls{display:none!important}.gamepad-connected .gamepad-controls{display:block!important}.gamepad-connected .start-controls.gamepad-controls{display:flex!important}.gamepad-connected button:focus{outline:3px solid var(--orange);outline-offset:4px}</style>
 </head>
 <body>
 <canvas id="world"></canvas>
@@ -170,7 +171,7 @@ button:hover{filter:brightness(1.06)}button:active{transform:translateY(1px)}[hi
   <div class="hero-actions"><button class="primary" id="start-btn">Начать путь <span>↗</span></button><button class="text-btn" id="start-help">Как играть</button></div>
   <div class="hero-note">Сюжетное путешествие от первого лица · 6 глав · загадки · конь и повозка</div>
  </main>
- <footer class="start-bottom"><div class="start-controls"><span><i class="key">WASD</i> идти</span><span><i class="key">Мышь</i> смотреть</span><span><i class="key">E</i> действие</span><span><i class="key">Shift</i> бег</span><span><i class="key">F</i> во весь экран</span></div><span>ПРОЦЕДУРНЫЕ ДОЛИНЫ · ЖИВЫЕ ИСТОРИИ · СТАТУИ И ЗАГАДКИ</span><button class="text-btn" id="start-new">↻ Новый мир</button></footer>
+ <footer class="start-bottom"><div class="start-controls keyboard-controls"><span><i class="key">WASD</i> идти</span><span><i class="key">Мышь</i> смотреть</span><span><i class="key">E</i> действие</span><span><i class="key">Shift</i> бег</span><span><i class="key">F</i> во весь экран</span></div><div class="start-controls gamepad-controls"><span><i class="key">LS</i> движение</span><span><i class="key">RS</i> обзор</span><span><i class="key">A</i> прыжок/выбор</span><span><i class="key">X</i> действие</span><span><i class="key">B</i> назад</span></div><span>ПРОЦЕДУРНЫЕ ДОЛИНЫ · ЖИВЫЕ ИСТОРИИ · СТАТУИ И ЗАГАДКИ</span><button class="text-btn" id="start-new">↻ Новый мир</button></footer>
 </div>
 
 <div id="prologue" class="overlay" hidden>
@@ -245,7 +246,8 @@ button:hover{filter:brightness(1.06)}button:active{transform:translateY(1px)}[hi
 <div id="help-modal" class="modal" hidden>
  <div class="panel help-panel"><button class="close" id="help-close" aria-label="Закрыть">×</button><div class="eyebrow muted">Памятка потерявшему карту</div><h2>Дорога найдётся</h2>
  <p>Вы — Путник. Соберите три главных фонарика, принесите огоньки к центральному Маяку, зажгите его, поговорите с Ночным Сторожем и пройдите через северные ворота. Шесть долин — шесть глав истории о человеке, который задул рассвет, потому что боялся его потерять.</p>
- <div class="help-grid"><div><span class="key">W A S D</span> движение</div><div><span class="key">Мышь</span> обзор; щелчок захватывает курсор</div><div><span class="key">Shift</span> бег (расходует выносливость)</div><div><span class="key">Пробел</span> прыжок</div><div><span class="key">E</span> говорить, брать, гладить, открывать, ездить</div><div><span class="key">Tab</span> карта, сумка и дневник</div><div><span class="key">B</span> бросить хлеб</div><div><span class="key">F</span> во весь экран · <span class="key">M</span> звук</div></div>
+ <div class="help-grid keyboard-controls"><div><span class="key">W A S D</span> движение</div><div><span class="key">Мышь</span> обзор; щелчок захватывает курсор</div><div><span class="key">Shift</span> бег (расходует выносливость)</div><div><span class="key">Пробел</span> прыжок</div><div><span class="key">E</span> говорить, брать, гладить, открывать, ездить</div><div><span class="key">Tab</span> карта, сумка и дневник</div><div><span class="key">B</span> бросить хлеб</div><div><span class="key">F</span> во весь экран · <span class="key">M</span> звук</div></div>
+ <div class="help-section gamepad-controls"><h3>Геймпад</h3><p>Левый стик или крестовина — движение и выбор пунктов меню. Правый стик — обзор камеры: вправо поворачивает вправо, влево — влево. A / крест — прыжок и подтверждение; X / квадрат — действие; Y / треугольник — оставить хлеб; B / круг — назад или повернуться к цели. Нажатие левого стика — бег; View / Back — карта; Start / Menu — пауза. В диалогах A продолжает, B закрывает или возвращает назад.</p></div>
  <div class="help-section"><h3>Загадки</h3><p>В каждой долине две загадки. Три каменные статуи нужно коснуться в правильном порядке — его подскажет хранитель долины. А на Камне загадок написано стихотворение: выберите верный ответ, и камень подарит бонусный фонарик, искры и силы. Ошиблись дважды — камень шепнёт подсказку.</p></div>
  <div class="help-section"><h3>Транспорт</h3><p>Конь у фермы и ветряная повозка у начала пути: сядьте (E), и вы двигаетесь вдвое быстрее. Shift — галоп или ускорение, пробел — прыжок (повозка прыгает невысоко), E — спешиться. Хранитель долины и дорожные знаки подскажут, где стоит транспорт.</p></div>
  <div class="help-section"><h3>Животные, дома и край мира</h3><p>Гуси охраняют третий фонарик: бросьте хлеб в стороне (B) — и путь свободен. В дома можно входить; в них спрятаны страницы дневника. Травница у колодца отметит страницы на карте в обмен на хлеб. Мир ограничен мерцающей полупрозрачной стеной — дальше пройти нельзя.</p></div>
@@ -546,6 +548,82 @@ let score=0,collected=0,required=3,gateOpen=false,compassKnown=false,pagesReveal
 let lanternsRevealed=false,watchTalked=false,endMode='level',keeperTalked=false,hadLock=false;
 const pagesFound=new Set(),nearCols=[];
 const keys={},joy={x:0,y:0};let touchRun=false,jumpQ=false,dragging=false,lookId=null,lookX=0,lookY=0,stickId=null;
+
+/* Поддержка стандартных Xbox/Microsoft Gamepad API */
+const gamepadButtonStates=new Map();
+let activeGamepadIndex=-1,gamepadRun=false;
+
+let gamepadNavAxisX=0,gamepadNavAxisY=0;
+function gamepadNavigate(pad,pressed){
+ const axes=pad.axes||[],x=Number(axes[0])||0,y=Number(axes[1])||0;
+ let direction=0;
+ if(pressed(12)||(y<-.55&&gamepadNavAxisY>=-.55))direction=-1;
+ else if(pressed(13)||(y>.55&&gamepadNavAxisY<=.55))direction=1;
+ else if(pressed(14)||(x<-.55&&gamepadNavAxisX>=-.55))direction=-1;
+ else if(pressed(15)||(x>.55&&gamepadNavAxisX<=.55))direction=1;
+ gamepadNavAxisX=x;gamepadNavAxisY=y;
+ const root=dialogQ?$('dialog'):(document.querySelector('.modal:not([hidden]),.overlay:not([hidden])')||document);
+ const buttons=[...root.querySelectorAll('button:not(:disabled),[role="button"],a[href]')].filter(el=>el.getClientRects().length&&!el.classList.contains('close')&&getComputedStyle(el).visibility!=='hidden');
+ if(direction&&buttons.length){
+  let index=buttons.indexOf(document.activeElement);
+  index=index<0?(direction>0?0:buttons.length-1):(index+direction+buttons.length)%buttons.length;
+  buttons[index].focus();
+ }
+ if(pressed(0)){
+  let target=buttons.includes(document.activeElement)?document.activeElement:(buttons.includes(document.querySelector('#start-btn'))?document.querySelector('#start-btn'):buttons[0]);
+  if(target){target.focus();target.click()}
+ }
+ if(pressed(1))gamepadBack();
+}
+
+function gamepadBack(){
+ if(!$('prologue').hidden){bookEnd();return}
+ if(!$('help-modal').hidden){$('help-close')?.click();return}
+ if(!$('map-modal').hidden){$('map-close')?.click();return}
+ if(!$('riddle-modal').hidden){$('riddle-close')?.click();return}
+ if(!$('pause-modal').hidden){resume();return}
+ if(!$('end-modal').hidden){$('end-next')?.click();return}
+ if(dialogQ){dialogAdvance();return}
+ if(state==='play'&&!modalOpen())openPause();
+}
+function updateGamepad(dt){
+ const pads=Array.from(navigator.getGamepads?.()||[]).filter(Boolean).sort((a,b)=>a.index-b.index);
+ document.body.classList.toggle('gamepad-connected',pads.length>0);
+ const connected=new Set(pads.map(p=>p.index)),previous=new Map(gamepadButtonStates);
+ for(const index of gamepadButtonStates.keys())if(!connected.has(index))gamepadButtonStates.delete(index);
+ if(!connected.has(activeGamepadIndex))activeGamepadIndex=-1;
+ const states=new Map(),edges=[];
+ for(const pad of pads){
+  const now=Array.from(pad.buttons||[],b=>!!(b&&(b.pressed||b.value>.5)));
+  const prev=previous.get(pad.index)||[];
+  if(now.some((v,i)=>v&&!prev[i])||(pad.axes||[]).some(v=>Math.abs(Number(v)||0)>.25))edges.push(pad.index);
+  states.set(pad.index,now);
+ }
+ let selectedNow=false;
+ if(activeGamepadIndex<0&&edges.length){activeGamepadIndex=edges[0];selectedNow=true}
+ for(const [index,state] of states)gamepadButtonStates.set(index,state);
+ const pad=pads.find(p=>p.index===activeGamepadIndex);
+ if(!pad){joy.x=joy.y=0;gamepadRun=false;gamepadNavAxisX=gamepadNavAxisY=0;return}
+ const b=pad.buttons||[],down=i=>!!(b[i]&&(b[i].pressed||b[i].value>.5));
+ const current=Array.from(b,x=>!!(x&&(x.pressed||x.value>.5))),old=previous.get(pad.index)||[];
+ const justPressed=i=>!!current[i]&&!old[i];
+ const uiPressed=i=>!!current[i]&&!old[i];
+ if(state!=='play'||modalOpen()||dialogQ){
+  joy.x=joy.y=0;gamepadRun=false;gamepadNavigate(pad,uiPressed);return;
+ }
+ const axis=v=>Math.abs(v)>.18?v:0;
+ joy.x=axis(pad.axes?.[0]||0);joy.y=axis(pad.axes?.[1]||0);
+ const rx=axis(pad.axes?.[2]||0),ry=axis(pad.axes?.[3]||0);
+ if(rx||ry){player.yaw-=rx*dt*2.7;player.pitch=clamp(player.pitch-ry*dt*2.2,-1.22,1.25)}
+ gamepadRun=down(10);
+ if(justPressed(0))jumpQ=true;
+ if(justPressed(2))doUse();
+ if(justPressed(3))dropBread();
+ if(justPressed(1))faceTarget();
+ if(justPressed(8))openMap();
+ if(justPressed(9))openPause();
+}
+
 const player={x:0,y:0,z:78,vx:0,vz:0,vy:0,yaw:0,pitch:0,onGround:true,health:3,bread:0,stamina:100,tired:false};
 function riding(){return !!ride}
 function keep(x,z,r){keepOut.push({x,z,r})}
@@ -662,7 +740,7 @@ function updatePlayer(dt){
  const frozen=!!dialogQ;
  let ix=frozen?0:(keys.KeyD||keys.ArrowRight?1:0)-(keys.KeyA||keys.ArrowLeft?1:0)+joy.x,iz=frozen?0:(keys.KeyW||keys.ArrowUp?1:0)-(keys.KeyS||keys.ArrowDown?1:0)-joy.y;
  const l=Math.hypot(ix,iz);if(l>1){ix/=l;iz/=l}
- const V=ride?VEH[ride.type]:null,wet=player.y<waterLevel(player.x,player.z)-.35,run=(keys.ShiftLeft||keys.ShiftRight||touchRun)&&l>.2&&!player.tired&&!frozen;
+ const V=ride?VEH[ride.type]:null,wet=player.y<waterLevel(player.x,player.z)-.35,run=(keys.ShiftLeft||keys.ShiftRight||touchRun||gamepadRun)&&l>.2&&!player.tired&&!frozen;
  if(run){player.stamina=Math.max(0,player.stamina-dt*(V?(ride.type==='horse'?9:5):20));if(player.stamina<=0)player.tired=true}else{player.stamina=Math.min(100,player.stamina+dt*(l>.2?9:16));if(player.stamina>30)player.tired=false}
  const sp=(V?(run?V.run:V.walk):(run?8.4:4.7))*(wet?.55:1),s=Math.sin(player.yaw),c=Math.cos(player.yaw),k=1-Math.exp(-dt*(player.onGround?(V?V.k:12):3));
  player.vx=mix(player.vx,(-s*iz+c*ix)*sp,k);player.vz=mix(player.vz,(-c*iz-s*ix)*sp,k);
@@ -1235,6 +1313,7 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden&&state==='p
 function frame(now){
  requestAnimationFrame(frame);
  const dt=Math.min(.05,(now-last)/1000||0);last=now;fit();
+ updateGamepad(dt);
  if(state==='loading'){if(world&&chunkQueue.length)loadStep();renderer.render(scene,camera);return}
  const live=state==='menu'||(state==='play'&&!modalOpen());
  if(live){time+=dt;uTime.value=time}
