@@ -9,10 +9,6 @@
 *{box-sizing:border-box}
 html,body{width:100%;height:100%;margin:0;overflow:hidden;background:#050609;color:#fff;font-family:system-ui,-apple-system,"Segoe UI",sans-serif;overscroll-behavior:none;touch-action:none}
 #player{position:fixed;inset:0;width:100%;height:100%;height:100dvh;border:0;background:#000;display:block}
-#toolbar{position:fixed;z-index:2147483647;top:max(52px,calc(env(safe-area-inset-top) + 44px));left:max(8px,env(safe-area-inset-left));right:max(8px,env(safe-area-inset-right));display:flex;justify-content:flex-start;align-items:center;gap:8px;pointer-events:none}
-#toolbar #back{display:inline-flex}
-#toolbar button{pointer-events:auto;border:1px solid #ffffff38;background:#101522d9;color:#fff;border-radius:999px;padding:10px 15px;font:600 14px system-ui;backdrop-filter:blur(12px);cursor:pointer}
-#toolbar button:focus-visible{outline:3px solid #ffd23f;outline-offset:3px}
 #hint{display:none}
 #touch-controls{display:none;position:fixed;z-index:15;inset:0;pointer-events:none;user-select:none;-webkit-user-select:none;touch-action:none}
 #stick-zone{position:absolute;left:max(16px,env(safe-area-inset-left));bottom:max(22px,env(safe-area-inset-bottom));width:clamp(132px,31vw,190px);height:clamp(132px,31vw,190px);pointer-events:auto;touch-action:none}
@@ -29,15 +25,12 @@ html,body{width:100%;height:100%;margin:0;overflow:hidden;background:#050609;col
 #shoulder-row{position:absolute;right:max(18px,env(safe-area-inset-right));bottom:calc(max(22px,env(safe-area-inset-bottom)) + clamp(155px,34vw,210px));display:flex;gap:10px;pointer-events:none}
 #shoulder-row .touch-btn{position:relative;width:48px;height:38px;border-radius:12px;font-size:12px}
 #touch-note{position:absolute;left:50%;bottom:max(8px,env(safe-area-inset-bottom));transform:translateX(-50%);font:10px system-ui;color:#ffffff99;text-shadow:0 1px 3px #000;white-space:nowrap}
-@media (pointer:coarse) and (max-width:950px){#touch-controls.enabled{display:block}#hint{display:none}#toolbar button{padding:8px 11px;font-size:12px}}
+@media (pointer:coarse) and (max-width:950px){#touch-controls.enabled{display:block}#hint{display:none}}
 @media (orientation:portrait) and (pointer:coarse) and (max-width:700px){#stick-zone{width:126px;height:126px}#action-pad{width:150px;height:145px}#btn-a{right:0;bottom:16px}#btn-b{right:65px;bottom:0}#btn-x{right:65px;bottom:72px}#btn-y{right:0;bottom:88px}#shoulder-row{bottom:calc(max(22px,env(safe-area-inset-bottom)) + 140px)}}
 </style>
 </head>
 <body>
 <iframe id="player" title="Game" allow="autoplay; fullscreen; gamepad; pointer-lock; clipboard-read; clipboard-write" allowfullscreen></iframe>
-<nav id="toolbar" aria-label="Управление проигрывателем">
-  <button id="back" type="button">← Каталог</button>
-</nav>
 <div id="touch-controls" aria-label="Экранное управление">
   <div id="stick-zone" aria-label="Виртуальный джойстик"><div id="stick-base"></div><div id="stick-knob"></div></div>
   <div id="action-pad">
@@ -64,15 +57,6 @@ html,body{width:100%;height:100%;margin:0;overflow:hidden;background:#050609;col
   const isQwenGame = /^games\//i.test(raw);
   if (isQwenGame && matchMedia('(pointer:coarse)').matches) touch.classList.add('enabled');
   const embedded = params.get('embedded') === '1' && window.parent !== window;
-  const toolbar = document.getElementById('toolbar');
-  const backButton = document.getElementById('back');
-  if (embedded) {
-    backButton.addEventListener('click', () => {
-      window.parent.postMessage({ type: 'qwen4:close-player' }, location.origin);
-    });
-  } else {
-    backButton.addEventListener('click', () => { location.href = './'; });
-  }
 
   // Hide every game's own fullscreen control and keep the catalog exit available
   // only while that game's actual title/main menu is visible.
@@ -82,7 +66,7 @@ html,body{width:100%;height:100%;margin:0;overflow:hidden;background:#050609;col
       const win = frame.contentWindow;
       if (!doc || !doc.head || !win) return;
       // Games sometimes request fullscreen on their own canvas/document. That
-      // puts the game above this player toolbar, hiding the Catalog button.
+      // can place game content above the player document.
       // Route those requests to the top-level catalog document instead.
       if (embedded && !win.__qwen4FullscreenRedirect) {
         const originalRequestFullscreen = win.Element.prototype.requestFullscreen;
@@ -121,44 +105,6 @@ html,body{width:100%;height:100%;margin:0;overflow:hidden;background:#050609;col
     } catch {}
   }
 
-  function isVisible(el, doc) {
-    if (!el || el.hidden || el.getAttribute('aria-hidden') === 'true') return false;
-    const style = doc.defaultView.getComputedStyle(el);
-    return style.display !== 'none' && style.visibility !== 'hidden' && el.getClientRects().length > 0;
-  }
-  function isMainMenu() {
-    try {
-      const win = frame.contentWindow, doc = frame.contentDocument;
-      if (!win || !doc) return false;
-      // Use explicit state hooks where a game exposes them.
-      if (typeof win.__dbg === 'function') {
-        const snapshot = win.__dbg();
-        if (snapshot && typeof snapshot.mode === 'string') return snapshot.mode === 'menu';
-      }
-      if (win.__neon && win.__neon.G && typeof win.__neon.G.state === 'string')
-        return win.__neon.G.state === 'menu';
-      if (win.DBG && win.DBG.state && typeof win.DBG.state.started === 'boolean')
-        return !win.DBG.state.started;
-      if (typeof win.state === 'string')
-        return ['menu','home','title'].includes(win.state.toLowerCase());
-
-      // Common main-menu containers and explicit Start/Play controls.
-      const menuSelectors = [
-        '#home','#front','#menuStack','#mainMenu','#main-menu','#menuScreen',
-        '.main-menu','.menu-screen','.title-screen','[data-screen="menu"]'
-      ];
-      for (const selector of menuSelectors) {
-        for (const el of doc.querySelectorAll(selector)) {
-          if (isVisible(el,doc)) return true;
-        }
-      }
-      const startPattern = /^(play|start|new game|играть|начать|начать игру|в бой!?|один игрок|два игрока)$/i;
-      for (const el of doc.querySelectorAll('button,[role="button"],a,[data-act="start"]')) {
-        if (isVisible(el,doc) && startPattern.test((el.textContent || '').trim())) return true;
-      }
-    } catch {}
-    return false;
-  }
   // Start the selected game inside the player iframe.
   frame.src = raw;
   frame.addEventListener('load', () => {
@@ -173,22 +119,7 @@ html,body{width:100%;height:100%;margin:0;overflow:hidden;background:#050609;col
       frame.contentWindow.focus();
     } catch {}
   });
-  let lastMenuState = null;
-  function updateMenuVisibility() {
-    const menuVisible = isMainMenu();
-    toolbar.style.display = menuVisible ? 'flex' : 'none';
-    if (menuVisible !== lastMenuState) {
-      lastMenuState = menuVisible;
-      if (embedded) {
-        try { window.parent.postMessage({ type: 'qwen4:menu-state', visible: menuVisible }, location.origin); } catch {}
-      }
-    }
-  }
-  window.setInterval(() => {
-    installGameUiRules();
-    updateMenuVisibility();
-  }, 400);
-  frame.addEventListener('load', updateMenuVisibility);
+  window.setInterval(installGameUiRules, 400);
 
   // Touch overlay is limited to QWEN4 games and mirrors the shared gamepad keyboard map.
   let gameDoc = null, gameTarget = null;
