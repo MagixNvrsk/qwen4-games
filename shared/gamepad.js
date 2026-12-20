@@ -145,12 +145,12 @@
 
   // Every game gets a persistent route back to the catalog. Keep it small so it does not
   // cover gameplay HUD; it is added to the focus order whenever a menu/dialog is active.
-  const isGamePage = /\/games\/[^/]+\/?$/.test(window.location.pathname);
+  const isGamePage = /\/(?:games\/[^/]+\/?|magix\/[^/]+\.html)$/.test(window.location.pathname);
   let catalogLink = null;
   if (isGamePage && document.body) {
     catalogLink = document.createElement('a');
     catalogLink.id = 'qwen4-catalog-link';
-    catalogLink.href = '../../index.html';
+    catalogLink.href = /\/magix\/[^/]+\.html$/.test(window.location.pathname) ? '../index.html' : '../../index.html';
     catalogLink.textContent = '← CATALOG';
     catalogLink.setAttribute('aria-label', 'Return to game catalog');
     catalogLink.hidden = true;

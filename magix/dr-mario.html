@@ -1,0 +1,3477 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>DR. VITA 3D — NES Dr. Mario Edition</title>
+<style>
+
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+:root {
+  --bg-deep: #090d1a;
+  --panel-bg: rgba(12, 18, 36, 0.78);
+  --panel-border: rgba(120, 175, 255, 0.22);
+  --text-main: #f3f7ff;
+  --text-dim: #93a7cc;
+  --red: #ff2e4c;
+  --blue: #1e90ff;
+  --yellow: #ffd000;
+  --cyan: #2ef2e2;
+  --green: #38e582;
+  --font-ui: 'Segoe UI', system-ui, -apple-system, BlinkMacSystemFont, Roboto, sans-serif;
+  --font-mono: 'JetBrains Mono', 'Cascadia Code', 'Fira Code', ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+
+html, body {
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background: radial-gradient(circle at 50% 35%, #162244 0%, #090d1a 75%);
+  color: var(--text-main);
+  font-family: var(--font-ui);
+  user-select: none;
+  -webkit-user-select: none;
+  touch-action: none;
+}
+
+#game-canvas {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+  z-index: 0;
+}
+
+/* Top Bar */
+#top-bar {
+  position: fixed;
+  top: 10px;
+  left: 14px;
+  right: 14px;
+  z-index: 20;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  pointer-events: none;
+}
+
+.top-group {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  pointer-events: auto;
+}
+
+.pill-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 10px;
+  border-radius: 999px;
+  background: var(--panel-bg);
+  border: 1px solid var(--panel-border);
+  backdrop-filter: blur(10px);
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text-dim);
+  letter-spacing: 0.02em;
+}
+
+.pill-badge.connected {
+  border-color: rgba(56, 229, 130, 0.55);
+  color: #c8ffe0;
+}
+
+.pill-badge .dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #556380;
+}
+
+.pill-badge.connected .dot {
+  background: var(--green);
+  box-shadow: 0 0 8px var(--green);
+}
+
+.icon-btn {
+  appearance: none;
+  border: 1px solid var(--panel-border);
+  background: var(--panel-bg);
+  color: var(--text-main);
+  backdrop-filter: blur(10px);
+  border-radius: 10px;
+  padding: 6px 11px;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: transform 0.12s ease, border-color 0.15s ease, background 0.15s ease;
+}
+
+.icon-btn:hover {
+  border-color: rgba(46, 242, 226, 0.65);
+  background: rgba(24, 38, 74, 0.9);
+}
+
+.icon-btn:active {
+  transform: scale(0.95);
+}
+
+.icon-btn.active {
+  border-color: var(--cyan);
+  color: var(--cyan);
+}
+
+/* HUD Layer */
+#hud-1p, #hud-2p {
+  position: fixed;
+  inset: 0;
+  z-index: 10;
+  pointer-events: none;
+  display: none;
+}
+
+#hud-1p.visible, #hud-2p.visible {
+  display: block;
+}
+
+.hud-card {
+  position: absolute;
+  background: var(--panel-bg);
+  border: 1px solid var(--panel-border);
+  backdrop-filter: blur(12px);
+  border-radius: 16px;
+  padding: 12px 16px;
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.42);
+}
+
+.hud-title {
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--text-dim);
+  margin-bottom: 4px;
+}
+
+.hud-value {
+  font-family: var(--font-mono);
+  font-size: 24px;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  color: #ffffff;
+  text-shadow: 0 2px 10px rgba(46, 242, 226, 0.25);
+}
+
+.hud-value.sm { font-size: 18px; }
+.hud-value.red { color: #ff6b81; }
+.hud-value.gold { color: var(--yellow); }
+.hud-value.cyan { color: var(--cyan); }
+
+/* 1P HUD Positioning */
+#p1-score-card {
+  top: 62px;
+  left: 18px;
+  min-width: 175px;
+}
+
+#p1-stats-card {
+  bottom: 22px;
+  right: 18px;
+  min-width: 175px;
+}
+
+.stat-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 14px;
+  padding: 4px 0;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+}
+
+.stat-row:last-child { border-bottom: none; }
+
+.stat-label {
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  color: var(--text-dim);
+}
+
+.virus-dots {
+  display: flex;
+  gap: 8px;
+  margin-top: 8px;
+}
+
+.v-count {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-weight: 700;
+  background: rgba(255,255,255,0.06);
+  padding: 3px 7px;
+  border-radius: 8px;
+}
+
+.v-swatch {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+}
+
+/* 2P HUD Positioning */
+.vs-panel {
+  top: 56px;
+  width: 210px;
+}
+#vs-p1-card { left: 16px; border-color: rgba(46, 242, 226, 0.35); }
+#vs-p2-card { right: 16px; border-color: rgba(255, 208, 0, 0.35); }
+
+.vs-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 8px;
+}
+
+.vs-name {
+  font-size: 13px;
+  font-weight: 900;
+  letter-spacing: 0.08em;
+}
+
+.crowns {
+  display: flex;
+  gap: 4px;
+  font-size: 16px;
+}
+
+.crown {
+  opacity: 0.22;
+  filter: grayscale(1);
+  transition: transform 0.25s ease, opacity 0.25s ease;
+}
+
+.crown.won {
+  opacity: 1;
+  filter: none;
+  transform: scale(1.15);
+  text-shadow: 0 0 10px rgba(255, 208, 0, 0.75);
+}
+
+.next-pill-preview {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-top: 8px;
+  padding-top: 8px;
+  border-top: 1px solid rgba(255,255,255,0.08);
+}
+
+.pill-graphic {
+  display: inline-flex;
+  width: 44px;
+  height: 20px;
+  border-radius: 10px;
+  overflow: hidden;
+  border: 2px solid rgba(255,255,255,0.45);
+  box-shadow: 0 3px 10px rgba(0,0,0,0.4);
+}
+
+.pill-half { flex: 1; position: relative; }
+.pill-half::after {
+  content: '';
+  position: absolute;
+  top: 2px;
+  left: 3px;
+  right: 3px;
+  height: 4px;
+  border-radius: 4px;
+  background: rgba(255,255,255,0.42);
+}
+
+.garbage-alert {
+  margin-top: 8px;
+  padding: 4px 8px;
+  border-radius: 8px;
+  background: rgba(255, 46, 76, 0.2);
+  border: 1px solid rgba(255, 46, 76, 0.5);
+  color: #ff99a8;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  text-align: center;
+  display: none;
+}
+
+.garbage-alert.show { display: block; animation: pulseAlert 0.6s infinite alternate; }
+
+@keyframes pulseAlert {
+  from { opacity: 0.7; transform: scale(0.98); }
+  to { opacity: 1; transform: scale(1.02); }
+}
+
+/* Combo Floating Banner */
+#banner-toast {
+  position: fixed;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%) scale(0.85);
+  z-index: 25;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.2s ease, transform 0.2s ease;
+  text-align: center;
+}
+
+#banner-toast.show {
+  opacity: 1;
+  transform: translate(-50%, -50%) scale(1);
+}
+
+#banner-toast .big {
+  font-size: clamp(28px, 5vw, 52px);
+  font-weight: 900;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #fff;
+  text-shadow: 0 4px 24px rgba(0,0,0,0.8), 0 0 28px rgba(46, 242, 226, 0.75);
+}
+
+#banner-toast .sub {
+  margin-top: 4px;
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--yellow);
+  text-shadow: 0 2px 10px rgba(0,0,0,0.9);
+}
+
+/* Overlays / Menus */
+.overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 30;
+  display: none;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  background: rgba(6, 10, 22, 0.62);
+  backdrop-filter: blur(8px);
+}
+
+.overlay.visible { display: flex; }
+
+.menu-card {
+  width: min(560px, 96vw);
+  max-height: 90vh;
+  overflow-y: auto;
+  background: linear-gradient(160deg, rgba(16, 25, 52, 0.94) 0%, rgba(10, 15, 32, 0.96) 100%);
+  border: 1px solid rgba(120, 180, 255, 0.3);
+  border-radius: 24px;
+  padding: 26px 28px;
+  box-shadow: 0 24px 64px rgba(0, 0, 0, 0.65), inset 0 1px 0 rgba(255,255,255,0.12);
+}
+
+.brand-header {
+  text-align: center;
+  margin-bottom: 18px;
+}
+
+.brand-pill-row {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+
+.brand-tag {
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: var(--cyan);
+  background: rgba(46, 242, 226, 0.12);
+  border: 1px solid rgba(46, 242, 226, 0.35);
+  padding: 4px 10px;
+  border-radius: 999px;
+}
+
+.brand-title {
+  font-size: clamp(32px, 5vw, 44px);
+  font-weight: 900;
+  letter-spacing: 0.04em;
+  line-height: 1.05;
+  background: linear-gradient(90deg, #ff4b66 0%, #ffd000 50%, #2ef2e2 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  filter: drop-shadow(0 4px 14px rgba(0,0,0,0.45));
+}
+
+.brand-sub {
+  margin-top: 4px;
+  font-size: 13px;
+  color: var(--text-dim);
+}
+
+/* Mode Selector */
+.mode-tabs {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  margin-bottom: 18px;
+}
+
+.mode-btn {
+  appearance: none;
+  border: 2px solid rgba(120, 175, 255, 0.22);
+  background: rgba(255, 255, 255, 0.04);
+  color: var(--text-dim);
+  border-radius: 14px;
+  padding: 12px 10px;
+  font-size: 15px;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  cursor: pointer;
+  transition: all 0.16s ease;
+}
+
+.mode-btn:hover { border-color: rgba(46, 242, 226, 0.5); color: #fff; }
+
+.mode-btn.selected {
+  border-color: var(--cyan);
+  background: rgba(46, 242, 226, 0.14);
+  color: #ffffff;
+  box-shadow: 0 0 20px rgba(46, 242, 226, 0.2);
+}
+
+/* Settings Rows */
+.settings-grid {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin-bottom: 18px;
+}
+
+.setting-row {
+  background: rgba(255, 255, 255, 0.035);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 14px;
+  padding: 10px 14px;
+  transition: border-color 0.15s ease;
+}
+
+.setting-row.focused {
+  border-color: var(--yellow);
+  background: rgba(255, 208, 0, 0.06);
+}
+
+.setting-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 8px;
+}
+
+.setting-label {
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--text-dim);
+}
+
+.setting-val {
+  font-family: var(--font-mono);
+  font-size: 14px;
+  font-weight: 800;
+  color: var(--yellow);
+}
+
+.slider-wrap {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+input[type="range"] {
+  flex: 1;
+  accent-color: var(--cyan);
+  height: 6px;
+  cursor: pointer;
+}
+
+.seg-group {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+}
+
+.seg-btn {
+  appearance: none;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  background: rgba(255, 255, 255, 0.04);
+  color: var(--text-dim);
+  border-radius: 10px;
+  padding: 8px 6px;
+  font-size: 13px;
+  font-weight: 800;
+  cursor: pointer;
+  transition: all 0.14s ease;
+}
+
+.seg-btn.selected {
+  border-color: var(--yellow);
+  background: rgba(255, 208, 0, 0.18);
+  color: #fff;
+}
+
+.p2-only { display: none; }
+.mode-2p .p2-only { display: block; }
+
+/* Primary CTA */
+.primary-btn {
+  width: 100%;
+  appearance: none;
+  border: none;
+  border-radius: 14px;
+  padding: 15px 20px;
+  font-size: 17px;
+  font-weight: 900;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: #081020;
+  background: linear-gradient(90deg, #2ef2e2 0%, #38e582 50%, #ffd000 100%);
+  cursor: pointer;
+  box-shadow: 0 8px 28px rgba(46, 242, 226, 0.35);
+  transition: transform 0.12s ease, filter 0.15s ease;
+}
+
+.primary-btn:hover { filter: brightness(1.08); transform: translateY(-1px); }
+.primary-btn:active { transform: translateY(1px) scale(0.99); }
+
+.secondary-btn {
+  width: 100%;
+  margin-top: 10px;
+  appearance: none;
+  border: 1px solid rgba(255,255,255,0.2);
+  border-radius: 12px;
+  padding: 11px 16px;
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--text-main);
+  background: rgba(255,255,255,0.06);
+  cursor: pointer;
+}
+
+.secondary-btn:hover { background: rgba(255,255,255,0.12); }
+
+/* Controls Hint Box */
+.controls-hint {
+  margin-top: 14px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: rgba(0, 0, 0, 0.28);
+  border: 1px solid rgba(255, 255, 255, 0.07);
+  font-size: 11.5px;
+  line-height: 1.55;
+  color: var(--text-dim);
+}
+
+.controls-hint b { color: #e2edff; }
+.kbd {
+  display: inline-block;
+  padding: 1px 5px;
+  border-radius: 5px;
+  background: rgba(255,255,255,0.12);
+  border: 1px solid rgba(255,255,255,0.18);
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  color: #fff;
+}
+
+/* Result Modal */
+.result-title {
+  text-align: center;
+  font-size: 32px;
+  font-weight: 900;
+  letter-spacing: 0.06em;
+  margin-bottom: 6px;
+}
+
+.result-sub {
+  text-align: center;
+  font-size: 14px;
+  color: var(--text-dim);
+  margin-bottom: 18px;
+}
+
+.result-stats {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  margin-bottom: 18px;
+}
+
+.result-box {
+  background: rgba(255,255,255,0.05);
+  border: 1px solid rgba(255,255,255,0.08);
+  border-radius: 12px;
+  padding: 10px 12px;
+  text-align: center;
+}
+
+/* Mobile Touch Controls */
+#touch-controls {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 12px;
+  z-index: 18;
+  display: none;
+  justify-content: space-between;
+  align-items: flex-end;
+  padding: 0 14px;
+  pointer-events: none;
+}
+
+.touch-cluster {
+  display: flex;
+  gap: 8px;
+  pointer-events: auto;
+}
+
+.t-btn {
+  width: 56px;
+  height: 56px;
+  border-radius: 16px;
+  border: 1px solid rgba(255, 255, 255, 0.25);
+  background: rgba(14, 22, 44, 0.78);
+  backdrop-filter: blur(8px);
+  color: #fff;
+  font-size: 20px;
+  font-weight: 900;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  touch-action: none;
+}
+
+.t-btn:active, .t-btn.pressed {
+  background: rgba(46, 242, 226, 0.35);
+  border-color: var(--cyan);
+  transform: scale(0.93);
+}
+
+.t-btn.rot-a { border-color: rgba(255, 46, 76, 0.65); background: rgba(255, 46, 76, 0.22); }
+.t-btn.rot-b { border-color: rgba(255, 208, 0, 0.65); background: rgba(255, 208, 0, 0.22); }
+
+@media (max-width: 820px), (pointer: coarse) {
+  #touch-controls.active-1p { display: flex; }
+  #p1-score-card { top: 54px; left: 10px; min-width: 128px; padding: 8px 11px; }
+  #p1-stats-card { top: 54px; bottom: auto; right: 10px; min-width: 128px; padding: 8px 11px; }
+  .hud-value { font-size: 18px; }
+  .vs-panel { width: 152px; padding: 8px 10px; }
+}
+
+</style>
+</head>
+<body>
+<canvas id="game-canvas"></canvas>
+
+<!-- Top Utility Bar -->
+<div id="top-bar">
+  <div class="top-group">
+    <div id="gp1-badge" class="pill-badge" title="Xbox / Microsoft Gamepad 1">
+      <span class="dot"></span><span id="gp1-label">P1: КЛАВИАТУРА</span>
+    </div>
+    <div id="gp2-badge" class="pill-badge" title="Xbox / Microsoft Gamepad 2">
+      <span class="dot"></span><span id="gp2-label">P2: КЛАВИАТУРА</span>
+    </div>
+    <button id="btn-swap-gp" class="icon-btn" style="display:none" title="Поменять джойстики P1 / P2">⇄ P1/P2</button>
+  </div>
+  <div class="top-group">
+    <button id="btn-ghost" class="icon-btn" title="Подсказка приземления (Ghost)">GHOST: ВЫКЛ</button>
+    <button id="btn-mute" class="icon-btn" title="Звук (M)">ЗВУК: ВКЛ</button>
+    <button id="btn-pause" class="icon-btn" style="display:none" title="Пауза (Esc / Start)">II ПАУЗА</button>
+  </div>
+</div>
+
+<!-- 1P HUD -->
+<div id="hud-1p">
+  <div id="p1-score-card" class="hud-card">
+    <div class="hud-title">РЕКОРД (TOP)</div>
+    <div id="hud-top" class="hud-value sm gold">000000</div>
+    <div class="hud-title" style="margin-top:8px">СЧЁТ (SCORE)</div>
+    <div id="hud-score" class="hud-value">000000</div>
+  </div>
+
+  <div id="p1-stats-card" class="hud-card">
+    <div class="stat-row">
+      <span class="stat-label">УРОВЕНЬ</span>
+      <span id="hud-level" class="hud-value sm cyan">00</span>
+    </div>
+    <div class="stat-row">
+      <span class="stat-label">СКОРОСТЬ</span>
+      <span id="hud-speed" class="hud-value sm">СР</span>
+    </div>
+    <div class="stat-row">
+      <span class="stat-label">ВИРУСЫ</span>
+      <span id="hud-virus" class="hud-value sm red">04</span>
+    </div>
+    <div class="virus-dots">
+      <span class="v-count"><span class="v-swatch" style="background:var(--red)"></span><span id="vc-r">0</span></span>
+      <span class="v-count"><span class="v-swatch" style="background:var(--blue)"></span><span id="vc-b">0</span></span>
+      <span class="v-count"><span class="v-swatch" style="background:var(--yellow)"></span><span id="vc-y">0</span></span>
+    </div>
+  </div>
+</div>
+
+<!-- 2P VS HUD -->
+<div id="hud-2p">
+  <div id="vs-p1-card" class="hud-card vs-panel">
+    <div class="vs-header">
+      <span class="vs-name" style="color:var(--cyan)">ИГРОК 1</span>
+      <div id="vs-p1-crowns" class="crowns">
+        <span class="crown">★</span><span class="crown">★</span><span class="crown">★</span>
+      </div>
+    </div>
+    <div class="stat-row">
+      <span class="stat-label">УР. / СК.</span>
+      <span id="vs-p1-meta" class="hud-value sm">00 · СР</span>
+    </div>
+    <div class="stat-row">
+      <span class="stat-label">ВИРУСЫ</span>
+      <span id="vs-p1-virus" class="hud-value sm red">04</span>
+    </div>
+    <div class="next-pill-preview">
+      <span class="stat-label">СЛЕД.</span>
+      <div class="pill-graphic">
+        <div id="vs-p1-n0" class="pill-half"></div>
+        <div id="vs-p1-n1" class="pill-half"></div>
+      </div>
+    </div>
+    <div id="vs-p1-garbage" class="garbage-alert">⚠ АТАКА: +2</div>
+  </div>
+
+  <div id="vs-p2-card" class="hud-card vs-panel">
+    <div class="vs-header">
+      <span class="vs-name" style="color:var(--yellow)">ИГРОК 2</span>
+      <div id="vs-p2-crowns" class="crowns">
+        <span class="crown">★</span><span class="crown">★</span><span class="crown">★</span>
+      </div>
+    </div>
+    <div class="stat-row">
+      <span class="stat-label">УР. / СК.</span>
+      <span id="vs-p2-meta" class="hud-value sm">00 · СР</span>
+    </div>
+    <div class="stat-row">
+      <span class="stat-label">ВИРУСЫ</span>
+      <span id="vs-p2-virus" class="hud-value sm red">04</span>
+    </div>
+    <div class="next-pill-preview">
+      <span class="stat-label">СЛЕД.</span>
+      <div class="pill-graphic">
+        <div id="vs-p2-n0" class="pill-half"></div>
+        <div id="vs-p2-n1" class="pill-half"></div>
+      </div>
+    </div>
+    <div id="vs-p2-garbage" class="garbage-alert">⚠ АТАКА: +2</div>
+  </div>
+</div>
+
+<!-- Combo / Event Banner -->
+<div id="banner-toast">
+  <div id="banner-big" class="big"></div>
+  <div id="banner-sub" class="sub"></div>
+</div>
+
+<!-- Start / Setup Overlay -->
+<div id="menu-overlay" class="overlay visible">
+  <div id="menu-card" class="menu-card">
+    <div class="brand-header">
+      <div class="brand-pill-row">
+        <span class="brand-tag">NES 1:1 MECHANICS · 3D LAB</span>
+      </div>
+      <div class="brand-title">DR. VITA 3D</div>
+      <div class="brand-sub">Классический ритм Dr. Mario (NES) в современной 3D-лаборатории</div>
+    </div>
+
+    <div class="mode-tabs">
+      <button id="mode-1p" class="mode-btn selected" data-mode="1p">1 ИГРОК</button>
+      <button id="mode-2p" class="mode-btn" data-mode="2p">2 ИГРОКА (VS)</button>
+    </div>
+
+    <div class="settings-grid">
+      <div class="setting-row" data-focus="0">
+        <div class="setting-top">
+          <span class="setting-label" id="lbl-p1-level">УРОВЕНЬ ВИРУСОВ (P1)</span>
+          <span id="val-p1-level" class="setting-val">00 (4 вируса)</span>
+        </div>
+        <div class="slider-wrap">
+          <input id="inp-p1-level" type="range" min="0" max="20" value="0">
+        </div>
+      </div>
+
+      <div class="setting-row p2-only" data-focus="1">
+        <div class="setting-top">
+          <span class="setting-label">УРОВЕНЬ ВИРУСОВ (P2)</span>
+          <span id="val-p2-level" class="setting-val">00 (4 вируса)</span>
+        </div>
+        <div class="slider-wrap">
+          <input id="inp-p2-level" type="range" min="0" max="20" value="0">
+        </div>
+      </div>
+
+      <div class="setting-row" data-focus="2">
+        <div class="setting-top">
+          <span class="setting-label" id="lbl-p1-speed">СКОРОСТЬ (P1)</span>
+          <span id="val-p1-speed" class="setting-val">СРЕДНЯЯ</span>
+        </div>
+        <div class="seg-group" id="seg-p1-speed">
+          <button class="seg-btn" data-val="0">НИЗ (LOW)</button>
+          <button class="seg-btn selected" data-val="1">СР (MED)</button>
+          <button class="seg-btn" data-val="2">ВЫС (HI)</button>
+        </div>
+      </div>
+
+      <div class="setting-row p2-only" data-focus="3">
+        <div class="setting-top">
+          <span class="setting-label">СКОРОСТЬ (P2)</span>
+          <span id="val-p2-speed" class="setting-val">СРЕДНЯЯ</span>
+        </div>
+        <div class="seg-group" id="seg-p2-speed">
+          <button class="seg-btn" data-val="0">НИЗ (LOW)</button>
+          <button class="seg-btn selected" data-val="1">СР (MED)</button>
+          <button class="seg-btn" data-val="2">ВЫС (HI)</button>
+        </div>
+      </div>
+
+      <div class="setting-row" data-focus="4">
+        <div class="setting-top">
+          <span class="setting-label">МУЗЫКА (NES 2A03)</span>
+          <span id="val-music" class="setting-val">FEVER</span>
+        </div>
+        <div class="seg-group" id="seg-music">
+          <button class="seg-btn selected" data-val="fever">FEVER</button>
+          <button class="seg-btn" data-val="chill">CHILL</button>
+          <button class="seg-btn" data-val="off">ВЫКЛ</button>
+        </div>
+      </div>
+    </div>
+
+    <button id="btn-start" class="primary-btn">НАЧАТЬ ИГРУ</button>
+
+    <div class="controls-hint">
+      <div><b>1P Клавиатура:</b> <span class="kbd">←/→</span> или <span class="kbd">A/D</span> — ход · <span class="kbd">↓</span>/<span class="kbd">S</span> — ускорить · <span class="kbd">X</span>/<span class="kbd">↑</span>/<span class="kbd">Space</span> — поворот ↻ · <span class="kbd">Z</span>/<span class="kbd">Shift</span> — поворот ↺</div>
+      <div><b>2P Клавиатура:</b> <b>P1:</b> <span class="kbd">A/D/S</span> + <span class="kbd">W/F</span>(↻) <span class="kbd">Q/G</span>(↺) &nbsp;|&nbsp; <b>P2:</b> <span class="kbd">←/→/↓</span> + <span class="kbd">↑/.</span>(↻) <span class="kbd">,/RShift</span>(↺)</div>
+      <div><b>2× Xbox / Microsoft Gamepad:</b> Крестовина / Стик — ход · <span class="kbd">A</span>/<span class="kbd">X</span> — поворот ↻ · <span class="kbd">B</span>/<span class="kbd">Y</span> — поворот ↺ · <span class="kbd">Start</span> — старт/пауза</div>
+    </div>
+  </div>
+</div>
+
+<!-- Pause Overlay -->
+<div id="pause-overlay" class="overlay">
+  <div class="menu-card" style="max-width:380px;text-align:center">
+    <div class="result-title" style="color:var(--cyan)">ПАУЗА</div>
+    <div class="result-sub">Игра приостановлена</div>
+    <button id="btn-resume" class="primary-btn">ПРОДОЛЖИТЬ</button>
+    <button id="btn-restart" class="secondary-btn">ЗАНОВО</button>
+    <button id="btn-to-menu" class="secondary-btn">В ГЛАВНОЕ МЕНЮ</button>
+  </div>
+</div>
+
+<!-- Stage Clear / Game Over / VS Result Overlay -->
+<div id="result-overlay" class="overlay">
+  <div class="menu-card" style="max-width:440px">
+    <div id="res-title" class="result-title">УРОВЕНЬ ПРОЙДЕН!</div>
+    <div id="res-sub" class="result-sub">Все вирусы уничтожены</div>
+    <div id="res-stats" class="result-stats">
+      <div class="result-box">
+        <div class="hud-title">СЧЁТ</div>
+        <div id="res-score" class="hud-value sm">000000</div>
+      </div>
+      <div class="result-box">
+        <div class="hud-title">УРОВЕНЬ</div>
+        <div id="res-level" class="hud-value sm cyan">00</div>
+      </div>
+    </div>
+    <button id="btn-res-primary" class="primary-btn">СЛЕДУЮЩИЙ УРОВЕНЬ</button>
+    <button id="btn-res-menu" class="secondary-btn">В ГЛАВНОЕ МЕНЮ</button>
+  </div>
+</div>
+
+<!-- Mobile Touch Controls (1P) -->
+<div id="touch-controls">
+  <div class="touch-cluster">
+    <button class="t-btn" data-act="left">◀</button>
+    <button class="t-btn" data-act="down">▼</button>
+    <button class="t-btn" data-act="right">▶</button>
+  </div>
+  <div class="touch-cluster">
+    <button class="t-btn rot-b" data-act="ccw">↺</button>
+    <button class="t-btn rot-a" data-act="cw">↻</button>
+  </div>
+</div>
+
+<script type="module">
+import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.min.js';
+
+// ============================================================================
+// 04-AUDIO: Authentic NES 2A03 APU Synthesizer (Pulse 12.5/25/50, Tri, Noise)
+// ============================================================================
+const NOTE_FREQ = (() => {
+  const names = ['C','C#','D','D#','E','F','F#','G','G#','A','A#','B'];
+  const map = {};
+  for (let oct = 1; oct <= 7; oct++) {
+    for (let i = 0; i < 12; i++) {
+      const midi = (oct + 1) * 12 + i;
+      const f = 440 * Math.pow(2, (midi - 69) / 12);
+      const n = names[i];
+      map[n + oct] = f;
+      if (n.includes('#')) {
+        const flat = names[(i + 1) % 12] + 'b' + oct;
+        map[flat] = f;
+      }
+    }
+  }
+  return map;
+})();
+
+function makeDutyWave(ctx, duty) {
+  const harmonics = 32;
+  const real = new Float32Array(harmonics);
+  const imag = new Float32Array(harmonics);
+  for (let n = 1; n < harmonics; n++) {
+    real[n] = (2 / (n * Math.PI)) * Math.sin(n * Math.PI * duty);
+    imag[n] = 0;
+  }
+  return ctx.createPeriodicWave(real, imag, { disableNormalization: false });
+}
+
+function makeNesTriangleWave(ctx) {
+  // Stepped 4-bit quantized triangle wave characteristic of NES 2A03
+  const harmonics = 24;
+  const real = new Float32Array(harmonics);
+  const imag = new Float32Array(harmonics);
+  for (let n = 1; n < harmonics; n += 2) {
+    const sign = ((n - 1) / 2) % 2 === 0 ? 1 : -1;
+    imag[n] = sign * (8 / (Math.PI * Math.PI * n * n));
+  }
+  return ctx.createPeriodicWave(real, imag, { disableNormalization: false });
+}
+
+// Track definitions: each step is 1/16th note (or 1/8th depending on bpm)
+// Format: 'NOTE:dur' where dur is in steps (default 1), '-' = rest
+function parseTrack(str) {
+  const tokens = str.trim().split(/\s+/);
+  const events = [];
+  let step = 0;
+  for (const tok of tokens) {
+    if (!tok || tok === '|') continue;
+    const [n, dStr] = tok.split(':');
+    const dur = dStr ? parseFloat(dStr) : 1;
+    if (n !== '-' && n !== '.') {
+      events.push({ step, note: n, dur });
+    }
+    step += dur;
+  }
+  return { events, length: step };
+}
+
+const TRACKS = {
+  fever: {
+    bpm: 154,
+    stepsPerBeat: 4, // 16th notes
+    loop: true,
+    p1Duty: 'p25',
+    p2Duty: 'p12',
+    // Authentic Dr. Mario Fever-inspired chromatic riff + A section + B section (128 steps = 8 bars)
+    p1: parseTrack(`
+      Bb4:1 B4:1 Bb4:1 B4:1 A4:1 G4:1 G4:1 A4:1 | Bb4:1 B4:1 A4:1 G4:1 G4:2 -:2 |
+      Bb4:1 B4:1 Bb4:1 B4:1 A4:1 G4:1 G4:1 A4:1 | C5:2 C5:1 B4:1 Bb4:2 -:2 |
+      F5:2 D5:1 C5:1 A4:2 F4:2 | G4:1 A4:1 Bb4:1 C5:1 D5:2 Bb4:2 |
+      C5:2 A4:1 F4:1 D4:2 F4:2 | G4:2 A4:1 G4:1 F4:2 -:2 |
+      A4:1 C5:1 D5:2 F5:2 D5:2 | C5:1 Bb4:1 A4:2 G4:2 F4:2 |
+      G4:1 Bb4:1 D5:2 F5:2 D5:2 | C5:2 A4:2 G4:2 -:2 |
+      F5:1 E5:1 D5:1 C5:1 Bb4:2 G4:2 | A4:1 Bb4:1 C5:1 D5:1 C5:2 A4:2 |
+      Bb4:1 C5:1 D5:1 E5:1 F5:2 D5:2 | C5:2 E5:2 F5:2 -:2
+    `),
+    p2: parseTrack(`
+      G4:1 G#4:1 G4:1 G#4:1 F4:1 E4:1 E4:1 F4:1 | G4:1 G#4:1 F4:1 E4:1 E4:2 -:2 |
+      G4:1 G#4:1 G4:1 G#4:1 F4:1 E4:1 E4:1 F4:1 | A4:2 A4:1 G#4:1 G4:2 -:2 |
+      A4:2 F4:2 F4:2 C4:2 | D4:2 F4:2 Bb4:2 F4:2 |
+      A4:2 F4:2 Bb3:2 D4:2 | E4:2 E4:2 C4:2 -:2 |
+      F4:2 A4:2 C5:2 A4:2 | A4:2 F4:2 E4:2 C4:2 |
+      D4:2 G4:2 Bb4:2 G4:2 | A4:2 F4:2 E4:2 -:2 |
+      A4:2 F4:2 G4:2 E4:2 | F4:2 A4:2 A4:2 F4:2 |
+      G4:2 Bb4:2 D5:2 Bb4:2 | A4:2 Bb4:2 A4:2 -:2
+    `),
+    tri: parseTrack(`
+      C3:2 G2:2 C3:2 G2:2 | C3:2 G2:2 C3:1 D3:1 E3:2 |
+      C3:2 G2:2 C3:2 G2:2 | C3:2 G2:2 C3:2 C3:2 |
+      F2:2 C3:2 F2:2 C3:2 | Bb2:2 F3:2 Bb2:2 F2:2 |
+      F2:2 C3:2 Bb2:2 F2:2 | C3:2 G2:2 F2:2 C3:2 |
+      F2:2 C3:2 F2:2 C3:2 | D2:2 A2:2 C3:2 G2:2 |
+      G2:2 D3:2 G2:2 D3:2 | C3:2 G2:2 C3:1 D3:1 E3:2 |
+      F2:2 C3:2 Bb2:2 F2:2 | F2:2 C3:2 D2:2 A2:2 |
+      G2:2 D3:2 Bb2:2 F2:2 | C3:2 G2:2 F2:2 C3:2
+    `),
+    noise: parseTrack(`
+      H:2 S:2 H:2 S:2 | H:2 S:2 H:1 H:1 S:2 |
+      H:2 S:2 H:2 S:2 | H:2 S:2 S:1 H:1 S:2 |
+      H:2 S:2 H:2 S:2 | H:2 S:2 H:1 H:1 S:2 |
+      H:2 S:2 H:2 S:2 | H:2 S:2 H:2 S:2 |
+      H:2 S:2 H:2 S:2 | H:2 S:2 H:1 H:1 S:2 |
+      H:2 S:2 H:2 S:2 | H:2 S:2 S:1 H:1 S:2 |
+      H:2 S:2 H:2 S:2 | H:2 S:2 H:1 H:1 S:2 |
+      H:2 S:2 H:2 S:2 | H:2 S:2 H:1 S:1 H:2
+    `)
+  },
+  chill: {
+    bpm: 120,
+    stepsPerBeat: 4,
+    loop: true,
+    p1Duty: 'p50',
+    p2Duty: 'p25',
+    // Laid-back groovy NES Chill theme (128 steps = 8 bars)
+    p1: parseTrack(`
+      -:2 D5:2 C5:1 A4:1 G4:2 | F4:2 G4:1 A4:1 C5:2 A4:2 |
+      -:2 D5:2 C5:1 A4:1 G4:2 | A4:4 -:4 |
+      -:2 F5:2 E5:1 D5:1 C5:2 | A4:2 C5:1 D5:1 C5:2 A4:2 |
+      G4:2 A4:1 Bb4:1 A4:2 G4:2 | F4:4 -:4 |
+      A4:2 C5:2 D5:2 F5:2 | E5:2 D5:1 C5:1 A4:4 |
+      G4:2 Bb4:2 D5:2 C5:2 | A4:2 G4:1 F4:1 G4:4 |
+      A4:2 C5:2 F5:2 E5:2 | D5:2 C5:1 Bb4:1 A4:2 F4:2 |
+      G4:2 Bb4:2 A4:2 G4:2 | F4:4 -:4
+    `),
+    p2: parseTrack(`
+      F4:2 A4:2 E4:2 G4:2 | D4:2 F4:2 F4:2 C4:2 |
+      F4:2 A4:2 E4:2 G4:2 | F4:2 C4:2 F4:2 -:2 |
+      A4:2 C5:2 G4:2 Bb4:2 | F4:2 A4:2 F4:2 C4:2 |
+      D4:2 G4:2 E4:2 Bb4:2 | A4:2 F4:2 C4:2 -:2 |
+      F4:2 A4:2 Bb4:2 D5:2 | C5:2 A4:2 F4:2 C4:2 |
+      D4:2 G4:2 Bb4:2 G4:2 | F4:2 D4:2 E4:2 C4:2 |
+      F4:2 A4:2 A4:2 C5:2 | Bb4:2 G4:2 F4:2 D4:2 |
+      D4:2 G4:2 E4:2 C4:2 | C4:2 A3:2 F3:2 -:2
+    `),
+    tri: parseTrack(`
+      D3:3 A2:1 C3:3 G2:1 | Bb2:3 F2:1 F2:2 C3:2 |
+      D3:3 A2:1 C3:3 G2:1 | F2:2 C3:2 F2:2 C3:2 |
+      D3:3 A2:1 C3:3 G2:1 | F2:3 C3:1 D3:2 A2:2 |
+      G2:3 D3:1 C3:3 G2:1 | F2:2 C3:2 F2:2 C3:2 |
+      F2:3 C3:1 Bb2:3 F2:1 | C3:3 G2:1 D3:2 A2:2 |
+      G2:3 D3:1 G2:3 D3:1 | C3:2 G2:2 C3:2 G2:2 |
+      F2:3 C3:1 A2:3 E2:1 | Bb2:3 F2:1 D3:2 A2:2 |
+      G2:3 D3:1 C3:3 G2:1 | F2:2 C3:2 F2:4
+    `),
+    noise: parseTrack(`
+      H:2 -:1 H:1 S:2 H:2 | H:2 -:1 H:1 S:2 H:2 |
+      H:2 -:1 H:1 S:2 H:2 | H:2 H:2 S:2 H:2 |
+      H:2 -:1 H:1 S:2 H:2 | H:2 -:1 H:1 S:2 H:2 |
+      H:2 -:1 H:1 S:2 H:2 | H:2 H:2 S:2 H:2 |
+      H:2 -:1 H:1 S:2 H:2 | H:2 -:1 H:1 S:2 H:2 |
+      H:2 -:1 H:1 S:2 H:2 | H:2 H:2 S:2 H:2 |
+      H:2 -:1 H:1 S:2 H:2 | H:2 -:1 H:1 S:2 H:2 |
+      H:2 -:1 H:1 S:2 H:2 | H:2 H:2 S:2 H:2
+    `)
+  },
+  title: {
+    bpm: 138,
+    stepsPerBeat: 4,
+    loop: true,
+    p1Duty: 'p25',
+    p2Duty: 'p50',
+    p1: parseTrack(`
+      C5:2 E5:1 G5:1 C6:2 G5:2 | A5:2 F5:1 D5:1 G5:2 -:2 |
+      E5:2 G5:1 B5:1 A5:2 F5:2 | G5:2 E5:1 D5:1 C5:2 -:2 |
+      F5:2 A5:1 C6:1 B5:2 G5:2 | A5:2 F5:1 D5:1 E5:2 C5:2 |
+      D5:1 E5:1 F5:1 G5:1 A5:2 B5:2 | C6:4 -:4
+    `),
+    p2: parseTrack(`
+      E4:2 G4:2 E5:2 C5:2 | F4:2 A4:2 B4:2 -:2 |
+      G4:2 B4:2 F5:2 A4:2 | E4:2 G4:2 E4:2 -:2 |
+      A4:2 C5:2 D5:2 B4:2 | C5:2 A4:2 G4:2 E4:2 |
+      F4:2 A4:2 D5:2 G4:2 | E5:4 -:4
+    `),
+    tri: parseTrack(`
+      C3:2 G2:2 C3:2 G2:2 | F2:2 C3:2 G2:2 D3:2 |
+      C3:2 G2:2 F2:2 C3:2 | G2:2 D3:2 C3:2 G2:2 |
+      F2:2 C3:2 G2:2 D3:2 | F2:2 C3:2 C3:2 G2:2 |
+      D2:2 A2:2 G2:2 D3:2 | C3:2 G2:2 C3:4
+    `),
+    noise: parseTrack(`
+      H:2 S:2 H:2 S:2 | H:2 S:2 H:1 H:1 S:2 |
+      H:2 S:2 H:2 S:2 | H:2 S:2 H:2 S:2 |
+      H:2 S:2 H:2 S:2 | H:2 S:2 H:1 H:1 S:2 |
+      H:2 S:2 H:2 S:2 | H:2 S:2 S:2 -:2
+    `)
+  },
+  stageClear: {
+    bpm: 162,
+    stepsPerBeat: 4,
+    loop: false,
+    p1Duty: 'p25',
+    p2Duty: 'p50',
+    p1: parseTrack(`
+      C5:1 E5:1 G5:1 C6:1 -:1 G5:1 C6:2 | D6:1 C6:1 B5:1 A5:1 G5:2 -:2 |
+      A5:1 B5:1 C6:2 D6:2 E6:2 | C6:6 -:2
+    `),
+    p2: parseTrack(`
+      E4:1 G4:1 C5:1 E5:1 -:1 C5:1 E5:2 | F5:1 E5:1 D5:1 C5:1 B4:2 -:2 |
+      C5:1 D5:1 E5:2 F5:2 G5:2 | E5:6 -:2
+    `),
+    tri: parseTrack(`
+      C3:2 G2:2 C3:2 G2:2 | F2:2 C3:2 G2:2 D3:2 |
+      F2:2 G2:2 A2:2 B2:2 | C3:6 -:2
+    `),
+    noise: parseTrack(`
+      H:1 H:1 S:2 H:1 H:1 S:2 | H:2 S:2 H:1 S:1 S:2 |
+      H:2 S:2 H:2 S:2 | S:2 -:6
+    `)
+  },
+  gameOver: {
+    bpm: 112,
+    stepsPerBeat: 4,
+    loop: false,
+    p1Duty: 'p50',
+    p2Duty: 'p25',
+    p1: parseTrack(`
+      E5:2 Eb5:2 D5:2 Db5:2 | C5:3 B4:1 A4:2 G4:2 |
+      F4:2 E4:2 D4:4 | C4:6 -:2
+    `),
+    p2: parseTrack(`
+      G4:2 F#4:2 F4:2 E4:2 | Eb4:3 D4:1 C4:2 Bb3:2 |
+      A3:2 G3:2 F3:4 | E3:6 -:2
+    `),
+    tri: parseTrack(`
+      C3:4 B2:4 | A2:4 G2:4 | F2:4 G2:4 | C2:6 -:2
+    `),
+    noise: parseTrack(`
+      -:8 | -:8 | -:8 | -:8
+    `)
+  }
+};
+
+class NesAudio {
+  constructor() {
+    this.ctx = null;
+    this.master = null;
+    this.musicGain = null;
+    this.sfxGain = null;
+    this.waves = {};
+    this.noiseBuf = null;
+    this.muted = false;
+    this.currentTrack = null;
+    this.trackName = 'off';
+    this.stepIdx = 0;
+    this.nextStepTime = 0;
+    this.timerId = null;
+    this.beatStartTime = 0;
+    this.currentBpm = 140;
+  }
+
+  init() {
+    if (this.ctx) {
+      if (this.ctx.state === 'suspended') this.ctx.resume().catch(() => {});
+      return;
+    }
+    const AC = window.AudioContext || window.webkitAudioContext;
+    if (!AC) return;
+    this.ctx = new AC();
+    this.master = this.ctx.createGain();
+    this.master.gain.value = this.muted ? 0 : 0.42;
+    this.master.connect(this.ctx.destination);
+
+    this.musicGain = this.ctx.createGain();
+    this.musicGain.gain.value = 0.55;
+    this.musicGain.connect(this.master);
+
+    this.sfxGain = this.ctx.createGain();
+    this.sfxGain.gain.value = 0.9;
+    this.sfxGain.connect(this.master);
+
+    this.waves.p12 = makeDutyWave(this.ctx, 0.125);
+    this.waves.p25 = makeDutyWave(this.ctx, 0.25);
+    this.waves.p50 = makeDutyWave(this.ctx, 0.5);
+    this.waves.tri = makeNesTriangleWave(this.ctx);
+
+    // LFSR-style crisp NES noise buffer
+    const len = this.ctx.sampleRate * 0.5;
+    this.noiseBuf = this.ctx.createBuffer(1, len, this.ctx.sampleRate);
+    const data = this.noiseBuf.getChannelData(0);
+    let lfsr = 0x7FFF;
+    for (let i = 0; i < len; i++) {
+      if (i % 3 === 0) {
+        const bit = ((lfsr >> 0) ^ (lfsr >> 1)) & 1;
+        lfsr = (lfsr >> 1) | (bit << 14);
+      }
+      data[i] = (lfsr & 1) ? 0.6 : -0.6;
+    }
+  }
+
+  setMuted(m) {
+    this.muted = m;
+    if (this.master && this.ctx) {
+      this.master.gain.setTargetAtTime(m ? 0 : 0.42, this.ctx.currentTime, 0.015);
+    }
+  }
+
+  playTrack(name) {
+    this.trackName = name;
+    if (this.timerId) {
+      clearInterval(this.timerId);
+      this.timerId = null;
+    }
+    if (!name || name === 'off' || !TRACKS[name]) {
+      this.currentTrack = null;
+      return;
+    }
+    this.init();
+    if (!this.ctx) return;
+    this.currentTrack = TRACKS[name];
+    this.currentBpm = this.currentTrack.bpm;
+    this.stepIdx = 0;
+    this.nextStepTime = this.ctx.currentTime + 0.05;
+    this.beatStartTime = this.nextStepTime;
+    this.timerId = setInterval(() => this._schedule(), 25);
+  }
+
+  stopTrack() {
+    this.playTrack('off');
+  }
+
+  getBeatPhase() {
+    if (!this.ctx || !this.currentTrack) {
+      return (performance.now() * 0.001 * (this.currentBpm / 60)) % 1;
+    }
+    const elapsed = Math.max(0, this.ctx.currentTime - this.beatStartTime);
+    return (elapsed * (this.currentBpm / 60)) % 1;
+  }
+
+  _schedule() {
+    if (!this.ctx || !this.currentTrack || this.ctx.state !== 'running') return;
+    const tr = this.currentTrack;
+    const stepDur = 60 / tr.bpm / tr.stepsPerBeat;
+    const lookAhead = 0.12;
+    const totalLen = Math.max(tr.p1.length, tr.p2.length, tr.tri.length, tr.noise.length);
+
+    while (this.nextStepTime < this.ctx.currentTime + lookAhead) {
+      const s = this.stepIdx;
+      const t = this.nextStepTime;
+
+      for (const ev of tr.p1.events) {
+        if (ev.step === s) this._playPulse(t, NOTE_FREQ[ev.note], ev.dur * stepDur * 0.88, tr.p1Duty, 0.22, this.musicGain);
+      }
+      for (const ev of tr.p2.events) {
+        if (ev.step === s) this._playPulse(t, NOTE_FREQ[ev.note], ev.dur * stepDur * 0.82, tr.p2Duty, 0.14, this.musicGain);
+      }
+      for (const ev of tr.tri.events) {
+        if (ev.step === s) this._playTri(t, NOTE_FREQ[ev.note], ev.dur * stepDur * 0.94, 0.34, this.musicGain);
+      }
+      for (const ev of tr.noise.events) {
+        if (ev.step === s) this._playNoise(t, ev.note === 'S' ? 0.08 : 0.032, ev.note === 'S' ? 2400 : 7500, ev.note === 'S' ? 0.14 : 0.07, this.musicGain);
+      }
+
+      this.nextStepTime += stepDur;
+      this.stepIdx++;
+      if (this.stepIdx >= totalLen) {
+        if (tr.loop) {
+          this.stepIdx = 0;
+        } else {
+          clearInterval(this.timerId);
+          this.timerId = null;
+          this.currentTrack = null;
+          break;
+        }
+      }
+    }
+  }
+
+  _playPulse(time, freq, dur, duty, vol, dest) {
+    if (!freq || !this.ctx) return;
+    const osc = this.ctx.createOscillator();
+    const g = this.ctx.createGain();
+    osc.setPeriodicWave(this.waves[duty] || this.waves.p25);
+    osc.frequency.setValueAtTime(freq, time);
+    g.gain.setValueAtTime(0.0001, time);
+    g.gain.linearRampToValueAtTime(vol, time + 0.005);
+    g.gain.setValueAtTime(vol * 0.82, time + Math.max(0.01, dur * 0.65));
+    g.gain.exponentialRampToValueAtTime(0.0001, time + dur);
+    osc.connect(g);
+    g.connect(dest);
+    osc.start(time);
+    osc.stop(time + dur + 0.01);
+  }
+
+  _playTri(time, freq, dur, vol, dest) {
+    if (!freq || !this.ctx) return;
+    const osc = this.ctx.createOscillator();
+    const g = this.ctx.createGain();
+    osc.setPeriodicWave(this.waves.tri);
+    osc.frequency.setValueAtTime(freq, time);
+    g.gain.setValueAtTime(vol, time);
+    g.gain.setValueAtTime(vol, time + Math.max(0.01, dur - 0.015));
+    g.gain.linearRampToValueAtTime(0.0001, time + dur);
+    osc.connect(g);
+    g.connect(dest);
+    osc.start(time);
+    osc.stop(time + dur + 0.01);
+  }
+
+  _playNoise(time, dur, cutoff, vol, dest) {
+    if (!this.ctx || !this.noiseBuf) return;
+    const src = this.ctx.createBufferSource();
+    src.buffer = this.noiseBuf;
+    const flt = this.ctx.createBiquadFilter();
+    flt.type = 'highpass';
+    flt.frequency.setValueAtTime(cutoff, time);
+    const g = this.ctx.createGain();
+    g.gain.setValueAtTime(vol, time);
+    g.gain.exponentialRampToValueAtTime(0.0001, time + dur);
+    src.connect(flt);
+    flt.connect(g);
+    g.connect(dest);
+    src.start(time);
+    src.stop(time + dur + 0.01);
+  }
+
+  // ---- Authentic NES Dr. Mario SFX ----
+  sfx(type, combo = 1) {
+    this.init();
+    if (!this.ctx || this.muted) return;
+    const now = this.ctx.currentTime;
+    const dest = this.sfxGain;
+
+    if (type === 'move') {
+      this._playPulse(now, 880, 0.028, 'p25', 0.16, dest);
+    } else if (type === 'rotate') {
+      const osc = this.ctx.createOscillator();
+      const g = this.ctx.createGain();
+      osc.setPeriodicWave(this.waves.p25);
+      osc.frequency.setValueAtTime(520, now);
+      osc.frequency.setValueAtTime(780, now + 0.025);
+      g.gain.setValueAtTime(0.2, now);
+      g.gain.exponentialRampToValueAtTime(0.0001, now + 0.065);
+      osc.connect(g); g.connect(dest);
+      osc.start(now); osc.stop(now + 0.07);
+    } else if (type === 'land') {
+      const osc = this.ctx.createOscillator();
+      const g = this.ctx.createGain();
+      osc.setPeriodicWave(this.waves.tri);
+      osc.frequency.setValueAtTime(190, now);
+      osc.frequency.exponentialRampToValueAtTime(75, now + 0.065);
+      g.gain.setValueAtTime(0.45, now);
+      g.gain.exponentialRampToValueAtTime(0.0001, now + 0.075);
+      osc.connect(g); g.connect(dest);
+      osc.start(now); osc.stop(now + 0.08);
+    } else if (type === 'cascade') {
+      this._playPulse(now, 330, 0.025, 'p12', 0.12, dest);
+    } else if (type === 'clear') {
+      const base = 523.25 * Math.pow(1.12, Math.min(combo - 1, 5));
+      [1, 1.25, 1.5, 2].forEach((m, i) => {
+        this._playPulse(now + i * 0.04, base * m, 0.075, 'p25', 0.22, dest);
+      });
+    } else if (type === 'virus') {
+      const mult = Math.pow(1.14, Math.min(combo - 1, 5));
+      this._playNoise(now, 0.12, 1400, 0.26, dest);
+      [440, 587, 784, 1046, 1318].forEach((f, i) => {
+        this._playPulse(now + i * 0.036, f * mult, 0.08, 'p25', 0.25, dest);
+      });
+    } else if (type === 'speedup') {
+      [587, 784, 1174].forEach((f, i) => {
+        this._playPulse(now + i * 0.055, f, 0.08, 'p25', 0.24, dest);
+      });
+    } else if (type === 'garbage') {
+      const osc = this.ctx.createOscillator();
+      const g = this.ctx.createGain();
+      osc.setPeriodicWave(this.waves.p12);
+      osc.frequency.setValueAtTime(640, now);
+      osc.frequency.exponentialRampToValueAtTime(140, now + 0.22);
+      g.gain.setValueAtTime(0.28, now);
+      g.gain.exponentialRampToValueAtTime(0.0001, now + 0.24);
+      osc.connect(g); g.connect(dest);
+      osc.start(now); osc.stop(now + 0.25);
+    } else if (type === 'menuMove') {
+      this._playPulse(now, 660, 0.035, 'p25', 0.18, dest);
+    } else if (type === 'menuConfirm') {
+      this._playPulse(now, 660, 0.05, 'p25', 0.22, dest);
+      this._playPulse(now + 0.055, 990, 0.11, 'p25', 0.24, dest);
+    } else if (type === 'pause') {
+      this._playPulse(now, 784, 0.05, 'p50', 0.22, dest);
+      this._playPulse(now + 0.06, 523, 0.09, 'p50', 0.22, dest);
+    }
+  }
+}
+
+const audio = new NesAudio();
+
+// ============================================================================
+// 05-ENGINE: 1:1 Frame-Accurate (60Hz) NES Dr. Mario Gameplay Engine
+// ============================================================================
+const COLS = 8;
+const ROWS = 16;
+
+// Color IDs: 0 = Red, 1 = Blue, 2 = Yellow
+const COLOR_HEX = ['#ff2e4c', '#1e88ff', '#ffd000'];
+const COLOR_NAMES = ['RED', 'BLUE', 'YELLOW'];
+const SPEED_LABELS = ['НИЗ', 'СР', 'ВЫС'];
+const SPEED_LABELS_FULL = ['НИЗКАЯ', 'СРЕДНЯЯ', 'ВЫСОКАЯ'];
+
+// Authentic NES Dr. Mario gravity frames-per-row table (60Hz NTSC)
+const GRAVITY_TABLE = [
+  70,68,66,64,62,60,58,56,54,52,50,48,46,44,42,
+  40,38,36,34,32,30,28,26,24,22,20,19,18,17,16,
+  15,14,13,12,11,10,10, 9, 9, 8, 8, 7, 7, 6, 6,
+   5, 5, 4, 4, 3, 3, 2, 2
+];
+const SPEED_BASE_INDEX = [15, 23, 30]; // LOW ~40f, MED ~24f, HI ~15f
+const SPEED_SCORE_MULT = [1, 2, 3];
+const DAS_INITIAL = 16;  // 16 frames (~267ms)
+const DAS_REPEAT = 6;    // 6 frames (~100ms)
+const SOFT_DROP_FRAMES = 2;
+const CLEAR_PAUSE_FRAMES = 16;
+const CASCADE_STEP_FRAMES = 4;
+const THROW_ANIM_FRAMES = 16;
+
+// Deterministic PRNG for fair 2P shared pill queue
+function mulberry32(seed) {
+  let a = seed >>> 0;
+  return () => {
+    a |= 0; a = (a + 0x6D2B79F5) | 0;
+    let t = Math.imul(a ^ (a >>> 15), 1 | a);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+class PillSequence {
+  constructor(seed) {
+    this.rng = mulberry32(seed);
+    this.pills = [];
+  }
+  get(idx) {
+    while (this.pills.length <= idx) {
+      const c0 = Math.floor(this.rng() * 3);
+      const c1 = Math.floor(this.rng() * 3);
+      this.pills.push([c0, c1]);
+    }
+    return this.pills[idx];
+  }
+}
+
+class BottleGame {
+  constructor(playerIdx, config, sharedSeq, callbacks) {
+    this.playerIdx = playerIdx; // 0 or 1
+    this.level = config.level;
+    this.speedTier = config.speed; // 0=LOW, 1=MED, 2=HI
+    this.is2P = config.is2P;
+    this.seq = sharedSeq;
+    this.cb = callbacks || {};
+
+    this.grid = Array.from({ length: ROWS }, () => Array(COLS).fill(null));
+    this.nextLinkId = 1;
+    this.pillIndex = 0;
+    this.pillsDropped = 0;
+    this.speedIndex = SPEED_BASE_INDEX[this.speedTier];
+    this.score = 0;
+    this.virusCount = 0;
+    this.virusByColor = [0, 0, 0];
+
+    // States: 'THROWING', 'ACTIVE', 'CLEARING', 'CASCADING', 'GARBAGE_DROP', 'WON', 'LOST'
+    this.state = 'THROWING';
+    this.stateTimer = 0;
+
+    this.active = null; // { x, y, rot, cA, cB }
+    this.nextPill = this.seq.get(0);
+    this.fallTimer = 0;
+    this.softDropTimer = 0;
+
+    // DAS state
+    this.dasDir = 0; // -1, 0, 1
+    this.dasTimer = 0;
+    this.dasCharged = false;
+
+    // Clearing / Combo state
+    this.clearingCells = [];
+    this.turnVirusesCleared = 0;
+    this.turnLinesCleared = 0;
+    this.turnLineColors = [];
+    this.comboStep = 0;
+
+    // 2P Incoming Garbage Queue (array of color arrays, e.g. [0, 2])
+    this.pendingGarbage = [];
+
+    // Visual FX signals read by 3D renderer
+    this.throwProgress = 0;
+    this.throwPill = [0, 0];
+    this.lastPopEvents = []; // { col, row, color, isVirus }
+    this.flinchColors = [0, 0, 0]; // countdown frames for magnifying dish viruses
+
+    this._generateViruses(this.level);
+    this._startThrow();
+  }
+
+  _maxVirusTopRow(lvl) {
+    if (lvl <= 14) return 6;
+    if (lvl <= 16) return 5;
+    if (lvl <= 18) return 4;
+    return 3;
+  }
+
+  _generateViruses(lvl) {
+    const target = Math.min(84, (lvl + 1) * 4);
+    const minRow = this._maxVirusTopRow(lvl);
+    const rng = mulberry32((Date.now() ^ (this.playerIdx * 2654435761) ^ (lvl * 97)) >>> 0);
+    let placed = 0;
+    let attempts = 0;
+
+    const causesThree = (c, r, col) => {
+      // Check horizontal 2-away & adjacent
+      const at = (x, y) => (x >= 0 && x < COLS && y >= 0 && y < ROWS && this.grid[y][x]) ? this.grid[y][x].color : -1;
+      if (at(c - 1, r) === col && at(c - 2, r) === col) return true;
+      if (at(c + 1, r) === col && at(c + 2, r) === col) return true;
+      if (at(c - 1, r) === col && at(c + 1, r) === col) return true;
+      if (at(c, r - 1) === col && at(c, r - 2) === col) return true;
+      if (at(c, r + 1) === col && at(c, r + 2) === col) return true;
+      if (at(c, r - 1) === col && at(c, r + 1) === col) return true;
+      return false;
+    };
+
+    while (placed < target && attempts < 8000) {
+      attempts++;
+      const r = minRow + Math.floor(rng() * (ROWS - minRow));
+      const c = Math.floor(rng() * COLS);
+      if (this.grid[r][c]) continue;
+      let color = placed % 3;
+      if (causesThree(c, r, color)) {
+        // Try rotating color like NES Dr. Mario generator
+        color = (color + 1) % 3;
+        if (causesThree(c, r, color)) {
+          color = (color + 1) % 3;
+          if (causesThree(c, r, color)) continue;
+        }
+      }
+      this.grid[r][c] = { type: 'virus', color, linkId: 0, phase: rng() * Math.PI * 2 };
+      placed++;
+    }
+    this._recountViruses();
+  }
+
+  _recountViruses() {
+    let total = 0;
+    const byC = [0, 0, 0];
+    for (let r = 0; r < ROWS; r++) {
+      for (let c = 0; c < COLS; c++) {
+        const cell = this.grid[r][c];
+        if (cell && cell.type === 'virus') {
+          total++;
+          byC[cell.color]++;
+        }
+      }
+    }
+    this.virusCount = total;
+    this.virusByColor = byC;
+  }
+
+  _startThrow() {
+    // Check if bottle entry is blocked -> Top Out (Game Over)
+    if (this.grid[0][3] || this.grid[0][4]) {
+      this.state = 'LOST';
+      if (this.cb.onLose) this.cb.onLose(this);
+      return;
+    }
+    this.throwPill = this.seq.get(this.pillIndex);
+    this.pillIndex++;
+    this.nextPill = this.seq.get(this.pillIndex);
+    this.state = 'THROWING';
+    this.stateTimer = THROW_ANIM_FRAMES;
+    this.throwProgress = 0;
+  }
+
+  _spawnActiveFromThrow() {
+    const [cA, cB] = this.throwPill;
+    this.active = { x: 3, y: 0, rot: 0, cA, cB };
+    this.state = 'ACTIVE';
+    this.fallTimer = this._currentGravityFrames();
+    this.softDropTimer = 0;
+    this.turnVirusesCleared = 0;
+    this.turnLinesCleared = 0;
+    this.turnLineColors = [];
+    this.comboStep = 0;
+  }
+
+  _currentGravityFrames() {
+    const idx = Math.min(GRAVITY_TABLE.length - 1, this.speedIndex);
+    return GRAVITY_TABLE[idx];
+  }
+
+  getActiveCells(p = this.active) {
+    if (!p) return [];
+    // NES Dr. Mario pivot is bottom-left (x, y)
+    // rot 0: horiz (cA left, cB right)
+    // rot 1: vert  (cB bottom, cA top) -- CW from 0
+    // rot 2: horiz (cB left, cA right)
+    // rot 3: vert  (cA bottom, cB top)
+    if (p.rot === 0) return [{ x: p.x, y: p.y, color: p.cA }, { x: p.x + 1, y: p.y, color: p.cB }];
+    if (p.rot === 1) return [{ x: p.x, y: p.y, color: p.cB }, { x: p.x, y: p.y - 1, color: p.cA }];
+    if (p.rot === 2) return [{ x: p.x, y: p.y, color: p.cB }, { x: p.x + 1, y: p.y, color: p.cA }];
+    return [{ x: p.x, y: p.y, color: p.cA }, { x: p.x, y: p.y - 1, color: p.cB }];
+  }
+
+  _canPlace(x, y, rot) {
+    const cells = this.getActiveCells({ x, y, rot, cA: 0, cB: 0 });
+    for (const cell of cells) {
+      if (cell.x < 0 || cell.x >= COLS || cell.y >= ROWS) return false;
+      if (cell.y >= 0 && this.grid[cell.y][cell.x]) return false;
+    }
+    return true;
+  }
+
+  getGhostCells() {
+    if (this.state !== 'ACTIVE' || !this.active) return [];
+    let gy = this.active.y;
+    while (this._canPlace(this.active.x, gy + 1, this.active.rot)) {
+      gy++;
+    }
+    return this.getActiveCells({ ...this.active, y: gy });
+  }
+
+  // Called once per 60Hz tick with current player input snapshot
+  // input: { left, right, down, rotCWPressed, rotCCWPressed }
+  tick(input) {
+    for (let i = 0; i < 3; i++) {
+      if (this.flinchColors[i] > 0) this.flinchColors[i]--;
+    }
+
+    if (this.state === 'WON' || this.state === 'LOST') return;
+
+    if (this.state === 'THROWING') {
+      this.stateTimer--;
+      this.throwProgress = 1 - (this.stateTimer / THROW_ANIM_FRAMES);
+      if (this.stateTimer <= 0) {
+        this._spawnActiveFromThrow();
+      }
+      return;
+    }
+
+    if (this.state === 'ACTIVE') {
+      this._tickActive(input);
+      return;
+    }
+
+    if (this.state === 'CLEARING') {
+      this.stateTimer--;
+      if (this.stateTimer <= 0) {
+        this._finishClear();
+      }
+      return;
+    }
+
+    if (this.state === 'CASCADING') {
+      this.stateTimer--;
+      if (this.stateTimer <= 0) {
+        const fell = this._stepCascade();
+        if (fell) {
+          audio.sfx('cascade');
+          this.stateTimer = CASCADE_STEP_FRAMES;
+        } else {
+          this._checkMatchesOrNextTurn();
+        }
+      }
+      return;
+    }
+
+    if (this.state === 'GARBAGE_DROP') {
+      this.stateTimer--;
+      if (this.stateTimer <= 0) {
+        this._spawnIncomingGarbage();
+      }
+      return;
+    }
+  }
+
+  _tickActive(input) {
+    // 1. Horizontal DAS (16f initial, 6f repeat)
+    const dir = (input.right ? 1 : 0) - (input.left ? 1 : 0);
+    if (dir === 0) {
+      this.dasDir = 0;
+      this.dasTimer = 0;
+      this.dasCharged = false;
+    } else if (dir !== this.dasDir) {
+      this.dasDir = dir;
+      this.dasTimer = DAS_INITIAL;
+      this.dasCharged = false;
+      this._tryMove(dir, 0);
+    } else {
+      this.dasTimer--;
+      if (this.dasTimer <= 0) {
+        this.dasCharged = true;
+        this.dasTimer = DAS_REPEAT;
+        this._tryMove(dir, 0);
+      }
+    }
+
+    // 2. Rotation (CW / CCW with authentic NES left wall-kick)
+    if (input.rotCWPressed) this._tryRotate(1);
+    else if (input.rotCCWPressed) this._tryRotate(-1);
+
+    // 3. Gravity & Soft Drop
+    if (input.down) {
+      this.softDropTimer++;
+      if (this.softDropTimer >= SOFT_DROP_FRAMES) {
+        this.softDropTimer = 0;
+        this.fallTimer = this._currentGravityFrames();
+        if (!this._tryMove(0, 1)) {
+          this._lockActive();
+          return;
+        }
+      }
+    } else {
+      this.softDropTimer = 0;
+      this.fallTimer--;
+      if (this.fallTimer <= 0) {
+        this.fallTimer = this._currentGravityFrames();
+        if (!this._tryMove(0, 1)) {
+          this._lockActive();
+          return;
+        }
+      }
+    }
+  }
+
+  _tryMove(dx, dy) {
+    if (!this.active) return false;
+    const nx = this.active.x + dx;
+    const ny = this.active.y + dy;
+    if (this._canPlace(nx, ny, this.active.rot)) {
+      this.active.x = nx;
+      this.active.y = ny;
+      if (dx !== 0) audio.sfx('move');
+      return true;
+    }
+    return false;
+  }
+
+  _tryRotate(dir) {
+    if (!this.active) return false;
+    const nrot = (this.active.rot + dir + 4) % 4;
+    if (this._canPlace(this.active.x, this.active.y, nrot)) {
+      this.active.rot = nrot;
+      audio.sfx('rotate');
+      return true;
+    }
+    // NES Dr. Mario authentic 1-cell Left Wall-Kick (when rotating to horizontal)
+    if ((nrot === 0 || nrot === 2) && this._canPlace(this.active.x - 1, this.active.y, nrot)) {
+      this.active.x -= 1;
+      this.active.rot = nrot;
+      audio.sfx('rotate');
+      return true;
+    }
+    return false;
+  }
+
+  _lockActive() {
+    const cells = this.getActiveCells(this.active);
+    const linkId = this.nextLinkId++;
+    let placedCount = 0;
+    for (const c of cells) {
+      if (c.y >= 0 && c.y < ROWS && c.x >= 0 && c.x < COLS) {
+        this.grid[c.y][c.x] = { type: 'pill', color: c.color, linkId };
+        placedCount++;
+      }
+    }
+    // If top half was above row 0 (discarded), unlink remaining half
+    if (placedCount === 1) {
+      for (const c of cells) {
+        if (c.y >= 0 && this.grid[c.y][c.x]) this.grid[c.y][c.x].linkId = 0;
+      }
+    }
+    this.active = null;
+    audio.sfx('land');
+
+    // NES 10-pill speed-up!
+    this.pillsDropped++;
+    if (this.pillsDropped % 10 === 0 && this.speedIndex < GRAVITY_TABLE.length - 1) {
+      this.speedIndex++;
+      audio.sfx('speedup');
+    }
+
+    this._checkMatchesOrNextTurn();
+  }
+
+  _findMatches() {
+    const matched = Array.from({ length: ROWS }, () => Array(COLS).fill(false));
+    let linesFound = 0;
+    const lineColors = [];
+
+    // Horizontal scans
+    for (let r = 0; r < ROWS; r++) {
+      let c = 0;
+      while (c < COLS) {
+        const cell = this.grid[r][c];
+        if (!cell) { c++; continue; }
+        let end = c + 1;
+        while (end < COLS && this.grid[r][end] && this.grid[r][end].color === cell.color) end++;
+        if (end - c >= 4) {
+          linesFound++;
+          lineColors.push(cell.color);
+          for (let k = c; k < end; k++) matched[r][k] = true;
+        }
+        c = end;
+      }
+    }
+
+    // Vertical scans
+    for (let c = 0; c < COLS; c++) {
+      let r = 0;
+      while (r < ROWS) {
+        const cell = this.grid[r][c];
+        if (!cell) { r++; continue; }
+        let end = r + 1;
+        while (end < ROWS && this.grid[end][c] && this.grid[end][c].color === cell.color) end++;
+        if (end - r >= 4) {
+          linesFound++;
+          lineColors.push(cell.color);
+          for (let k = r; k < end; k++) matched[k][c] = true;
+        }
+        r = end;
+      }
+    }
+
+    const list = [];
+    for (let r = 0; r < ROWS; r++) {
+      for (let c = 0; c < COLS; c++) {
+        if (matched[r][c]) list.push({ r, c, cell: this.grid[r][c] });
+      }
+    }
+    return { list, linesFound, lineColors };
+  }
+
+  _checkMatchesOrNextTurn() {
+    const { list, linesFound, lineColors } = this._findMatches();
+    if (list.length > 0) {
+      this.comboStep++;
+      this.turnLinesCleared += linesFound;
+      this.turnLineColors.push(...lineColors);
+      this.clearingCells = list;
+      this.state = 'CLEARING';
+      this.stateTimer = CLEAR_PAUSE_FRAMES;
+
+      let hadVirus = false;
+      for (const item of list) {
+        if (item.cell.type === 'virus') {
+          hadVirus = true;
+          this.flinchColors[item.cell.color] = 28;
+        }
+      }
+      audio.sfx(hadVirus ? 'virus' : 'clear', this.comboStep);
+      if (this.cb.onCombo) this.cb.onCombo(this, this.comboStep, hadVirus, list.length);
+      return;
+    }
+
+    // No more matches — check Stage Clear!
+    this._recountViruses();
+    if (this.virusCount === 0) {
+      this.state = 'WON';
+      if (this.cb.onWin) this.cb.onWin(this);
+      return;
+    }
+
+    // In 2P VS: send garbage if >= 2 lines/combos cleared in this turn!
+    if (this.is2P && this.turnLinesCleared >= 2) {
+      const count = Math.min(4, this.turnLinesCleared);
+      const colors = this.turnLineColors.slice(0, count);
+      while (colors.length < count) colors.push(this.turnLineColors[0] ?? 0);
+      if (this.cb.onSendGarbage) this.cb.onSendGarbage(this, colors);
+    }
+
+    // Check incoming garbage before spawning next capsule
+    if (this.pendingGarbage.length > 0) {
+      this.state = 'GARBAGE_DROP';
+      this.stateTimer = 10;
+      return;
+    }
+
+    this._startThrow();
+  }
+
+  _finishClear() {
+    const brokenLinks = new Set();
+    const speedMult = SPEED_SCORE_MULT[this.speedTier];
+
+    for (const item of this.clearingCells) {
+      const { r, c, cell } = item;
+      if (cell.linkId) brokenLinks.add(cell.linkId);
+      this.lastPopEvents.push({ col: c, row: r, color: cell.color, isVirus: cell.type === 'virus' });
+
+      if (cell.type === 'virus') {
+        const base = 100 * Math.pow(2, Math.min(this.turnVirusesCleared, 5));
+        this.score += base * speedMult;
+        this.turnVirusesCleared++;
+      }
+      this.grid[r][c] = null;
+    }
+
+    // Unlink surviving halves of split capsules
+    for (let r = 0; r < ROWS; r++) {
+      for (let c = 0; c < COLS; c++) {
+        const cell = this.grid[r][c];
+        if (cell && cell.linkId && brokenLinks.has(cell.linkId)) {
+          cell.linkId = 0;
+        }
+      }
+    }
+
+    this.clearingCells = [];
+    this._recountViruses();
+
+    // Immediately check if any piece needs to cascade
+    this.state = 'CASCADING';
+    this.stateTimer = CASCADE_STEP_FRAMES;
+  }
+
+  _stepCascade() {
+    let moved = false;
+    const processedLinks = new Set();
+
+    // Scan bottom-to-top
+    for (let r = ROWS - 2; r >= 0; r--) {
+      for (let c = 0; c < COLS; c++) {
+        const cell = this.grid[r][c];
+        if (!cell || cell.type === 'virus') continue;
+
+        if (cell.linkId === 0) {
+          // Independent single half-pill
+          if (!this.grid[r + 1][c]) {
+            this.grid[r + 1][c] = cell;
+            this.grid[r][c] = null;
+            moved = true;
+          }
+        } else {
+          if (processedLinks.has(cell.linkId)) continue;
+          // Check horizontal partner to the right
+          if (c + 1 < COLS && this.grid[r][c + 1] && this.grid[r][c + 1].linkId === cell.linkId) {
+            processedLinks.add(cell.linkId);
+            if (!this.grid[r + 1][c] && !this.grid[r + 1][c + 1]) {
+              this.grid[r + 1][c] = cell;
+              this.grid[r + 1][c + 1] = this.grid[r][c + 1];
+              this.grid[r][c] = null;
+              this.grid[r][c + 1] = null;
+              moved = true;
+            }
+          } else if (r - 1 >= 0 && this.grid[r - 1][c] && this.grid[r - 1][c].linkId === cell.linkId) {
+            // Vertical linked pair (cell is bottom, r-1 is top)
+            processedLinks.add(cell.linkId);
+            if (!this.grid[r + 1][c]) {
+              this.grid[r + 1][c] = cell;
+              this.grid[r][c] = this.grid[r - 1][c];
+              this.grid[r - 1][c] = null;
+              moved = true;
+            }
+          } else {
+            // Orphan link fallback
+            cell.linkId = 0;
+            if (!this.grid[r + 1][c]) {
+              this.grid[r + 1][c] = cell;
+              this.grid[r][c] = null;
+              moved = true;
+            }
+          }
+        }
+      }
+    }
+    return moved;
+  }
+
+  queueGarbage(colors) {
+    this.pendingGarbage.push(colors);
+  }
+
+  _spawnIncomingGarbage() {
+    const colors = this.pendingGarbage.shift();
+    if (!colors || colors.length === 0) {
+      this._startThrow();
+      return;
+    }
+    // NES-authentic spread columns across 8 columns
+    const spreads = {
+      2: [1, 5],
+      3: [1, 4, 6],
+      4: [0, 2, 5, 7]
+    };
+    const baseCols = spreads[colors.length] || [2, 5];
+    const shift = Math.floor(Math.random() * 2); // slight natural variance
+    audio.sfx('garbage');
+
+    for (let i = 0; i < colors.length; i++) {
+      const col = (baseCols[i] + shift) % COLS;
+      if (!this.grid[0][col]) {
+        this.grid[0][col] = { type: 'pill', color: colors[i], linkId: 0 };
+      }
+    }
+    // Cascade the dropped garbage down
+    this.state = 'CASCADING';
+    this.stateTimer = CASCADE_STEP_FRAMES;
+  }
+}
+
+// ============================================================================
+// 06-RENDERER3D: Modern 3D Lab, Original Characters, Glass Bottles & FX
+// ============================================================================
+const CELL_SIZE = 0.92;
+const BOARD_W = COLS * CELL_SIZE;
+const BOARD_H = ROWS * CELL_SIZE;
+
+function makeStudioEnv(renderer) {
+  const pmrem = new THREE.PMREMGenerator(renderer);
+  const envScene = new THREE.Scene();
+  envScene.background = new THREE.Color(0x0c1428);
+
+  const panels = [
+    { pos: [0, 12, 4], scale: [18, 8, 1], color: 0xeef6ff, intensity: 2.2 },
+    { pos: [-14, 4, 6], scale: [1, 12, 12], color: 0x38d9ff, intensity: 1.6 },
+    { pos: [14, 4, 6], scale: [1, 12, 12], color: 0xffc857, intensity: 1.4 },
+    { pos: [0, -10, 4], scale: [18, 1, 12], color: 0x1a2a55, intensity: 0.8 },
+  ];
+  for (const p of panels) {
+    const m = new THREE.Mesh(
+      new THREE.BoxGeometry(1, 1, 1),
+      new THREE.MeshBasicMaterial({ color: new THREE.Color(p.color).multiplyScalar(p.intensity) })
+    );
+    m.position.set(...p.pos);
+    m.scale.set(...p.scale);
+    envScene.add(m);
+  }
+  const rt = pmrem.fromScene(envScene, 0.04);
+  pmrem.dispose();
+  return rt.texture;
+}
+
+// Shared Materials & Geometries
+function createAssetLibrary() {
+  const pillMats = COLOR_HEX.map((hex) => new THREE.MeshPhysicalMaterial({
+    color: new THREE.Color(hex),
+    roughness: 0.14,
+    metalness: 0.06,
+    clearcoat: 1.0,
+    clearcoatRoughness: 0.07,
+    emissive: new THREE.Color(hex),
+    emissiveIntensity: 0.14,
+  }));
+
+  const virusMats = COLOR_HEX.map((hex) => new THREE.MeshPhysicalMaterial({
+    color: new THREE.Color(hex),
+    roughness: 0.25,
+    metalness: 0.05,
+    clearcoat: 0.85,
+    clearcoatRoughness: 0.15,
+    emissive: new THREE.Color(hex),
+    emissiveIntensity: 0.28,
+  }));
+
+  const ghostMats = COLOR_HEX.map((hex) => new THREE.MeshBasicMaterial({
+    color: new THREE.Color(hex),
+    transparent: true,
+    opacity: 0.26,
+    depthWrite: false,
+  }));
+
+  const whiteMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.2 });
+  const darkMat = new THREE.MeshStandardMaterial({ color: 0x101424, roughness: 0.35 });
+  const accentMat = new THREE.MeshStandardMaterial({ color: 0x2ef2e2, roughness: 0.25, emissive: 0x136e68, emissiveIntensity: 0.35 });
+  const goldMat = new THREE.MeshStandardMaterial({ color: 0xffd000, roughness: 0.22, metalness: 0.45 });
+
+  // Single half-pill (glossy bead with subtle cap)
+  const singleGeo = new THREE.SphereGeometry(CELL_SIZE * 0.42, 18, 14);
+  singleGeo.scale(1.0, 0.96, 0.88);
+
+  // Linked half-pill (extends slightly toward +X so two joined halves form one continuous capsule!)
+  const halfGeo = new THREE.CapsuleGeometry(CELL_SIZE * 0.39, CELL_SIZE * 0.32, 8, 16);
+  halfGeo.rotateZ(Math.PI / 2);
+  halfGeo.translate(CELL_SIZE * 0.16, 0, 0);
+
+  const ringGeo = new THREE.TorusGeometry(CELL_SIZE * 0.44, CELL_SIZE * 0.09, 10, 22);
+  const sparkGeo = new THREE.SphereGeometry(0.11, 8, 8);
+
+  return {
+    pillMats, virusMats, ghostMats,
+    whiteMat, darkMat, accentMat, goldMat,
+    singleGeo, halfGeo, ringGeo, sparkGeo
+  };
+}
+
+// Build Original 3D Microbe Character (colorIdx: 0=Red Pyro, 1=Blue Cryo, 2=Yellow Volt)
+function createVirusMesh(colorIdx, lib, scale = 1.0) {
+  const g = new THREE.Group();
+  const bodyMat = lib.virusMats[colorIdx];
+
+  if (colorIdx === 0) {
+    // PYRO-COCCUS (Red spiky fierce microbe)
+    const body = new THREE.Mesh(new THREE.SphereGeometry(0.36, 16, 14), bodyMat);
+    g.add(body);
+    const spikeGeo = new THREE.ConeGeometry(0.11, 0.25, 8);
+    const spikeDirs = [
+      [0, 1, 0], [0.85, 0.55, 0], [-0.85, 0.55, 0],
+      [0.9, -0.35, 0], [-0.9, -0.35, 0], [0, -1, 0]
+    ];
+    for (const [dx, dy, dz] of spikeDirs) {
+      const sp = new THREE.Mesh(spikeGeo, bodyMat);
+      sp.position.set(dx * 0.34, dy * 0.34, dz * 0.2);
+      sp.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), new THREE.Vector3(dx, dy, dz).normalize());
+      g.add(sp);
+    }
+    // Fierce eyes + brows
+    for (const sx of [-1, 1]) {
+      const eye = new THREE.Mesh(new THREE.SphereGeometry(0.085, 10, 10), lib.goldMat);
+      eye.position.set(sx * 0.14, 0.06, 0.31);
+      g.add(eye);
+      const pupil = new THREE.Mesh(new THREE.SphereGeometry(0.045, 8, 8), lib.darkMat);
+      pupil.position.set(sx * 0.14, 0.05, 0.38);
+      g.add(pupil);
+      const brow = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.045, 0.05), lib.darkMat);
+      brow.position.set(sx * 0.14, 0.16, 0.35);
+      brow.rotation.z = sx * -0.38;
+      g.add(brow);
+    }
+    const mouth = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.07, 0.06), lib.whiteMat);
+    mouth.position.set(0, -0.12, 0.33);
+    g.add(mouth);
+  } else if (colorIdx === 1) {
+    // CRYO-BLOB (Blue crystalline blob with twin antennae & wide eyes)
+    const body = new THREE.Mesh(new THREE.DodecahedronGeometry(0.37, 1), bodyMat);
+    body.scale.set(1.05, 0.94, 0.92);
+    g.add(body);
+    for (const sx of [-1, 1]) {
+      const horn = new THREE.Mesh(new THREE.CapsuleGeometry(0.055, 0.16, 6, 8), bodyMat);
+      horn.position.set(sx * 0.2, 0.36, 0);
+      horn.rotation.z = sx * -0.35;
+      g.add(horn);
+      const eye = new THREE.Mesh(new THREE.SphereGeometry(0.105, 10, 10), lib.whiteMat);
+      eye.position.set(sx * 0.14, 0.05, 0.31);
+      g.add(eye);
+      const pupil = new THREE.Mesh(new THREE.SphereGeometry(0.052, 8, 8), lib.darkMat);
+      pupil.position.set(sx * 0.14, 0.05, 0.39);
+      g.add(pupil);
+    }
+    const mouth = new THREE.Mesh(new THREE.TorusGeometry(0.08, 0.025, 8, 12, Math.PI), lib.darkMat);
+    mouth.position.set(0, -0.13, 0.34);
+    mouth.rotation.z = Math.PI;
+    g.add(mouth);
+  } else {
+    // VOLT-SPORE (Yellow energetic microbe with lightning ear-tufts & cheeky grin)
+    const body = new THREE.Mesh(new THREE.SphereGeometry(0.35, 16, 14), bodyMat);
+    body.scale.set(0.95, 1.06, 0.92);
+    g.add(body);
+    for (const sx of [-1, 1]) {
+      const ear = new THREE.Mesh(new THREE.ConeGeometry(0.11, 0.28, 4), bodyMat);
+      ear.position.set(sx * 0.24, 0.33, 0);
+      ear.rotation.z = sx * -0.45;
+      g.add(ear);
+      const eye = new THREE.Mesh(new THREE.SphereGeometry(0.09, 10, 10), lib.whiteMat);
+      eye.position.set(sx * 0.13, 0.08, 0.30);
+      g.add(eye);
+      const pupil = new THREE.Mesh(new THREE.SphereGeometry(0.05, 8, 8), lib.darkMat);
+      pupil.position.set(sx * 0.13, 0.08, 0.37);
+      g.add(pupil);
+    }
+    const grin = new THREE.Mesh(new THREE.TorusGeometry(0.11, 0.03, 8, 14, Math.PI), lib.darkMat);
+    grin.position.set(0, -0.08, 0.32);
+    grin.rotation.z = Math.PI;
+    g.add(grin);
+  }
+
+  g.scale.setScalar(scale);
+  return g;
+}
+
+// Build Original 3D Pharmacist Character ("Dr. Vita")
+function createDoctorCharacter(lib, accentHex = 0x2ef2e2) {
+  const root = new THREE.Group();
+  const coatMat = new THREE.MeshPhysicalMaterial({ color: 0xf4f8ff, roughness: 0.3, clearcoat: 0.4 });
+  const scrubMat = new THREE.MeshStandardMaterial({ color: accentHex, roughness: 0.35 });
+  const skinMat = new THREE.MeshStandardMaterial({ color: 0xffd1b0, roughness: 0.45 });
+  const hairMat = new THREE.MeshStandardMaterial({ color: 0x263255, roughness: 0.4 });
+  const glassMat = new THREE.MeshPhysicalMaterial({ color: 0x8efcff, roughness: 0.08, metalness: 0.1, clearcoat: 1.0, transparent: true, opacity: 0.85 });
+
+  // Torso (lab coat)
+  const torso = new THREE.Mesh(new THREE.CylinderGeometry(0.55, 0.72, 1.55, 16), coatMat);
+  torso.position.y = 0.8;
+  root.add(torso);
+
+  // Inner scrub V-neck
+  const scrub = new THREE.Mesh(new THREE.CylinderGeometry(0.35, 0.25, 0.7, 12), scrubMat);
+  scrub.position.set(0, 1.2, 0.34);
+  root.add(scrub);
+
+  // Head group
+  const head = new THREE.Group();
+  head.position.set(0, 2.08, 0);
+  const cranium = new THREE.Mesh(new THREE.SphereGeometry(0.62, 20, 18), skinMat);
+  head.add(cranium);
+
+  // Stylish hair tuft
+  const hair = new THREE.Mesh(new THREE.SphereGeometry(0.64, 18, 14, 0, Math.PI * 2, 0, Math.PI * 0.56), hairMat);
+  hair.position.y = 0.08;
+  head.add(hair);
+
+  // Retro-futuristic head-mirror / visor band
+  const band = new THREE.Mesh(new THREE.TorusGeometry(0.62, 0.06, 8, 24), scrubMat);
+  band.rotation.x = Math.PI / 2;
+  band.position.y = 0.24;
+  head.add(band);
+
+  const mirror = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.24, 0.08, 18), glassMat);
+  mirror.rotation.x = Math.PI / 2;
+  mirror.position.set(0, 0.3, 0.62);
+  head.add(mirror);
+
+  // Eyes
+  for (const sx of [-1, 1]) {
+    const e = new THREE.Mesh(new THREE.SphereGeometry(0.085, 10, 10), lib.darkMat);
+    e.position.set(sx * 0.21, -0.02, 0.56);
+    head.add(e);
+    const glint = new THREE.Mesh(new THREE.SphereGeometry(0.03, 8, 8), lib.whiteMat);
+    glint.position.set(sx * 0.19, 0.01, 0.63);
+    head.add(glint);
+  }
+  root.add(head);
+
+  // Throwing Arm (left arm facing bottle)
+  const throwArm = new THREE.Group();
+  throwArm.position.set(-0.68, 1.38, 0.15);
+  const armMesh = new THREE.Mesh(new THREE.CapsuleGeometry(0.17, 0.55, 8, 12), coatMat);
+  armMesh.position.set(-0.28, 0.15, 0.12);
+  armMesh.rotation.z = 1.0;
+  throwArm.add(armMesh);
+  const glove = new THREE.Mesh(new THREE.SphereGeometry(0.21, 12, 12), scrubMat);
+  glove.position.set(-0.58, 0.32, 0.2);
+  throwArm.add(glove);
+
+  // Next Capsule held in hand!
+  const handPill = new THREE.Group();
+  handPill.position.set(-0.62, 0.68, 0.25);
+  const hpLeft = new THREE.Mesh(lib.halfGeo, lib.pillMats[0]);
+  hpLeft.position.x = -0.36;
+  const hpRight = new THREE.Mesh(lib.halfGeo, lib.pillMats[1]);
+  hpRight.rotation.z = Math.PI;
+  hpRight.position.x = 0.36;
+  handPill.add(hpLeft, hpRight);
+  handPill.scale.setScalar(0.85);
+  throwArm.add(handPill);
+  root.add(throwArm);
+
+  // Other arm
+  const rightArm = new THREE.Mesh(new THREE.CapsuleGeometry(0.16, 0.55, 8, 12), coatMat);
+  rightArm.position.set(0.7, 1.0, 0.08);
+  rightArm.rotation.z = -0.35;
+  root.add(rightArm);
+
+  // Pedestal base
+  const ped = new THREE.Mesh(
+    new THREE.CylinderGeometry(1.15, 1.35, 0.45, 24),
+    new THREE.MeshStandardMaterial({ color: 0x162344, roughness: 0.35, metalness: 0.4 })
+  );
+  ped.position.y = -0.22;
+  root.add(ped);
+
+  return { root, head, throwArm, handPill, hpLeft, hpRight };
+}
+
+// Build 3D Glass Bottle View for one player
+class BottleView3D {
+  constructor(lib, accentHex, isMiniDoctor = false, doctorSide = 1) {
+    this.lib = lib;
+    this.doctorSide = doctorSide;
+    this.group = new THREE.Group();
+    this.shake = 0;
+
+    // Dark frosted calibration backplate for crystal-clear gameplay readability
+    const backplate = new THREE.Mesh(
+      new THREE.PlaneGeometry(BOARD_W + 0.28, BOARD_H + 0.28),
+      new THREE.MeshStandardMaterial({
+        color: 0x091124,
+        roughness: 0.65,
+        metalness: 0.15,
+      })
+    );
+    backplate.position.set(0, 0, -0.52);
+    this.group.add(backplate);
+
+    // Subtle 8x16 calibration grid lines
+    const gridPts = [];
+    const halfW = BOARD_W / 2;
+    const halfH = BOARD_H / 2;
+    for (let c = 0; c <= COLS; c++) {
+      const x = -halfW + c * CELL_SIZE;
+      gridPts.push(new THREE.Vector3(x, -halfH, -0.49), new THREE.Vector3(x, halfH, -0.49));
+    }
+    for (let r = 0; r <= ROWS; r++) {
+      const y = -halfH + r * CELL_SIZE;
+      gridPts.push(new THREE.Vector3(-halfW, y, -0.49), new THREE.Vector3(halfW, y, -0.49));
+    }
+    const gridGeo = new THREE.BufferGeometry().setFromPoints(gridPts);
+    const gridLines = new THREE.LineSegments(
+      gridGeo,
+      new THREE.LineBasicMaterial({ color: 0x3b609e, transparent: true, opacity: 0.22 })
+    );
+    this.group.add(gridLines);
+
+    // Glossy 3D Glass Bottle Frame & Neck
+    const glassMat = new THREE.MeshPhysicalMaterial({
+      color: 0xc8e8ff,
+      roughness: 0.08,
+      metalness: 0.1,
+      clearcoat: 1.0,
+      transparent: true,
+      opacity: 0.34,
+      emissive: new THREE.Color(accentHex),
+      emissiveIntensity: 0.12,
+    });
+    const rimMat = new THREE.MeshPhysicalMaterial({
+      color: 0xe6f4ff,
+      roughness: 0.12,
+      metalness: 0.35,
+      clearcoat: 1.0,
+      emissive: new THREE.Color(accentHex),
+      emissiveIntensity: 0.28,
+    });
+
+    const wallThick = 0.26;
+    const wallDepth = 1.08;
+    // Left, Right, Bottom walls
+    const leftWall = new THREE.Mesh(new THREE.BoxGeometry(wallThick, BOARD_H + wallThick, wallDepth), glassMat);
+    leftWall.position.set(-halfW - wallThick / 2, 0, 0);
+    const rightWall = new THREE.Mesh(new THREE.BoxGeometry(wallThick, BOARD_H + wallThick, wallDepth), glassMat);
+    rightWall.position.set(halfW + wallThick / 2, 0, 0);
+    const botWall = new THREE.Mesh(new THREE.BoxGeometry(BOARD_W + wallThick * 2, wallThick * 1.4, wallDepth + 0.1), rimMat);
+    botWall.position.set(0, -halfH - wallThick * 0.7, 0);
+
+    // Top shoulders leaving neck opening over columns 3 & 4
+    const shoulderW = 3 * CELL_SIZE + wallThick;
+    const leftShoulder = new THREE.Mesh(new THREE.BoxGeometry(shoulderW, wallThick, wallDepth), rimMat);
+    leftShoulder.position.set(-halfW - wallThick + shoulderW / 2, halfH + wallThick / 2, 0);
+    const rightShoulder = new THREE.Mesh(new THREE.BoxGeometry(shoulderW, wallThick, wallDepth), rimMat);
+    rightShoulder.position.set(halfW + wallThick - shoulderW / 2, halfH + wallThick / 2, 0);
+
+    // Bottle Neck walls & flared lip
+    const neckH = 1.15;
+    const neckX = CELL_SIZE + wallThick / 2;
+    const neckL = new THREE.Mesh(new THREE.BoxGeometry(wallThick, neckH, wallDepth), glassMat);
+    neckL.position.set(-neckX, halfH + wallThick + neckH / 2, 0);
+    const neckR = new THREE.Mesh(new THREE.BoxGeometry(wallThick, neckH, wallDepth), glassMat);
+    neckR.position.set(neckX, halfH + wallThick + neckH / 2, 0);
+
+    const lip = new THREE.Mesh(new THREE.TorusGeometry(CELL_SIZE * 1.24, 0.16, 12, 28), rimMat);
+    lip.rotation.x = Math.PI / 2;
+    lip.scale.set(1.02, 0.56, 1.0);
+    lip.position.set(0, halfH + wallThick + neckH + 0.08, 0);
+
+    this.group.add(leftWall, rightWall, botWall, leftShoulder, rightShoulder, neckL, neckR, lip);
+
+    // Cell dynamic containers
+    this.cellsGroup = new THREE.Group();
+    this.group.add(this.cellsGroup);
+
+    // Pre-create reusable pools for grid cells (8x16 = 128 slots)
+    this.slotMeshes = [];
+    for (let r = 0; r < ROWS; r++) {
+      this.slotMeshes[r] = [];
+      for (let c = 0; c < COLS; c++) {
+        const slot = new THREE.Group();
+        const pos = this.cellToLocal(c, r);
+        slot.position.set(pos.x, pos.y, 0);
+        this.cellsGroup.add(slot);
+
+        const singlePill = new THREE.Mesh(lib.singleGeo, lib.pillMats[0]);
+        singlePill.visible = false;
+        const linkedPill = new THREE.Mesh(lib.halfGeo, lib.pillMats[0]);
+        linkedPill.visible = false;
+        const popRing = new THREE.Mesh(lib.ringGeo, lib.pillMats[0]);
+        popRing.visible = false;
+        const viruses = [
+          createVirusMesh(0, lib, 1.05),
+          createVirusMesh(1, lib, 1.05),
+          createVirusMesh(2, lib, 1.05),
+        ];
+        viruses.forEach((v) => { v.visible = false; slot.add(v); });
+        slot.add(singlePill, linkedPill, popRing);
+
+        this.slotMeshes[r][c] = { slot, singlePill, linkedPill, popRing, viruses };
+      }
+    }
+
+    // Active falling capsule (smoothly interpolated!)
+    this.activeGroup = new THREE.Group();
+    this.actHalf0 = new THREE.Mesh(lib.halfGeo, lib.pillMats[0]);
+    this.actHalf1 = new THREE.Mesh(lib.halfGeo, lib.pillMats[1]);
+    this.activeGroup.add(this.actHalf0, this.actHalf1);
+    this.activeGroup.visible = false;
+    this.group.add(this.activeGroup);
+    this.smoothPos = [new THREE.Vector3(), new THREE.Vector3()];
+    this.hasSmooth = false;
+
+    // Ghost landing preview
+    this.ghostGroup = new THREE.Group();
+    this.ghost0 = new THREE.Mesh(lib.singleGeo, lib.ghostMats[0]);
+    this.ghost1 = new THREE.Mesh(lib.singleGeo, lib.ghostMats[1]);
+    this.ghostGroup.add(this.ghost0, this.ghost1);
+    this.ghostGroup.visible = false;
+    this.group.add(this.ghostGroup);
+
+    // Throwing capsule arc
+    this.throwGroup = new THREE.Group();
+    this.th0 = new THREE.Mesh(lib.halfGeo, lib.pillMats[0]);
+    this.th0.position.x = -CELL_SIZE * 0.5;
+    this.th1 = new THREE.Mesh(lib.halfGeo, lib.pillMats[1]);
+    this.th1.rotation.z = Math.PI;
+    this.th1.position.x = CELL_SIZE * 0.5;
+    this.throwGroup.add(this.th0, this.th1);
+    this.throwGroup.visible = false;
+    this.group.add(this.throwGroup);
+
+    // Doctor character beside this bottle
+    this.doctor = createDoctorCharacter(lib, accentHex);
+    if (isMiniDoctor) {
+      this.doctor.root.scale.set(0.55 * doctorSide, 0.55, 0.55);
+      this.doctor.root.position.set((halfW + 1.35) * doctorSide, halfH - 0.5, 0.2);
+    } else {
+      this.doctor.root.scale.setScalar(1.05);
+      this.doctor.root.position.set(halfW + 3.1, halfH - 2.3, 0.4);
+    }
+    this.group.add(this.doctor.root);
+
+    // Particle burst pool
+    this.particles = [];
+    this.particleGroup = new THREE.Group();
+    this.group.add(this.particleGroup);
+  }
+
+  cellToLocal(col, row) {
+    return {
+      x: -BOARD_W / 2 + (col + 0.5) * CELL_SIZE,
+      y: BOARD_H / 2 - (row + 0.5) * CELL_SIZE,
+    };
+  }
+
+  spawnBurst(col, row, colorIdx, isVirus) {
+    const pos = this.cellToLocal(col, row);
+    const count = isVirus ? 12 : 6;
+    for (let i = 0; i < count; i++) {
+      const mesh = new THREE.Mesh(this.lib.sparkGeo, this.lib.pillMats[colorIdx]);
+      mesh.position.set(pos.x, pos.y, 0.25);
+      const ang = (Math.PI * 2 * i) / count + Math.random() * 0.5;
+      const spd = (isVirus ? 3.8 : 2.4) * (0.6 + Math.random() * 0.8);
+      this.particleGroup.add(mesh);
+      this.particles.push({
+        mesh,
+        vx: Math.cos(ang) * spd,
+        vy: Math.sin(ang) * spd + 1.5,
+        vz: (Math.random() - 0.2) * 3.2,
+        life: 0.45 + Math.random() * 0.25,
+        maxLife: 0.65,
+      });
+    }
+    if (isVirus) this.shake = Math.min(0.28, this.shake + 0.14);
+  }
+
+  update(game, dt, beatPhase, showGhost) {
+    const lib = this.lib;
+    const bounce = Math.sin(beatPhase * Math.PI * 2);
+
+    // Consume pop events into 3D particles
+    while (game.lastPopEvents.length > 0) {
+      const ev = game.lastPopEvents.shift();
+      this.spawnBurst(ev.col, ev.row, ev.color, ev.isVirus);
+    }
+
+    // Update particles
+    for (let i = this.particles.length - 1; i >= 0; i--) {
+      const p = this.particles[i];
+      p.life -= dt;
+      if (p.life <= 0) {
+        this.particleGroup.remove(p.mesh);
+        this.particles.splice(i, 1);
+        continue;
+      }
+      p.vy -= 9.5 * dt;
+      p.mesh.position.x += p.vx * dt;
+      p.mesh.position.y += p.vy * dt;
+      p.mesh.position.z += p.vz * dt;
+      const s = Math.max(0.01, p.life / p.maxLife);
+      p.mesh.scale.setScalar(s);
+    }
+
+    // Subtle screen shake decay
+    if (this.shake > 0.001) {
+      this.cellsGroup.position.set(
+        (Math.random() - 0.5) * this.shake,
+        (Math.random() - 0.5) * this.shake,
+        0
+      );
+      this.shake = Math.max(0, this.shake - dt * 1.1);
+    } else {
+      this.cellsGroup.position.set(0, 0, 0);
+    }
+
+    // Build set of clearing cells for fast lookup
+    const clearingSet = new Set();
+    for (const item of game.clearingCells) clearingSet.add(item.r * 16 + item.c);
+
+    // Update 8x16 bottle slots
+    for (let r = 0; r < ROWS; r++) {
+      for (let c = 0; c < COLS; c++) {
+        const cell = game.grid[r][c];
+        const sm = this.slotMeshes[r][c];
+        sm.singlePill.visible = false;
+        sm.linkedPill.visible = false;
+        sm.popRing.visible = false;
+        sm.viruses[0].visible = false;
+        sm.viruses[1].visible = false;
+        sm.viruses[2].visible = false;
+
+        if (!cell) continue;
+
+        if (clearingSet.has(r * 16 + c)) {
+          sm.popRing.visible = true;
+          sm.popRing.material = lib.pillMats[cell.color];
+          const pulse = 1.0 + Math.sin(game.stateTimer * 0.7) * 0.25;
+          sm.popRing.scale.setScalar(pulse);
+          sm.popRing.rotation.z = game.stateTimer * 0.22;
+          continue;
+        }
+
+        if (cell.type === 'virus') {
+          const vm = sm.viruses[cell.color];
+          vm.visible = true;
+          const b = Math.sin(beatPhase * Math.PI * 2 + cell.phase);
+          vm.scale.set(1.05 + b * 0.07, 1.05 - b * 0.07, 1.05);
+          vm.rotation.y = Math.sin(beatPhase * Math.PI + cell.phase) * 0.22;
+        } else {
+          // Determine if linked to an adjacent neighbor
+          let linkAngle = null;
+          if (cell.linkId) {
+            if (c + 1 < COLS && game.grid[r][c + 1] && game.grid[r][c + 1].linkId === cell.linkId) linkAngle = 0;
+            else if (c - 1 >= 0 && game.grid[r][c - 1] && game.grid[r][c - 1].linkId === cell.linkId) linkAngle = Math.PI;
+            else if (r - 1 >= 0 && game.grid[r - 1][c] && game.grid[r - 1][c].linkId === cell.linkId) linkAngle = Math.PI / 2;
+            else if (r + 1 < ROWS && game.grid[r + 1][c] && game.grid[r + 1][c].linkId === cell.linkId) linkAngle = -Math.PI / 2;
+          }
+          if (linkAngle !== null) {
+            sm.linkedPill.visible = true;
+            sm.linkedPill.material = lib.pillMats[cell.color];
+            sm.linkedPill.rotation.z = linkAngle;
+          } else {
+            sm.singlePill.visible = true;
+            sm.singlePill.material = lib.pillMats[cell.color];
+          }
+        }
+      }
+    }
+
+    // Update Active Falling Capsule
+    if (game.state === 'ACTIVE' && game.active) {
+      const cells = game.getActiveCells(game.active);
+      const p0 = this.cellToLocal(cells[0].x, cells[0].y);
+      const p1 = this.cellToLocal(cells[1].x, cells[1].y);
+      const target0 = new THREE.Vector3(p0.x, p0.y, 0.04);
+      const target1 = new THREE.Vector3(p1.x, p1.y, 0.04);
+      if (!this.hasSmooth) {
+        this.smoothPos[0].copy(target0);
+        this.smoothPos[1].copy(target1);
+        this.hasSmooth = true;
+      } else {
+        const k = Math.min(1, dt * 28);
+        this.smoothPos[0].lerp(target0, k);
+        this.smoothPos[1].lerp(target1, k);
+      }
+      this.activeGroup.visible = true;
+      this.actHalf0.material = lib.pillMats[cells[0].color];
+      this.actHalf1.material = lib.pillMats[cells[1].color];
+      this.actHalf0.position.copy(this.smoothPos[0]);
+      this.actHalf1.position.copy(this.smoothPos[1]);
+      const angle = Math.atan2(p1.y - p0.y, p1.x - p0.x);
+      this.actHalf0.rotation.z = angle;
+      this.actHalf1.rotation.z = angle + Math.PI;
+
+      // Ghost Preview
+      if (showGhost) {
+        const gc = game.getGhostCells();
+        if (gc.length === 2) {
+          const gp0 = this.cellToLocal(gc[0].x, gc[0].y);
+          const gp1 = this.cellToLocal(gc[1].x, gc[1].y);
+          this.ghost0.position.set(gp0.x, gp0.y, -0.15);
+          this.ghost1.position.set(gp1.x, gp1.y, -0.15);
+          this.ghost0.material = lib.ghostMats[gc[0].color];
+          this.ghost1.material = lib.ghostMats[gc[1].color];
+          this.ghostGroup.visible = true;
+        }
+      } else {
+        this.ghostGroup.visible = false;
+      }
+    } else {
+      this.activeGroup.visible = false;
+      this.ghostGroup.visible = false;
+      this.hasSmooth = false;
+    }
+
+    // Update Doctor & Parabolic Throw Animation
+    const doc = this.doctor;
+    doc.hpLeft.material = lib.pillMats[game.nextPill[0]];
+    doc.hpRight.material = lib.pillMats[game.nextPill[1]];
+    doc.head.rotation.z = bounce * 0.06;
+
+    if (game.state === 'THROWING') {
+      const t = game.throwProgress;
+      this.throwGroup.visible = true;
+      this.th0.material = lib.pillMats[game.throwPill[0]];
+      this.th1.material = lib.pillMats[game.throwPill[1]];
+      const startX = doc.root.position.x - 0.8 * this.doctorSide;
+      const startY = doc.root.position.y + 1.8 * Math.abs(doc.root.scale.y);
+      const endPos = this.cellToLocal(3.5, 0);
+      const x = THREE.MathUtils.lerp(startX, endPos.x, t);
+      const y = THREE.MathUtils.lerp(startY, endPos.y, t) + Math.sin(t * Math.PI) * 3.4;
+      this.throwGroup.position.set(x, y, 0.25);
+      this.throwGroup.rotation.z = t * Math.PI * 2;
+      doc.throwArm.rotation.z = -0.7 + Math.sin(t * Math.PI) * 1.25;
+      doc.handPill.visible = t > 0.5;
+    } else if (game.state === 'WON') {
+      this.throwGroup.visible = false;
+      doc.throwArm.rotation.z = 0.8 + Math.sin(beatPhase * Math.PI * 4) * 0.35;
+      doc.root.position.y = (BOARD_H / 2 - (Math.abs(doc.root.scale.x) < 0.8 ? 0.5 : 2.3)) + Math.abs(bounce) * 0.4;
+      doc.handPill.visible = false;
+    } else if (game.state === 'LOST') {
+      this.throwGroup.visible = false;
+      doc.head.rotation.x = 0.45;
+      doc.throwArm.rotation.z = -0.8;
+      doc.handPill.visible = false;
+    } else {
+      this.throwGroup.visible = false;
+      doc.head.rotation.x = 0;
+      doc.throwArm.rotation.z = bounce * 0.09;
+      doc.handPill.visible = true;
+    }
+  }
+}
+
+// 3D Magnifying Petri Dish (1P Left Side — authentic NES Dr. Mario showcase!)
+class MagnifyingDish3D {
+  constructor(lib) {
+    this.group = new THREE.Group();
+    const rim = new THREE.Mesh(
+      new THREE.TorusGeometry(2.35, 0.22, 16, 40),
+      new THREE.MeshStandardMaterial({ color: 0x324b82, roughness: 0.25, metalness: 0.7 })
+    );
+    this.group.add(rim);
+
+    const dishBack = new THREE.Mesh(
+      new THREE.CircleGeometry(2.25, 36),
+      new THREE.MeshPhysicalMaterial({
+        color: 0x0b1a36,
+        roughness: 0.25,
+        clearcoat: 1.0,
+        transparent: true,
+        opacity: 0.88,
+      })
+    );
+    dishBack.position.z = -0.25;
+    this.group.add(dishBack);
+
+    const handle = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.24, 0.3, 2.4, 14),
+      new THREE.MeshStandardMaterial({ color: 0x20325a, roughness: 0.35, metalness: 0.6 })
+    );
+    handle.position.set(-2.1, -2.5, -0.1);
+    handle.rotation.z = -0.68;
+    this.group.add(handle);
+
+    this.viruses = [
+      createVirusMesh(0, lib, 1.55),
+      createVirusMesh(1, lib, 1.55),
+      createVirusMesh(2, lib, 1.55),
+    ];
+    this.viruses.forEach((v) => this.group.add(v));
+    this.orbitAngle = 0;
+  }
+
+  update(game, dt, beatPhase) {
+    if (game.state === 'LOST') {
+      // Remaining viruses laugh/taunt in place
+      this.orbitAngle += dt * 0.1;
+    } else {
+      this.orbitAngle += dt * 0.65;
+    }
+    for (let i = 0; i < 3; i++) {
+      const v = this.viruses[i];
+      const alive = game.virusByColor[i] > 0;
+      v.visible = alive;
+      if (!alive) continue;
+      const ang = this.orbitAngle + (i * Math.PI * 2) / 3;
+      const r = 1.15;
+      const flinch = game.flinchColors[i] > 0;
+      const bounce = Math.sin(beatPhase * Math.PI * 2 + i * 2.1);
+      v.position.set(Math.cos(ang) * r, Math.sin(ang) * r + (flinch ? 0.3 : bounce * 0.12), 0.35);
+      if (flinch) {
+        v.rotation.z = Math.sin(game.flinchColors[i] * 1.4) * 0.45;
+        v.scale.setScalar(1.75);
+      } else {
+        v.rotation.z = 0;
+        v.rotation.y = Math.sin(beatPhase * Math.PI + i) * 0.35;
+        const s = 1.55 + (game.state === 'LOST' ? Math.abs(bounce) * 0.25 : bounce * 0.08);
+        v.scale.set(s, 3.1 - s, 1.55);
+      }
+    }
+  }
+}
+
+class Scene3D {
+  constructor(canvas) {
+    this.canvas = canvas;
+    this.renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: false, powerPreference: 'high-performance' });
+    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    this.renderer.toneMappingExposure = 1.12;
+
+    this.scene = new THREE.Scene();
+    this.scene.background = new THREE.Color(0x090f22);
+    this.scene.fog = new THREE.FogExp2(0x090f22, 0.016);
+    this.scene.environment = makeStudioEnv(this.renderer);
+
+    this.camera = new THREE.PerspectiveCamera(42, 1, 0.1, 120);
+    this.camera.position.set(0, 0.5, 24);
+
+    // Lighting
+    const amb = new THREE.AmbientLight(0xa8c6ff, 0.65);
+    const key = new THREE.DirectionalLight(0xffffff, 1.5);
+    key.position.set(8, 16, 18);
+    const rimL = new THREE.PointLight(0x2ef2e2, 24, 35);
+    rimL.position.set(-12, 4, 8);
+    const rimR = new THREE.PointLight(0xffb830, 22, 35);
+    rimR.position.set(12, 4, 8);
+    this.scene.add(amb, key, rimL, rimR);
+
+    this.lib = createAssetLibrary();
+
+    // Lab floor & floating background molecules
+    const floor = new THREE.Mesh(
+      new THREE.PlaneGeometry(80, 50),
+      new THREE.MeshStandardMaterial({ color: 0x0c1630, roughness: 0.4, metalness: 0.35 })
+    );
+    floor.rotation.x = -Math.PI / 2;
+    floor.position.y = -BOARD_H / 2 - 1.2;
+    this.scene.add(floor);
+
+    this.bgOrbs = [];
+    const orbGeo = new THREE.SphereGeometry(0.28, 10, 10);
+    for (let i = 0; i < 28; i++) {
+      const m = new THREE.Mesh(orbGeo, this.lib.ghostMats[i % 3]);
+      m.position.set((Math.random() - 0.5) * 34, (Math.random() - 0.5) * 20, -6 - Math.random() * 14);
+      m.userData = { baseY: m.position.y, spd: 0.4 + Math.random() * 0.7, ph: Math.random() * 6.28 };
+      this.scene.add(m);
+      this.bgOrbs.push(m);
+    }
+
+    // 1P Stage Group
+    this.stage1P = new THREE.Group();
+    this.bottle1P = new BottleView3D(this.lib, 0x2ef2e2, false);
+    this.dish1P = new MagnifyingDish3D(this.lib);
+    this.dish1P.group.position.set(-7.6, -2.0, 0.2);
+    this.stage1P.add(this.bottle1P.group, this.dish1P.group);
+    this.scene.add(this.stage1P);
+
+    // 2P VS Stage Group
+    this.stage2P = new THREE.Group();
+    this.bottleP1 = new BottleView3D(this.lib, 0x2ef2e2, true, 1);
+    this.bottleP1.group.position.set(-6.0, 0, 0);
+    this.bottleP2 = new BottleView3D(this.lib, 0xffd000, true, -1);
+    this.bottleP2.group.position.set(6.0, 0, 0);
+    // Central VS glowing light pillar
+    const divider = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.06, 0.06, BOARD_H + 3, 10),
+      new THREE.MeshBasicMaterial({ color: 0x2ef2e2, transparent: true, opacity: 0.35 })
+    );
+    divider.position.set(0, 0, -0.5);
+    this.stage2P.add(this.bottleP1.group, this.bottleP2.group, divider);
+    this.stage2P.visible = false;
+    this.scene.add(this.stage2P);
+
+    this.mode = '1p';
+    this.elapsed = 0;
+    this.resize();
+    window.addEventListener('resize', () => this.resize());
+  }
+
+  setMode(mode) {
+    this.mode = mode;
+    this.stage1P.visible = mode === '1p';
+    this.stage2P.visible = mode === '2p';
+    this.resize();
+  }
+
+  resize() {
+    const w = window.innerWidth;
+    const h = window.innerHeight;
+    this.renderer.setSize(w, h, false);
+    const aspect = Math.max(0.45, w / Math.max(1, h));
+    this.camera.aspect = aspect;
+
+    // Fit full bottle(s) + neck comfortably regardless of screen aspect ratio
+    const reqHeight = BOARD_H + 5.2;
+    const reqWidth = this.mode === '2p' ? 24.5 : (aspect < 1.0 ? 11.2 : 21.0);
+    const vFovRad = (this.camera.fov * Math.PI) / 180;
+    const distH = reqHeight / (2 * Math.tan(vFovRad / 2));
+    const distW = reqWidth / (2 * Math.tan(vFovRad / 2) * aspect);
+    this.camera.position.set(0, 0.55, Math.max(distH, distW));
+    this.camera.lookAt(0, 0.3, 0);
+    this.camera.updateProjectionMatrix();
+  }
+
+  render(games, dt, beatPhase, showGhost) {
+    this.elapsed += dt;
+    for (const o of this.bgOrbs) {
+      o.position.y = o.userData.baseY + Math.sin(this.elapsed * o.userData.spd + o.userData.ph) * 0.7;
+    }
+
+    if (this.mode === '1p' && games[0]) {
+      this.bottle1P.update(games[0], dt, beatPhase, showGhost);
+      this.dish1P.update(games[0], dt, beatPhase);
+    } else if (this.mode === '2p' && games[0] && games[1]) {
+      this.bottleP1.update(games[0], dt, beatPhase, showGhost);
+      this.bottleP2.update(games[1], dt, beatPhase, showGhost);
+    }
+
+    this.renderer.render(this.scene, this.camera);
+  }
+}
+
+// ============================================================================
+// 07-INPUT-UI: Keyboard + Dual Xbox/Microsoft Gamepads + Touch + Game Loop
+// ============================================================================
+const safeStorage = (() => {
+  const mem = {};
+  return {
+    get(k, fallback) {
+      try { const v = window.localStorage.getItem(k); return v !== null ? v : fallback; }
+      catch { return k in mem ? mem[k] : fallback; }
+    },
+    set(k, v) {
+      mem[k] = String(v);
+      try { window.localStorage.setItem(k, String(v)); } catch {}
+    }
+  };
+})();
+
+// ---- Unified Input Manager (Keyboard 1P/2P + 2x Xbox/Microsoft Gamepads + Touch) ----
+class InputManager {
+  constructor() {
+    this.keys = new Set();
+    this.keyJustPressed = new Set();
+    this.touchHeld = { left: false, right: false, down: false };
+    this.touchJustPressed = { cw: false, ccw: false };
+
+    this.padSwap = false;
+    this.prevPadButtons = [[], []];
+    this.prevPadStick = [{ x: 0, y: 0 }, { x: 0, y: 0 }];
+    this.connectedNames = [null, null];
+
+    window.addEventListener('keydown', (e) => {
+      if (['ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Space'].includes(e.code)) {
+        e.preventDefault();
+      }
+      if (!this.keys.has(e.code)) this.keyJustPressed.add(e.code);
+      this.keys.add(e.code);
+      audio.init();
+    }, { passive: false });
+
+    window.addEventListener('keyup', (e) => {
+      this.keys.delete(e.code);
+    });
+
+    window.addEventListener('blur', () => {
+      this.keys.clear();
+      this.touchHeld.left = this.touchHeld.right = this.touchHeld.down = false;
+    });
+
+    window.addEventListener('gamepadconnected', () => this.pollPadsMeta());
+    window.addEventListener('gamepaddisconnected', () => this.pollPadsMeta());
+  }
+
+  _getPads() {
+    let raw = [];
+    try { raw = navigator.getGamepads ? Array.from(navigator.getGamepads()) : []; } catch { return [null, null]; }
+    const active = raw.filter((p) => p && p.connected);
+    let p0 = active[0] || null;
+    let p1 = active[1] || null;
+    if (this.padSwap) [p0, p1] = [p1, p0];
+    return [p0, p1];
+  }
+
+  pollPadsMeta() {
+    const [p0, p1] = this._getPads();
+    const fmt = (p) => {
+      if (!p) return null;
+      const id = (p.id || '').toUpperCase();
+      if (id.includes('XBOX') || id.includes('MICROSOFT') || id.includes('XINPUT') || id.includes('045E')) return 'XBOX PAD';
+      return 'GAMEPAD';
+    };
+    this.connectedNames = [fmt(p0), fmt(p1)];
+    updateGamepadBadges(this.connectedNames);
+    return [p0, p1];
+  }
+
+  rumble(playerIdx, durationMs = 110, weak = 0.35, strong = 0.55) {
+    const pads = this._getPads();
+    const pad = pads[playerIdx];
+    if (!pad || !pad.vibrationActuator || !pad.vibrationActuator.playEffect) return;
+    try {
+      pad.vibrationActuator.playEffect('dual-rumble', {
+        startDelay: 0,
+        duration: durationMs,
+        weakMagnitude: weak,
+        strongMagnitude: strong,
+      }).catch(() => {});
+    } catch {}
+  }
+
+  _readPad(pad, slot) {
+    const res = {
+      left: false, right: false, down: false, up: false,
+      cwJust: false, ccwJust: false, startJust: false, backJust: false,
+      leftJust: false, rightJust: false, upJust: false, downJust: false
+    };
+    if (!pad) {
+      this.prevPadButtons[slot] = [];
+      this.prevPadStick[slot] = { x: 0, y: 0 };
+      return res;
+    }
+    const btn = (i) => !!(pad.buttons[i] && (pad.buttons[i].pressed || pad.buttons[i].value > 0.5));
+    const prev = this.prevPadButtons[slot];
+    const just = (i) => btn(i) && !prev[i];
+
+    const ax = pad.axes[0] || 0;
+    const ay = pad.axes[1] || 0;
+    const dz = 0.42;
+    const sx = ax < -dz ? -1 : (ax > dz ? 1 : 0);
+    const sy = ay < -dz ? -1 : (ay > dz ? 1 : 0);
+    const ps = this.prevPadStick[slot];
+
+    res.left = btn(14) || sx < 0;
+    res.right = btn(15) || sx > 0;
+    res.down = btn(13) || sy > 0;
+    res.up = btn(12) || sy < 0;
+
+    res.leftJust = just(14) || (sx < 0 && ps.x >= 0);
+    res.rightJust = just(15) || (sx > 0 && ps.x <= 0);
+    res.downJust = just(13) || (sy > 0 && ps.y <= 0);
+    res.upJust = just(12) || (sy < 0 && ps.y >= 0);
+
+    // Xbox A(0), X(2), RB(5) => CW; B(1), Y(3), LB(4) => CCW
+    res.cwJust = just(0) || just(2) || just(5);
+    res.ccwJust = just(1) || just(3) || just(4);
+    res.startJust = just(9);
+    res.backJust = just(8);
+
+    this.prevPadButtons[slot] = pad.buttons.map((b) => !!(b && (b.pressed || b.value > 0.5)));
+    this.prevPadStick[slot] = { x: sx, y: sy };
+    return res;
+  }
+
+  sampleFrame(mode) {
+    const [p0, p1] = this.pollPadsMeta();
+    const gp0 = this._readPad(p0, 0);
+    const gp1 = this._readPad(p1, 1);
+
+    const k = (code) => this.keys.has(code);
+    const kj = (code) => this.keyJustPressed.has(code);
+
+    const p1In = { left: false, right: false, down: false, rotCWPressed: false, rotCCWPressed: false };
+    const p2In = { left: false, right: false, down: false, rotCWPressed: false, rotCCWPressed: false };
+
+    if (mode === '1p') {
+      p1In.left = k('ArrowLeft') || k('KeyA') || gp0.left || this.touchHeld.left;
+      p1In.right = k('ArrowRight') || k('KeyD') || gp0.right || this.touchHeld.right;
+      p1In.down = k('ArrowDown') || k('KeyS') || gp0.down || this.touchHeld.down;
+      p1In.rotCWPressed = kj('KeyX') || kj('KeyK') || kj('ArrowUp') || kj('KeyW') || kj('Space') || gp0.cwJust || this.touchJustPressed.cw;
+      p1In.rotCCWPressed = kj('KeyZ') || kj('KeyJ') || kj('ShiftLeft') || kj('ShiftRight') || gp0.ccwJust || this.touchJustPressed.ccw;
+    } else {
+      // 2P simultaneous keyboard + 2x Xbox Gamepads
+      p1In.left = k('KeyA') || gp0.left;
+      p1In.right = k('KeyD') || gp0.right;
+      p1In.down = k('KeyS') || gp0.down;
+      p1In.rotCWPressed = kj('KeyW') || kj('KeyF') || kj('KeyE') || gp0.cwJust;
+      p1In.rotCCWPressed = kj('KeyQ') || kj('KeyG') || kj('ShiftLeft') || gp0.ccwJust;
+
+      p2In.left = k('ArrowLeft') || gp1.left;
+      p2In.right = k('ArrowRight') || gp1.right;
+      p2In.down = k('ArrowDown') || gp1.down;
+      p2In.rotCWPressed = kj('ArrowUp') || kj('Period') || kj('Numpad2') || kj('KeyK') || gp1.cwJust;
+      p2In.rotCCWPressed = kj('Comma') || kj('ShiftRight') || kj('Numpad1') || kj('KeyJ') || gp1.ccwJust;
+    }
+
+    const sys = {
+      pauseJust: kj('Escape') || kj('KeyP') || gp0.startJust || gp1.startJust,
+      confirmJust: kj('Enter') || kj('Space') || gp0.cwJust || gp0.startJust || gp1.startJust,
+      backJust: kj('Escape') || gp0.ccwJust || gp0.backJust,
+      muteJust: kj('KeyM'),
+      navUp: kj('ArrowUp') || kj('KeyW') || gp0.upJust,
+      navDown: kj('ArrowDown') || kj('KeyS') || gp0.downJust,
+      navLeft: kj('ArrowLeft') || kj('KeyA') || gp0.leftJust,
+      navRight: kj('ArrowRight') || kj('KeyD') || gp0.rightJust,
+    };
+
+    this.keyJustPressed.clear();
+    this.touchJustPressed.cw = false;
+    this.touchJustPressed.ccw = false;
+
+    return { p1: p1In, p2: p2In, sys };
+  }
+}
+
+// ---- App State & DOM Wiring ----
+const canvas = document.getElementById('game-canvas');
+const scene3d = new Scene3D(canvas);
+const input = new InputManager();
+
+const cfg = {
+  mode: '1p',
+  p1Level: 0,
+  p2Level: 0,
+  p1Speed: 1,
+  p2Speed: 1,
+  music: 'fever',
+  showGhost: false,
+};
+
+let appState = 'MENU'; // 'MENU', 'PLAYING', 'PAUSED', 'RESULT'
+let games = [];
+let crowns = [0, 0];
+let topScore = parseInt(safeStorage.get('drvita_top_score', '0'), 10) || 0;
+let bannerTimer = 0;
+let resultAction = null;
+
+// DOM refs
+const $ = (id) => document.getElementById(id);
+const elMenu = $('menu-overlay');
+const elMenuCard = $('menu-card');
+const elPause = $('pause-overlay');
+const elResult = $('result-overlay');
+const elHud1P = $('hud-1p');
+const elHud2P = $('hud-2p');
+const elTouch = $('touch-controls');
+const elBanner = $('banner-toast');
+
+function padNum(n, digits = 6) {
+  return String(Math.max(0, Math.floor(n))).padStart(digits, '0');
+}
+
+function showBanner(big, sub = '', duration = 1.45) {
+  $('banner-big').textContent = big;
+  $('banner-sub').textContent = sub;
+  elBanner.classList.add('show');
+  bannerTimer = duration;
+}
+
+function updateGamepadBadges(names) {
+  const b1 = $('gp1-badge');
+  const b2 = $('gp2-badge');
+  const swap = $('btn-swap-gp');
+  b1.classList.toggle('connected', !!names[0]);
+  b2.classList.toggle('connected', !!names[1]);
+  $('gp1-label').textContent = names[0] ? `P1: ${names[0]}` : 'P1: КЛАВИАТУРА';
+  $('gp2-label').textContent = names[1] ? `P2: ${names[1]}` : 'P2: КЛАВИАТУРА';
+  swap.style.display = (names[0] || names[1]) ? 'inline-block' : 'none';
+}
+
+function syncMenuUI() {
+  elMenuCard.classList.toggle('mode-2p', cfg.mode === '2p');
+  $('mode-1p').classList.toggle('selected', cfg.mode === '1p');
+  $('mode-2p').classList.toggle('selected', cfg.mode === '2p');
+  $('lbl-p1-level').textContent = cfg.mode === '2p' ? 'УРОВЕНЬ ВИРУСОВ (P1)' : 'УРОВЕНЬ ВИРУСОВ';
+  $('lbl-p1-speed').textContent = cfg.mode === '2p' ? 'СКОРОСТЬ (P1)' : 'СКОРОСТЬ';
+
+  $('inp-p1-level').value = cfg.p1Level;
+  $('val-p1-level').textContent = `${padNum(cfg.p1Level, 2)} (${Math.min(84, (cfg.p1Level + 1) * 4)} вир.)`;
+  $('inp-p2-level').value = cfg.p2Level;
+  $('val-p2-level').textContent = `${padNum(cfg.p2Level, 2)} (${Math.min(84, (cfg.p2Level + 1) * 4)} вир.)`;
+
+  $('val-p1-speed').textContent = SPEED_LABELS_FULL[cfg.p1Speed];
+  $('val-p2-speed').textContent = SPEED_LABELS_FULL[cfg.p2Speed];
+  $('val-music').textContent = cfg.music === 'off' ? 'ВЫКЛ' : cfg.music.toUpperCase();
+
+  for (const btn of $('seg-p1-speed').children) btn.classList.toggle('selected', Number(btn.dataset.val) === cfg.p1Speed);
+  for (const btn of $('seg-p2-speed').children) btn.classList.toggle('selected', Number(btn.dataset.val) === cfg.p2Speed);
+  for (const btn of $('seg-music').children) btn.classList.toggle('selected', btn.dataset.val === cfg.music);
+
+  scene3d.setMode(cfg.mode);
+}
+
+// Create live background showcase bottle while on menu
+function createMenuShowcase() {
+  const seq = new PillSequence(12345);
+  games = [
+    new BottleGame(0, { level: cfg.p1Level, speed: cfg.p1Speed, is2P: false }, seq, {}),
+    new BottleGame(1, { level: cfg.p2Level, speed: cfg.p2Speed, is2P: true }, seq, {}),
+  ];
+}
+
+function startMatch(resetCrowns = true) {
+  audio.init();
+  audio.sfx('menuConfirm');
+  if (resetCrowns) crowns = [0, 0];
+
+  const seed = (Date.now() ^ Math.floor(Math.random() * 1e9)) >>> 0;
+  const seq = new PillSequence(seed);
+
+  const makeCallbacks = (pIdx) => ({
+    onCombo(g, step, hadVirus, count) {
+      if (hadVirus) input.rumble(pIdx, 120, 0.35, 0.6);
+      if (step >= 2) {
+        showBanner(`${step}× КОМБО!`, cfg.mode === '2p' ? `ИГРОК ${pIdx + 1} АТАКУЕТ!` : `+БОНУС ВИРУСОВ`, 1.15);
+        input.rumble(pIdx, 180, 0.5, 0.85);
+      }
+    },
+    onSendGarbage(g, colors) {
+      const oppIdx = pIdx === 0 ? 1 : 0;
+      if (games[oppIdx] && games[oppIdx].state !== 'WON' && games[oppIdx].state !== 'LOST') {
+        games[oppIdx].queueGarbage(colors);
+        input.rumble(oppIdx, 200, 0.6, 0.9);
+      }
+    },
+    onWin(g) {
+      handleGameEnd(pIdx, true);
+    },
+    onLose(g) {
+      handleGameEnd(pIdx, false);
+    }
+  });
+
+  if (cfg.mode === '1p') {
+    const prevScore = (!resetCrowns && games[0]) ? games[0].score : 0;
+    const g0 = new BottleGame(0, { level: cfg.p1Level, speed: cfg.p1Speed, is2P: false }, seq, makeCallbacks(0));
+    g0.score = prevScore;
+    games = [g0];
+  } else {
+    games = [
+      new BottleGame(0, { level: cfg.p1Level, speed: cfg.p1Speed, is2P: true }, seq, makeCallbacks(0)),
+      new BottleGame(1, { level: cfg.p2Level, speed: cfg.p2Speed, is2P: true }, seq, makeCallbacks(1)),
+    ];
+  }
+
+  scene3d.setMode(cfg.mode);
+  appState = 'PLAYING';
+  elMenu.classList.remove('visible');
+  elPause.classList.remove('visible');
+  elResult.classList.remove('visible');
+  elHud1P.classList.toggle('visible', cfg.mode === '1p');
+  elHud2P.classList.toggle('visible', cfg.mode === '2p');
+  elTouch.classList.toggle('active-1p', cfg.mode === '1p');
+  $('btn-pause').style.display = 'inline-block';
+
+  audio.playTrack(cfg.music);
+  updateHUD();
+}
+
+function handleGameEnd(pIdx, isWin) {
+  if (appState !== 'PLAYING') return;
+  appState = 'RESULT';
+  $('btn-pause').style.display = 'none';
+  elTouch.classList.remove('active-1p');
+
+  if (cfg.mode === '1p') {
+    const g = games[0];
+    if (g.score > topScore) {
+      topScore = g.score;
+      safeStorage.set('drvita_top_score', topScore);
+    }
+    $('res-score').textContent = padNum(g.score, 6);
+    $('res-level').textContent = padNum(g.level, 2);
+    $('res-stats').style.display = 'grid';
+
+    if (isWin) {
+      audio.playTrack('stageClear');
+      $('res-title').textContent = 'УРОВЕНЬ ПРОЙДЕН!';
+      $('res-title').style.color = '#38e582';
+      $('res-sub').textContent = `Все вирусы уровня ${padNum(g.level, 2)} уничтожены!`;
+      $('btn-res-primary').textContent = `УРОВЕНЬ ${padNum(g.level + 1, 2)} →`;
+      resultAction = () => {
+        cfg.p1Level = Math.min(24, cfg.p1Level + 1);
+        startMatch(false);
+      };
+    } else {
+      audio.playTrack('gameOver');
+      $('res-title').textContent = 'GAME OVER';
+      $('res-title').style.color = '#ff4b66';
+      $('res-sub').textContent = `Осталось вирусов: ${g.virusCount}`;
+      $('btn-res-primary').textContent = 'ПОПРОБОВАТЬ СНОВА';
+      resultAction = () => startMatch(true);
+    }
+  } else {
+    // 2P VS Mode: First to 3 Crowns
+    const winner = isWin ? pIdx : (pIdx === 0 ? 1 : 0);
+    games[winner].state = 'WON';
+    games[winner === 0 ? 1 : 0].state = 'LOST';
+    crowns[winner]++;
+    updateHUD();
+
+    const matchOver = crowns[winner] >= 3;
+    audio.playTrack('stageClear');
+    $('res-stats').style.display = 'none';
+
+    if (matchOver) {
+      $('res-title').textContent = `ПОБЕДИЛ ИГРОК ${winner + 1}!`;
+      $('res-title').style.color = winner === 0 ? '#2ef2e2' : '#ffd000';
+      $('res-sub').textContent = `Матч завершён со счётом ${crowns[0]} : ${crowns[1]} 👑`;
+      $('btn-res-primary').textContent = 'НОВЫЙ МАТЧ (VS)';
+      resultAction = () => startMatch(true);
+    } else {
+      $('res-title').textContent = `РАУНД: ИГРОК ${winner + 1}!`;
+      $('res-title').style.color = winner === 0 ? '#2ef2e2' : '#ffd000';
+      $('res-sub').textContent = `Счёт по коронам: ${crowns[0]} : ${crowns[1]} (до 3 побед)`;
+      $('btn-res-primary').textContent = 'СЛЕДУЮЩИЙ РАУНД →';
+      resultAction = () => startMatch(false);
+    }
+  }
+
+  elResult.classList.add('visible');
+}
+
+function goToMenu() {
+  audio.sfx('menuConfirm');
+  appState = 'MENU';
+  elPause.classList.remove('visible');
+  elResult.classList.remove('visible');
+  elHud1P.classList.remove('visible');
+  elHud2P.classList.remove('visible');
+  elTouch.classList.remove('active-1p');
+  $('btn-pause').style.display = 'none';
+  elMenu.classList.add('visible');
+  createMenuShowcase();
+  syncMenuUI();
+  audio.playTrack('title');
+}
+
+function togglePause() {
+  if (appState === 'PLAYING') {
+    appState = 'PAUSED';
+    elPause.classList.add('visible');
+    audio.sfx('pause');
+    audio.stopTrack();
+  } else if (appState === 'PAUSED') {
+    appState = 'PLAYING';
+    elPause.classList.remove('visible');
+    audio.sfx('pause');
+    audio.playTrack(cfg.music);
+  }
+}
+
+function updateHUD() {
+  if (cfg.mode === '1p' && games[0]) {
+    const g = games[0];
+    if (g.score > topScore) topScore = g.score;
+    $('hud-top').textContent = padNum(topScore, 6);
+    $('hud-score').textContent = padNum(g.score, 6);
+    $('hud-level').textContent = padNum(g.level, 2);
+    $('hud-speed').textContent = SPEED_LABELS[g.speedTier];
+    $('hud-virus').textContent = padNum(g.virusCount, 2);
+    $('vc-r').textContent = g.virusByColor[0];
+    $('vc-b').textContent = g.virusByColor[1];
+    $('vc-y').textContent = g.virusByColor[2];
+  } else if (cfg.mode === '2p' && games[0] && games[1]) {
+    for (let i = 0; i < 2; i++) {
+      const g = games[i];
+      const pref = i === 0 ? 'vs-p1' : 'vs-p2';
+      $(`${pref}-meta`).textContent = `${padNum(g.level, 2)} · ${SPEED_LABELS[g.speedTier]}`;
+      $(`${pref}-virus`).textContent = padNum(g.virusCount, 2);
+      $(`${pref}-n0`).style.background = COLOR_HEX[g.nextPill[0]];
+      $(`${pref}-n1`).style.background = COLOR_HEX[g.nextPill[1]];
+      const cEls = $(`${pref}-crowns`).children;
+      for (let k = 0; k < 3; k++) cEls[k].classList.toggle('won', k < crowns[i]);
+      const gAlert = $(`${pref}-garbage`);
+      const incoming = g.pendingGarbage.reduce((sum, arr) => sum + arr.length, 0);
+      gAlert.classList.toggle('show', incoming > 0);
+      if (incoming > 0) gAlert.textContent = `⚠ АТАКА: +${incoming}`;
+    }
+  }
+}
+
+// ---- Button & Control Event Bindings ----
+$('mode-1p').addEventListener('click', () => { cfg.mode = '1p'; audio.sfx('menuMove'); syncMenuUI(); });
+$('mode-2p').addEventListener('click', () => { cfg.mode = '2p'; audio.sfx('menuMove'); syncMenuUI(); });
+
+$('inp-p1-level').addEventListener('input', (e) => { cfg.p1Level = Number(e.target.value); syncMenuUI(); createMenuShowcase(); });
+$('inp-p2-level').addEventListener('input', (e) => { cfg.p2Level = Number(e.target.value); syncMenuUI(); createMenuShowcase(); });
+
+for (const btn of $('seg-p1-speed').children) {
+  btn.addEventListener('click', () => { cfg.p1Speed = Number(btn.dataset.val); audio.sfx('menuMove'); syncMenuUI(); });
+}
+for (const btn of $('seg-p2-speed').children) {
+  btn.addEventListener('click', () => { cfg.p2Speed = Number(btn.dataset.val); audio.sfx('menuMove'); syncMenuUI(); });
+}
+for (const btn of $('seg-music').children) {
+  btn.addEventListener('click', () => { cfg.music = btn.dataset.val; audio.sfx('menuMove'); syncMenuUI(); });
+}
+
+$('btn-start').addEventListener('click', () => startMatch(true));
+$('btn-pause').addEventListener('click', () => togglePause());
+$('btn-resume').addEventListener('click', () => togglePause());
+$('btn-restart').addEventListener('click', () => startMatch(true));
+$('btn-to-menu').addEventListener('click', () => goToMenu());
+$('btn-res-primary').addEventListener('click', () => { if (resultAction) resultAction(); });
+$('btn-res-menu').addEventListener('click', () => goToMenu());
+
+$('btn-mute').addEventListener('click', () => {
+  audio.setMuted(!audio.muted);
+  $('btn-mute').textContent = audio.muted ? 'ЗВУК: ВЫКЛ' : 'ЗВУК: ВКЛ';
+  $('btn-mute').classList.toggle('active', audio.muted);
+});
+
+$('btn-ghost').addEventListener('click', () => {
+  cfg.showGhost = !cfg.showGhost;
+  $('btn-ghost').textContent = cfg.showGhost ? 'GHOST: ВКЛ' : 'GHOST: ВЫКЛ';
+  $('btn-ghost').classList.toggle('active', cfg.showGhost);
+});
+
+$('btn-swap-gp').addEventListener('click', () => {
+  input.padSwap = !input.padSwap;
+  audio.sfx('menuMove');
+  input.pollPadsMeta();
+});
+
+// Touch Controls
+for (const btn of elTouch.querySelectorAll('.t-btn')) {
+  const act = btn.dataset.act;
+  const press = (e) => {
+    e.preventDefault();
+    audio.init();
+    btn.classList.add('pressed');
+    if (act === 'cw' || act === 'ccw') input.touchJustPressed[act] = true;
+    else input.touchHeld[act] = true;
+  };
+  const release = (e) => {
+    e.preventDefault();
+    btn.classList.remove('pressed');
+    if (act !== 'cw' && act !== 'ccw') input.touchHeld[act] = false;
+  };
+  btn.addEventListener('pointerdown', press);
+  btn.addEventListener('pointerup', release);
+  btn.addEventListener('pointercancel', release);
+  btn.addEventListener('pointerleave', release);
+}
+
+// Gamepad / Keyboard Menu Focus Navigation
+let menuFocus = 0;
+function updateMenuFocus() {
+  const rows = Array.from(elMenuCard.querySelectorAll('.setting-row')).filter((r) => cfg.mode === '2p' || !r.classList.contains('p2-only'));
+  rows.forEach((r, idx) => r.classList.toggle('focused', idx === menuFocus));
+}
+
+function handleMenuNav(sys) {
+  const rows = Array.from(elMenuCard.querySelectorAll('.setting-row')).filter((r) => cfg.mode === '2p' || !r.classList.contains('p2-only'));
+  if (sys.navUp) { menuFocus = (menuFocus - 1 + rows.length) % rows.length; audio.sfx('menuMove'); updateMenuFocus(); }
+  if (sys.navDown) { menuFocus = (menuFocus + 1) % rows.length; audio.sfx('menuMove'); updateMenuFocus(); }
+  if (sys.navLeft || sys.navRight) {
+    const dir = sys.navRight ? 1 : -1;
+    const fId = Number(rows[menuFocus]?.dataset.focus);
+    if (fId === 0) { cfg.p1Level = Math.max(0, Math.min(20, cfg.p1Level + dir)); createMenuShowcase(); }
+    else if (fId === 1) { cfg.p2Level = Math.max(0, Math.min(20, cfg.p2Level + dir)); createMenuShowcase(); }
+    else if (fId === 2) cfg.p1Speed = (cfg.p1Speed + dir + 3) % 3;
+    else if (fId === 3) cfg.p2Speed = (cfg.p2Speed + dir + 3) % 3;
+    else if (fId === 4) {
+      const mList = ['fever', 'chill', 'off'];
+      cfg.music = mList[(mList.indexOf(cfg.music) + dir + 3) % 3];
+    }
+    audio.sfx('menuMove');
+    syncMenuUI();
+  }
+  if (sys.confirmJust) startMatch(true);
+}
+
+// ---- Fixed 60Hz Simulation + Smooth rAF Render Loop ----
+const FIXED_DT = 1 / 60;
+let accum = 0;
+let lastTime = performance.now();
+
+function stepFrame(dt) {
+  const clampedDt = Math.max(1e-3, Math.min(0.1, dt));
+  const frameInput = input.sampleFrame(cfg.mode);
+
+  if (frameInput.sys.muteJust) $('btn-mute').click();
+
+  if (appState === 'MENU') {
+    handleMenuNav(frameInput.sys);
+  } else if (appState === 'PLAYING') {
+    if (frameInput.sys.pauseJust) {
+      togglePause();
+    } else {
+      accum += clampedDt;
+      let firstTick = true;
+      while (accum >= FIXED_DT) {
+        // Consume edge-triggered rotation presses only on the first tick of this rAF
+        const p1Tick = firstTick ? frameInput.p1 : { ...frameInput.p1, rotCWPressed: false, rotCCWPressed: false };
+        const p2Tick = firstTick ? frameInput.p2 : { ...frameInput.p2, rotCWPressed: false, rotCCWPressed: false };
+        firstTick = false;
+
+        if (cfg.mode === '1p' && games[0]) {
+          games[0].tick(p1Tick);
+        } else if (cfg.mode === '2p' && games[0] && games[1]) {
+          games[0].tick(p1Tick);
+          games[1].tick(p2Tick);
+        }
+        accum -= FIXED_DT;
+      }
+      updateHUD();
+    }
+  } else if (appState === 'PAUSED') {
+    if (frameInput.sys.pauseJust || frameInput.sys.confirmJust) togglePause();
+  } else if (appState === 'RESULT') {
+    if (frameInput.sys.confirmJust && resultAction) resultAction();
+    else if (frameInput.sys.backJust) goToMenu();
+  }
+
+  if (bannerTimer > 0) {
+    bannerTimer -= clampedDt;
+    if (bannerTimer <= 0) elBanner.classList.remove('show');
+  }
+
+  const beat = audio.getBeatPhase();
+  scene3d.render(games, clampedDt, beat, cfg.showGhost);
+}
+
+function loop(now) {
+  requestAnimationFrame(loop);
+  const dt = (now - lastTime) * 0.001;
+  lastTime = now;
+  stepFrame(dt);
+}
+
+// Debug / Test Hook
+window.__DRMARIO = {
+  getState: () => ({ appState, cfg: { ...cfg }, crowns: [...crowns], games }),
+  start1P: (lvl = 0, spd = 1) => { cfg.mode = '1p'; cfg.p1Level = lvl; cfg.p1Speed = spd; startMatch(true); },
+  start2P: (lvl1 = 0, lvl2 = 0) => { cfg.mode = '2p'; cfg.p1Level = lvl1; cfg.p2Level = lvl2; startMatch(true); },
+  simTicks: (n, p1In = {}, p2In = {}) => {
+    const def = { left: false, right: false, down: false, rotCWPressed: false, rotCCWPressed: false };
+    for (let i = 0; i < n; i++) {
+      if (games[0]) games[0].tick({ ...def, ...p1In });
+      if (cfg.mode === '2p' && games[1]) games[1].tick({ ...def, ...p2In });
+    }
+    updateHUD();
+  }
+};
+
+// Boot
+createMenuShowcase();
+syncMenuUI();
+updateMenuFocus();
+requestAnimationFrame(loop);
+</script>
+
+<script src="../shared/gamepad.js" defer></script>
+</body>
+</html>

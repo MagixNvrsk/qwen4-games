@@ -29,6 +29,13 @@
   .info p { color:var(--dim); font-size:14px; margin-top:2px; }
   .tag { display:inline-block; background:var(--yellow); color:#111; font-weight:700; font-size:12px; padding:2px 8px;
     border-radius:4px; transform:rotate(-2deg); margin-bottom:6px; }
+  .section-title { max-width:1200px; margin:34px auto 0; padding:0 24px; font-size:clamp(22px,3vw,30px); letter-spacing:.08em; color:var(--yellow); }
+  #magix-grid { max-width:1200px; margin:0 auto; padding:16px 24px 44px; display:grid; gap:20px;
+    grid-template-columns:repeat(auto-fill,minmax(260px,1fr)); }
+  .magix-art { display:flex; align-items:center; justify-content:center; aspect-ratio:16/9; overflow:hidden;
+    background:radial-gradient(circle at 70% 30%,rgba(255,210,63,.24),transparent 36%),linear-gradient(135deg,#24243a,#111318 65%,#302013);
+    color:#ffd23f; font-size:clamp(20px,3vw,34px); font-weight:900; letter-spacing:.06em; text-align:center; padding:16px; }
+  .magix-art span { border:2px solid rgba(255,210,63,.65); padding:9px 14px; transform:rotate(-3deg); text-shadow:0 3px 14px #000; }
   footer { max-width:1200px; margin:0 auto; padding:0 24px 48px; color:var(--dim); font-size:14px; }
   footer a { color:var(--text); }
 </style>
@@ -38,7 +45,10 @@
   <h1>21 games. <span>One AI.</span> Play them all free.</h1>
   <p>Every game here was built and then improved round by round by <b>Qwen4-35B-A3B</b>. Each one is a single HTML file with three.js. Pick one and play it right in your browser. Use a keyboard, mouse, touch screen or Xbox-compatible gamepad. With a gamepad: D-pad / left stick selects a game, A launches it.</p>
 </header>
+<h2 class="section-title">QWEN4 GAMES</h2>
 <main id="grid"></main>
+<h2 class="section-title">MAGIX GAMES</h2>
+<div id="magix-grid"></div>
 <footer>
   Made for the <a href="https://www.youtube.com/@thecodebear">Code Bear</a> channel.
   Source and full round-by-round history: <a href="https://github.com/realcodebear/qwen4-games">github.com/realcodebear/qwen4-games</a>.
@@ -72,6 +82,13 @@ document.getElementById('grid').innerHTML = GAMES.map(([id, name, line, tag]) =>
   <a class="game" href="games/${id}/">
     <img src="assets/thumbs/${id}.jpg" alt="${name} screenshot" loading="lazy">
     <div class="info">${tag ? `<span class="tag">${tag}</span>` : ''}<h2>${name}</h2><p>${line}</p></div>
+  </a>`).join('');
+
+const MAGIX_GAMES = [["battle-city-3d","BATTLE CITY 3D","3D tank battle"],["contra","Contra","Run-and-gun action"],["dr-mario","Dr. Mario","Puzzle and medicine"],["dr-mario-2","Dr. Mario 2","Another puzzle challenge"],["galaxian","Galaxian","Classic space shooter"],["lode-runner","Lode Runner","Platform puzzle adventure"],["lode-runner-2","Lode Runner 2","Expanded platform adventure"],["robo-royal","RoboRoyal","Robot arena action"],["tank-arena","TANK ARENA","Tank combat"],["tank-arena-2","TANK ARENA 2","Second tank arena"],["turbo-stars","TurboStars","Arcade racing"],["turbo-stars-2","TurboStars 2","More high-speed racing"],["ufo-raid","UFO Raid","Defend against UFOs"],["ufo-raid-dual","UFO Raid Dual","Two-player UFO action"],["ufo-raid-fps","UFO Raid FPS","First-person alien action"],["ufo-raid-fps-doom-controls","UFO Raid FPS — Doom Controls","Classic FPS controls"],["bomberman-3d","Bomberman 3D","3D maze action"],["boulder-dash-3d","Boulder Dash 3D","Dig and dodge"],["dots","Dots","Arcade puzzle"],["gta-iii-2","GTA III 2","Open-world driving"],["gta-iii","GTA III","Open-world action"],["prince-of-persia-3d","Prince of Persia 3D","Platform adventure"],["robo-korona","Robo Korona","Robot adventure"],["super-mario-bros","Super Mario Bros.","Platform classic"],["super-mario-bros-2","Super Mario Bros. 2","Platform adventure"],["super-mario-bros-3","Super Mario Bros. 3","Platform adventure"],["super-mario-bros-4","Super Mario Bros. 4","Platform adventure"],["valleys-of-dawn","Долины рассвета","Приключение"],["valleys-of-dawn-2","Долины рассвета 2","Продолжение приключения"],["valleys-of-dawn-3","Долины рассвета 3","Продолжение приключения"],["valleys-of-dawn-4","Долины рассвета 4","Продолжение приключения"],["valleys-of-dawn-5","Долины рассвета 5","Продолжение приключения"],["fault-93","Разлом 93","Приключение"],["fixiki","Фиксики","Игра по мотивам мультсериала"],["fixiki-2","Фиксики 2","Продолжение"],["fixiki-3","Фиксики 3","Продолжение"],["fixiki-4","Фиксики 4","Продолжение"],["mr-skeleton","Мистер Скелет","Аркадное приключение"]];
+document.getElementById('magix-grid').innerHTML = MAGIX_GAMES.map(([id, name, line]) => `
+  <a class="game" href="magix/${id}.html">
+    <div class="magix-art" aria-hidden="true"><span>MAGIX</span></div>
+    <div class="info"><span class="tag">MAGIX</span><h2>${name}</h2><p>${line}</p></div>
   </a>`).join('');
 </script>
 <script src="shared/gamepad.js" defer></script>
