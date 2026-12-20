@@ -49,6 +49,8 @@ jobs:
           bridge = Path('shared/gamepad.js').read_text(encoding='utf-8')
           catalog = Path('index.html').read_text(encoding='utf-8')
           powder = Path('games/powder/index.html').read_text(encoding='utf-8')
+          assert 'function findFirstInput(pads)' in bridge
+          assert 'freshAxis' in bridge
           assert 'id = \'qwen4-catalog-link\'' in bridge
           assert 'href = \'../../index.html\'' in bridge
           assert "'#grid'" in bridge or "'#grid'" in bridge
