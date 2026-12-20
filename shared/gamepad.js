@@ -289,6 +289,15 @@
       ? !!window.__QWEN4_GAMEPAD_UI_ACTIVE__() : null;
     const uiMode = explicitUiMode === null ? controls.length > 0 : explicitUiMode;
 
+    // Keep the catalog escape hatch on menus and result/pause screens only.
+    // The same UI-mode decision drives controller focus, so HUD/gameplay never
+    // gets a persistent navigation button over the playfield.
+    if (catalogLink) {
+      catalogLink.hidden = !uiMode;
+      catalogLink.style.display = uiMode ? 'block' : 'none';
+      catalogLink.setAttribute('aria-hidden', uiMode ? 'false' : 'true');
+    }
+
     if (uiMode) {
       ensureUiFocus(controls);
       for (const dir of directions) {
