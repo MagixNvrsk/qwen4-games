@@ -1,0 +1,1225 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>Точки — SketchPipe</title>
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;overflow:hidden;font-family:system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;background:#eceff1;user-select:none;-webkit-user-select:none}
+button{font-family:inherit;touch-action:manipulation;cursor:pointer}
+.hidden{display:none!important}
+.muted{color:#78909c;font-size:13px}
+
+header{position:fixed;top:0;left:0;right:0;min-height:54px;display:flex;align-items:center;gap:6px;padding:0 8px;padding-top:env(safe-area-inset-top);z-index:30;background:rgba(236,239,241,.96);border-bottom:1px solid #cfd8dc;pointer-events:none}
+header button{pointer-events:auto}
+header .ttl{flex:1;min-width:0;text-align:center;line-height:1.15;overflow:hidden}
+header .ttl-name{font-size:13px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:#263238}
+header .ttl-name::before{content:'';display:inline-block;width:8px;height:8px;border-radius:50%;background:#1b1b1b;margin-right:6px;vertical-align:1px}
+body[data-turn="red"] header .ttl-name::before{background:#d32f2f}
+header .score{font-size:13px;color:#455a64;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+header .score b{color:#263238;font-weight:600}
+.ibtn{background:#37474f;color:#fff;border:0;border-radius:8px;min-width:40px;height:38px;font-size:17px;padding:0 10px;opacity:.75}
+.ibtn svg{width:20px;height:20px;display:block;margin:0 auto}
+.ibtn:active{background:#546e7a}
+.ibtn:disabled{opacity:.35;cursor:default}
+
+#canvasWrap{position:fixed;top:0;left:0;right:0;bottom:0;touch-action:none}
+#dotsBoard{width:100%;height:100%;display:block;touch-action:none;background:#eceff1}
+#toast{position:fixed;top:calc(64px + env(safe-area-inset-top));left:50%;transform:translateX(-50%) translateY(-6px);background:rgba(38,50,56,.94);color:#fff;font-size:13px;padding:8px 14px;border-radius:20px;pointer-events:none;opacity:0;transition:.2s;white-space:normal;text-align:center;max-width:92vw;z-index:60}
+#toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+
+#overlay{position:fixed;inset:0;background:rgba(38,50,56,.36);z-index:50;display:flex;align-items:center;justify-content:center;padding:18px}
+.card{background:#fff;border-radius:14px;box-shadow:0 10px 34px rgba(0,0,0,.35);padding:18px;width:min(370px,94vw)}
+.card h2{margin:0 0 6px;font-size:20px;color:#263238}
+.card p{margin:0 0 10px;font-size:13.5px;line-height:1.4;color:#546e7a}
+.mode-btns{display:flex;flex-direction:column;gap:8px;margin-top:12px}
+.mode-btn{display:flex;flex-direction:column;align-items:flex-start;gap:2px;width:100%;text-align:left;border:1px solid #cfd8dc;background:#fff;border-radius:10px;padding:12px 14px;color:#263238}
+.mode-btn:active{background:#eceff1}
+.mode-btn b{font-size:15px}
+.mode-btn span{font-size:12px;color:#78909c}
+.actions{display:flex;gap:8px;margin-top:14px}
+.btn{flex:1;min-height:44px;border:1px solid #cfd8dc;background:#fff;border-radius:10px;font-size:14px;padding:6px 10px;color:#263238}
+.btn.primary{background:#2962ff;color:#fff;border-color:#2962ff}
+.btn:active{filter:brightness(.94)}
+</style>
+</head>
+<body data-turn="red">
+<header id="topbar">
+  <button class="ibtn" id="btnDotsUndo" title="Отмена хода" aria-label="Отмена хода">↶</button>
+  <button class="ibtn" id="btnDotsNew" title="Новая игра" aria-label="Новая игра">⟳</button>
+  <div class="ttl">
+    <div class="ttl-name">Точки</div>
+    <div class="score" id="scoreLine">Чёрные: 0 — Красные: 0</div>
+  </div>
+  <button class="ibtn" id="btnDotsExit" title="Выход на главную" aria-label="Выход на главную">✕</button>
+</header>
+
+<div id="canvasWrap">
+  <svg id="dotsBoard" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Игровое поле «Точки»">
+    <defs>
+      <pattern id="hatchBlack" width="0.24" height="0.24" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+        <line x1="0" y1="0" x2="0" y2="0.24" stroke="#1b1b1b" stroke-width="0.045" opacity="0.55"/>
+      </pattern>
+      <pattern id="hatchRed" width="0.24" height="0.24" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+        <line x1="0" y1="0" x2="0" y2="0.24" stroke="#d32f2f" stroke-width="0.045" opacity="0.55"/>
+      </pattern>
+      <filter id="paperShadow" x="-10%" y="-10%" width="120%" height="120%">
+        <feDropShadow dx="0" dy="2" stdDeviation="3" flood-color="#263238" flood-opacity="0.16"/>
+      </filter>
+    </defs>
+    <g id="viewRoot">
+      <rect id="paper" x="-0.65" y="-0.65" width="32.3" height="40.3" rx="0.25" fill="#fff" filter="url(#paperShadow)"/>
+      <path id="gridLines" fill="none" stroke="#b3e5fc" stroke-width="1" vector-effect="non-scaling-stroke" stroke-linecap="square"></path>
+      <g id="dyn"></g>
+    </g>
+  </svg>
+</div>
+
+<div id="toast" role="status" aria-live="polite"></div>
+<div id="overlay" class="hidden"><div class="card" id="dialog"></div></div>
+
+<script>
+(function(){
+  'use strict';
+
+  // Поле: вертикальный тетрадный лист, 32 x 40 пересечений.
+  var COLS = 32;
+  var ROWS = 40;
+  var N = COLS * ROWS;
+  var BLACK = 1;
+  var RED = 2;
+  var COLOR = { 1: '#1b1b1b', 2: '#d32f2f' };
+  var HATCH = { 1: 'url(#hatchBlack)', 2: 'url(#hatchRed)' };
+  var TAP_SLOP = 6;
+  var MAX_HISTORY = 400;
+
+  var svg = document.getElementById('dotsBoard');
+  var viewRoot = document.getElementById('viewRoot');
+  var gridLines = document.getElementById('gridLines');
+  var dyn = document.getElementById('dyn');
+  var scoreLine = document.getElementById('scoreLine');
+  var toastEl = document.getElementById('toast');
+  var overlay = document.getElementById('overlay');
+  var dialog = document.getElementById('dialog');
+  var btnUndo = document.getElementById('btnDotsUndo');
+  var btnNew = document.getElementById('btnDotsNew');
+  var btnExit = document.getElementById('btnDotsExit');
+
+  // Геометрия графа контуров. Виртуальные узлы нужны только там, где
+  // диагонали двух клеток пересекаются: они разбиваются на половинки.
+  var VC = COLS - 1;
+  var VR = ROWS - 1;
+  var VN = N + VC * VR;
+  var NX = new Float64Array(VN);
+  var NY = new Float64Array(VN);
+  (function initCoords(){
+    for (var i = 0; i < N; i++) {
+      NX[i] = i % COLS;
+      NY[i] = (i / COLS) | 0;
+    }
+    for (var y = 0; y < VR; y++) {
+      for (var x = 0; x < VC; x++) {
+        var v = N + y * VC + x;
+        NX[v] = x + 0.5;
+        NY[v] = y + 0.5;
+      }
+    }
+  })();
+
+  var NB8 = new Array(N);
+  (function initNeighbors(){
+    for (var i = 0; i < N; i++) {
+      var x = i % COLS;
+      var y = (i / COLS) | 0;
+      var list = [];
+      for (var dy = -1; dy <= 1; dy++) {
+        for (var dx = -1; dx <= 1; dx++) {
+          if (!dx && !dy) continue;
+          var nx = x + dx;
+          var ny = y + dy;
+          if (nx >= 0 && ny >= 0 && nx < COLS && ny < ROWS) list.push(ny * COLS + nx);
+        }
+      }
+      NB8[i] = list;
+    }
+  })();
+
+  function nodeIndex(x, y) { return y * COLS + x; }
+  function nodeX(i) { return i % COLS; }
+  function nodeY(i) { return (i / COLS) | 0; }
+  function inBoard(x, y) { return x >= 0 && y >= 0 && x < COLS && y < ROWS; }
+  function virtualId(x, y) { return N + y * VC + x; }
+  function clamp(v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; }
+
+  function createState() {
+    return {
+      owner: new Uint8Array(N),
+      capturedBy: new Uint8Array(N),
+      current: RED,
+      lastMove: null,
+      over: false,
+      winner: 0,
+      faces: { 1: [], 2: [] },
+      blocked: { 1: new Uint8Array(N), 2: new Uint8Array(N) },
+      // История захваченных областей: внешние контуры для штриховки и
+      // обводки. Точки внутри области остаются обычными точками своего
+      // цвета (issue #53).
+      captureShapes: []
+    };
+  }
+
+  var state = createState();
+  var mode = 'hot';
+  var gameStarted = false;
+  var history = [];
+  var aiTimer = null;
+  var aiThinking = false;
+
+  // ---------- построение граней графа точек ----------
+  function isActive(id) {
+    return id < N && state.owner[id] !== 0 && state.capturedBy[id] === 0;
+  }
+
+  function buildFaces(player) {
+    var owner = state.owner;
+    var capturedBy = state.capturedBy;
+    var active = new Uint8Array(N);
+    for (var i = 0; i < N; i++) {
+      if (owner[i] === player && capturedBy[i] === 0) active[i] = 1;
+    }
+
+    var adj = new Map();
+    var edgeSet = new Set();
+    function ensure(id) {
+      var list = adj.get(id);
+      if (!list) { list = []; adj.set(id, list); }
+      return list;
+    }
+    function addEdge(a, b) {
+      if (a === b) return;
+      var lo = a < b ? a : b;
+      var hi = a < b ? b : a;
+      var key = lo * VN + hi;
+      if (edgeSet.has(key)) return;
+      edgeSet.add(key);
+      ensure(a).push(b);
+      ensure(b).push(a);
+    }
+
+    for (var y = 0; y < VR; y++) {
+      for (var x = 0; x < VC; x++) {
+        var a = nodeIndex(x, y);
+        var b = nodeIndex(x + 1, y);
+        var c = nodeIndex(x + 1, y + 1);
+        var d = nodeIndex(x, y + 1);
+        var A = active[a] === 1;
+        var B = active[b] === 1;
+        var C = active[c] === 1;
+        var D = active[d] === 1;
+        if (A && B) addEdge(a, b);
+        if (B && C) addEdge(b, c);
+        if (C && D) addEdge(c, d);
+        if (D && A) addEdge(d, a);
+        if (A && C && B && D) {
+          var v = virtualId(x, y);
+          addEdge(a, v); addEdge(v, c); addEdge(b, v); addEdge(v, d);
+        } else if (A && C) {
+          addEdge(a, c);
+        } else if (B && D) {
+          addEdge(b, d);
+        }
+      }
+    }
+
+    var ids = Array.from(adj.keys());
+    for (var k = 0; k < ids.length; k++) {
+      var id = ids[k];
+      var list = adj.get(id);
+      list.sort(function(p, q) {
+        return Math.atan2(NY[p] - NY[id], NX[p] - NX[id]) -
+               Math.atan2(NY[q] - NY[id], NX[q] - NX[id]);
+      });
+    }
+
+    var visited = new Set();
+    var faces = [];
+    for (var n = 0; n < ids.length; n++) {
+      var from = ids[n];
+      var list2 = adj.get(from);
+      for (var m = 0; m < list2.length; m++) {
+        var to = list2[m];
+        var startA = from, startB = to;
+        if (visited.has(startA * VN + startB)) continue;
+        var loop = [];
+        var a2 = startA, b2 = startB;
+        var guard = 0;
+        var closed = false;
+        do {
+          if (guard++ > VN * 4) break;
+          visited.add(a2 * VN + b2);
+          loop.push(a2);
+          var out = adj.get(b2);
+          if (!out) break;
+          var twin = out.indexOf(a2);
+          if (twin < 0) break;
+          var next = out[(twin + 1) % out.length];
+          a2 = b2;
+          b2 = next;
+          if (a2 === startA && b2 === startB) { closed = true; break; }
+        } while (true);
+        if (!closed || loop.length < 3) continue;
+
+        // Направленные рёбра моста образуют вырожденную «полупетлю» с
+        // повторяющимися вершинами. Такая грань не является простым
+        // контуром: pointInPoly по чётности даёт произвольный результат,
+        // захват срабатывает по хвосту, а линия рисуется через область.
+        // Оставляем только простые циклы (issue #51).
+        var seenLoop = new Set();
+        var simple = true;
+        for (var s = 0; s < loop.length; s++) {
+          if (seenLoop.has(loop[s])) { simple = false; break; }
+          seenLoop.add(loop[s]);
+        }
+        if (!simple) continue;
+
+        var area = 0;
+        var perimeter = 0;
+        for (var q = 0; q < loop.length; q++) {
+          var p1 = loop[q];
+          var p2 = loop[(q + 1) % loop.length];
+          area += NX[p1] * NY[p2] - NX[p2] * NY[p1];
+          perimeter += Math.hypot(NX[p2] - NX[p1], NY[p2] - NY[p1]);
+        }
+        area /= 2;
+        // В экранных координатах (y растёт вниз) при согласованных
+        // сортировке и next-правиле внутренние грани обходятся по часовой
+        // стрелке и получают отрицательную площадь; внешняя грань —
+        // положительную. Оставляем только внутренние простые грани, а
+        // гигантскую площадь дополнительно отбрасываем как защиту.
+        if (area >= -1e-8 || area < -(COLS * ROWS * 2)) continue;
+
+        var vertices = new Set();
+        var polygon = [];
+        for (var z = 0; z < loop.length; z++) {
+          var id2 = loop[z];
+          if (id2 < N) vertices.add(id2);
+          polygon.push([NX[id2], NY[id2]]);
+        }
+        faces.push({
+          loop: loop,
+          vertices: vertices,
+          polygon: polygon,
+          area: area,
+          perimeter: perimeter,
+          _inside: null
+        });
+      }
+    }
+    return faces;
+  }
+
+  function pointOnSegment(px, py, ax, ay, bx, by) {
+    var cross = (px - ax) * (by - ay) - (py - ay) * (bx - ax);
+    if (Math.abs(cross) > 1e-9) return false;
+    return px >= Math.min(ax, bx) - 1e-9 && px <= Math.max(ax, bx) + 1e-9 &&
+           py >= Math.min(ay, by) - 1e-9 && py <= Math.max(ay, by) + 1e-9;
+  }
+
+  function pointInPoly(px, py, poly) {
+    var inside = false;
+    for (var i = 0, j = poly.length - 1; i < poly.length; j = i++) {
+      var xi = poly[i][0], yi = poly[i][1];
+      var xj = poly[j][0], yj = poly[j][1];
+      if (pointOnSegment(px, py, xj, yj, xi, yi)) return false;
+      if ((yi > py) !== (yj > py)) {
+        var xint = xj + (py - yj) * (xi - xj) / (yi - yj);
+        if (px < xint) inside = !inside;
+      }
+    }
+    return inside;
+  }
+
+  function faceInterior(face) {
+    if (face._inside) return face._inside;
+    var poly = face.polygon;
+    var minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
+    for (var i = 0; i < poly.length; i++) {
+      if (poly[i][0] < minX) minX = poly[i][0];
+      if (poly[i][0] > maxX) maxX = poly[i][0];
+      if (poly[i][1] < minY) minY = poly[i][1];
+      if (poly[i][1] > maxY) maxY = poly[i][1];
+    }
+    var out = [];
+    var x0 = Math.max(0, Math.ceil(minX));
+    var x1 = Math.min(COLS - 1, Math.floor(maxX));
+    var y0 = Math.max(0, Math.ceil(minY));
+    var y1 = Math.min(ROWS - 1, Math.floor(maxY));
+    for (var y = y0; y <= y1; y++) {
+      for (var x = x0; x <= x1; x++) {
+        var id = nodeIndex(x, y);
+        if (face.vertices.has(id)) continue;
+        if (pointInPoly(x, y, poly)) out.push(id);
+      }
+    }
+    face._inside = out;
+    return out;
+  }
+
+  function recomputeFaces() {
+    state.faces[1] = buildFaces(1);
+    state.faces[2] = buildFaces(2);
+    for (var p = 1; p <= 2; p++) {
+      var mask = new Uint8Array(N);
+      var opp = 3 - p;
+      var oppFaces = state.faces[opp];
+      for (var i = 0; i < oppFaces.length; i++) {
+        var inside = faceInterior(oppFaces[i]);
+        for (var j = 0; j < inside.length; j++) {
+          var id = inside[j];
+          if (state.owner[id] === 0 && state.capturedBy[id] === 0) mask[id] = 1;
+        }
+      }
+      state.blocked[p] = mask;
+    }
+  }
+
+  // Общее (неориентированное) ребро двух граней: направленные половинки
+  // одного ребра принадлежат разным простым граням, поэтому сравниваем
+  // пару вершин без учёта порядка.
+  function faceEdgeKey(a, b) {
+    return a < b ? a * VN + b : b * VN + a;
+  }
+
+  // Область захвата при замыкании контура в узле node: все внутренние
+  // простые грани, куда можно попасть от граней с вершиной node через
+  // общие рёбра. Диагональные срезы углов и свои точки внутри делят
+  // область на несколько граней, но захват должен охватывать всю
+  // связную область (issue #52).
+  function captureRegionForMove(player, node, playerFaces) {
+    var faces = playerFaces || state.faces[player];
+    var starts = [];
+    for (var i = 0; i < faces.length; i++) {
+      if (faces[i].vertices.has(node)) starts.push(i);
+    }
+    if (!starts.length) return null;
+
+    var edgeFaces = new Map();
+    for (var f = 0; f < faces.length; f++) {
+      var loop = faces[f].loop;
+      for (var q = 0; q < loop.length; q++) {
+        var key = faceEdgeKey(loop[q], loop[(q + 1) % loop.length]);
+        var owners = edgeFaces.get(key);
+        if (!owners) { owners = []; edgeFaces.set(key, owners); }
+        owners.push(f);
+      }
+    }
+
+    var visited = new Set(starts);
+    var stack = starts.slice();
+    var region = [];
+    while (stack.length) {
+      var idx = stack.pop();
+      region.push(faces[idx]);
+      var edges = faces[idx].loop;
+      for (var e = 0; e < edges.length; e++) {
+        var neighbours = edgeFaces.get(faceEdgeKey(edges[e], edges[(e + 1) % edges.length]));
+        if (!neighbours) continue;
+        for (var n = 0; n < neighbours.length; n++) {
+          var next = neighbours[n];
+          if (visited.has(next)) continue;
+          visited.add(next);
+          stack.push(next);
+        }
+      }
+    }
+
+    // Свои точки внутри области не защищают противника и не
+    // перекрашиваются: собираем только чужие незахваченные точки.
+    var opp = 3 - player;
+    var enemies = [];
+    var seenInside = new Set();
+    for (var r = 0; r < region.length; r++) {
+      var inside = faceInterior(region[r]);
+      for (var j = 0; j < inside.length; j++) {
+        var id = inside[j];
+        if (seenInside.has(id)) continue;
+        seenInside.add(id);
+        if (state.capturedBy[id]) continue;
+        if (state.owner[id] === opp) enemies.push(id);
+      }
+    }
+    return { faces: region, enemies: enemies };
+  }
+
+  function captureForMove(player, node) {
+    var region = captureRegionForMove(player, node);
+    return region && region.enemies.length ? region : null;
+  }
+
+  // Периметр области по внешним рёбрам: внутренние общие рёбра граней
+  // встречаются дважды и в сумму не входят.
+  function regionPerimeter(region) {
+    var edgeUse = new Map();
+    for (var i = 0; i < region.length; i++) {
+      var loop = region[i].loop;
+      for (var q = 0; q < loop.length; q++) {
+        var a = loop[q];
+        var b = loop[(q + 1) % loop.length];
+        var key = faceEdgeKey(a, b);
+        var used = edgeUse.get(key);
+        if (!used) edgeUse.set(key, { count: 1, a: a, b: b });
+        else used.count++;
+      }
+    }
+    var total = 0;
+    edgeUse.forEach(function(edge) {
+      if (edge.count === 1) {
+        total += Math.hypot(NX[edge.b] - NX[edge.a], NY[edge.b] - NY[edge.a]);
+      }
+    });
+    return total;
+  }
+
+  // Замкнутые полигоны внешней границы области захвата. Внешнее ребро
+  // входит ровно в одну грань области (у внутренних общих рёбер count
+  // равен двум), поэтому цепочка таких рёбер распадается на циклы.
+  // Область связная, но после диагональных срезов контур может касаться
+  // себя в узле — тогда сохраняем все получившиеся циклы (issue #53).
+  function regionCycles(region) {
+    var edgeUse = new Map();
+    for (var i = 0; i < region.length; i++) {
+      var loop = region[i].loop;
+      for (var q = 0; q < loop.length; q++) {
+        var a = loop[q];
+        var b = loop[(q + 1) % loop.length];
+        var key = faceEdgeKey(a, b);
+        var used = edgeUse.get(key);
+        if (!used) edgeUse.set(key, { count: 1, a: a, b: b });
+        else used.count++;
+      }
+    }
+    var edges = [];
+    edgeUse.forEach(function(edge) {
+      if (edge.count === 1) edges.push({ a: edge.a, b: edge.b });
+    });
+    if (!edges.length) return [];
+
+    var byNode = new Map();
+    for (var e = 0; e < edges.length; e++) {
+      var atA = byNode.get(edges[e].a);
+      if (!atA) { atA = []; byNode.set(edges[e].a, atA); }
+      atA.push(e);
+      var atB = byNode.get(edges[e].b);
+      if (!atB) { atB = []; byNode.set(edges[e].b, atB); }
+      atB.push(e);
+    }
+
+    var walked = new Uint8Array(edges.length);
+    var cycles = [];
+    for (var s = 0; s < edges.length; s++) {
+      if (walked[s]) continue;
+      var start = edges[s].a;
+      var current = s;
+      var node = start;
+      var poly = [];
+      var guard = 0;
+      while (current >= 0 && !walked[current] && guard++ <= edges.length) {
+        walked[current] = 1;
+        poly.push([NX[node], NY[node]]);
+        var edge = edges[current];
+        node = edge.a === node ? edge.b : edge.a;
+        if (node === start) break;
+        current = -1;
+        var incident = byNode.get(node) || [];
+        for (var n = 0; n < incident.length; n++) {
+          if (!walked[incident[n]]) { current = incident[n]; break; }
+        }
+      }
+      if (poly.length >= 3) cycles.push(poly);
+    }
+    return cycles;
+  }
+
+  function capturedCount(player) {
+    var count = 0;
+    for (var i = 0; i < N; i++) if (state.capturedBy[i] === player) count++;
+    return count;
+  }
+
+  function hasAnyMove(player) {
+    for (var i = 0; i < N; i++) {
+      if (state.owner[i] === 0 && state.capturedBy[i] === 0 && !state.blocked[player][i]) return true;
+    }
+    return false;
+  }
+
+  function checkGameOver() {
+    if (!state.over && !hasAnyMove(state.current)) {
+      var b = capturedCount(1);
+      var r = capturedCount(2);
+      state.over = true;
+      state.winner = b > r ? 1 : r > b ? 2 : 0;
+      showBanner();
+    }
+  }
+
+  // ---------- ходы ----------
+  function snapshot() {
+    return {
+      owner: new Uint8Array(state.owner),
+      capturedBy: new Uint8Array(state.capturedBy),
+      current: state.current,
+      lastMove: state.lastMove ? { player: state.lastMove.player, node: state.lastMove.node, captured: state.lastMove.captured.slice() } : null,
+      captureShapes: state.captureShapes.map(function(entry) {
+        return {
+          player: entry.player,
+          polys: entry.polys.map(function(poly) {
+            return poly.map(function(pt) { return [pt[0], pt[1]]; });
+          })
+        };
+      })
+    };
+  }
+
+  function restoreSnapshot(snap) {
+    state.owner = new Uint8Array(snap.owner);
+    state.capturedBy = new Uint8Array(snap.capturedBy);
+    state.current = snap.current;
+    state.lastMove = snap.lastMove ? { player: snap.lastMove.player, node: snap.lastMove.node, captured: snap.lastMove.captured.slice() } : null;
+    state.captureShapes = snap.captureShapes.map(function(entry) {
+      return {
+        player: entry.player,
+        polys: entry.polys.map(function(poly) {
+          return poly.map(function(pt) { return [pt[0], pt[1]]; });
+        })
+      };
+    });
+    state.over = false;
+    state.winner = 0;
+    recomputeFaces();
+  }
+
+  function applyMove(player, node) {
+    if (state.over) return false;
+    if (node < 0 || node >= N) return false;
+    if (state.owner[node] !== 0 || state.capturedBy[node] !== 0) return false;
+    if (state.blocked[player][node]) return false;
+
+    if (history.length >= MAX_HISTORY) history.shift();
+    history.push(snapshot());
+
+    state.owner[node] = player;
+    state.faces[player] = buildFaces(player);
+    var cap = captureForMove(player, node);
+    var captured = [];
+    if (cap) {
+      captured = cap.enemies.slice();
+      state.captureShapes.push({ player: player, polys: regionCycles(cap.faces) });
+      for (var i = 0; i < captured.length; i++) state.capturedBy[captured[i]] = player;
+    }
+    state.lastMove = { player: player, node: node, captured: captured };
+    state.current = 3 - player;
+    recomputeFaces();
+    checkGameOver();
+    return true;
+  }
+
+  function commitHumanMove(player, node) {
+    if (!applyMove(player, node)) return false;
+    render();
+    if (state.lastMove.captured.length) {
+      toast((player === 1 ? 'Чёрные' : 'Красные') + ' захватили ' + state.lastMove.captured.length);
+    }
+    if (!state.over) {
+      if (mode === 'ai' && state.current === BLACK) {
+        toast('Компьютер думает…');
+        scheduleAI();
+      } else {
+        toast(state.current === 1 ? 'Ход чёрных' : 'Ход красных');
+      }
+    }
+    return true;
+  }
+
+  function undoMove() {
+    clearTimeout(aiTimer);
+    aiTimer = null;
+    aiThinking = false;
+    if (!history.length) { toast('Нечего отменять'); return; }
+    hideDialog();
+    restoreSnapshot(history.pop());
+    if (mode === 'ai' && state.current === BLACK && history.length) {
+      restoreSnapshot(history.pop());
+    }
+    render();
+    toast(mode === 'ai' ? 'Ваш ход: красные' : (state.current === 1 ? 'Ход чёрных' : 'Ход красных'));
+  }
+
+  // ---------- компьютер ----------
+  function legalNode(player, id) {
+    return state.owner[id] === 0 && state.capturedBy[id] === 0 && !state.blocked[player][id];
+  }
+
+  function candidateMoves(player, limit) {
+    limit = limit || 64;
+    var own = [];
+    for (var i = 0; i < N; i++) {
+      if (state.owner[i] === player && state.capturedBy[i] === 0) own.push(i);
+    }
+    var seen = new Set();
+    var out = [];
+    function add(id) {
+      if (seen.has(id)) return;
+      if (!legalNode(player, id)) return;
+      seen.add(id);
+      out.push(id);
+    }
+    if (!own.length) {
+      var cx = (COLS - 1) / 2;
+      var cy = (ROWS - 1) / 2;
+      for (var dy = -4; dy <= 4; dy++) {
+        for (var dx = -4; dx <= 4; dx++) {
+          var x = Math.round(cx + dx), y = Math.round(cy + dy);
+          if (inBoard(x, y)) add(nodeIndex(x, y));
+        }
+      }
+    } else {
+      var radius = 2;
+      for (var c = 0; c < own.length; c++) {
+        var px = nodeX(own[c]), py = nodeY(own[c]);
+        for (var oy = -radius; oy <= radius; oy++) {
+          for (var ox = -radius; ox <= radius; ox++) {
+            if (!ox && !oy) continue;
+            var nx = px + ox, ny = py + oy;
+            if (inBoard(nx, ny)) add(nodeIndex(nx, ny));
+          }
+        }
+      }
+    }
+    if (out.length < 20) {
+      for (var tries = 0; tries < 400 && out.length < 20; tries++) {
+        add((Math.random() * N) | 0);
+      }
+    }
+    if (out.length > limit) {
+      // Перемешиваем хвост, чтобы ограничение не отрезало целые зоны.
+      for (var q = out.length - 1; q > 0; q--) {
+        var r = (Math.random() * (q + 1)) | 0;
+        var t = out[q]; out[q] = out[r]; out[r] = t;
+      }
+      out.length = limit;
+    }
+    return out;
+  }
+
+  // Гипотетический ход: временно ставим точку и ищем самый короткий
+  // замкнувшийся контур, внутри которого есть чужие точки. Область
+  // считается так же, как при реальном ходе (issue #52).
+  function simulateCapture(player, node) {
+    state.owner[node] = player;
+    var faces = buildFaces(player);
+    var region = captureRegionForMove(player, node, faces);
+    state.owner[node] = 0;
+    if (!region || !region.enemies.length) return null;
+    return { count: region.enemies.length, perimeter: regionPerimeter(region.faces) };
+  }
+
+  function heuristicScore(player, id) {
+    var opp = 3 - player;
+    var x = nodeX(id), y = nodeY(id);
+    var score = 0;
+    var nbs = NB8[id];
+    for (var i = 0; i < nbs.length; i++) {
+      var nb = nbs[i];
+      if (state.capturedBy[nb]) continue;
+      if (state.owner[nb] === player) score += 2.2;
+      else if (state.owner[nb] === opp) score -= 1.4;
+      else score += 0.05;
+    }
+    for (var dy = -2; dy <= 2; dy++) {
+      for (var dx = -2; dx <= 2; dx++) {
+        if (!dx && !dy) continue;
+        var nx = x + dx, ny = y + dy;
+        if (!inBoard(nx, ny)) continue;
+        var nid = nodeIndex(nx, ny);
+        if (state.owner[nid] === player && !state.capturedBy[nid]) score += 0.35;
+      }
+    }
+    var cxs = (COLS - 1) / 2;
+    var cys = (ROWS - 1) / 2;
+    score -= (Math.abs(x - cxs) + Math.abs(y - cys)) * 0.012;
+    return score;
+  }
+
+  function opponentBestAfter(player, node, oppCandidates) {
+    var prev = state.owner[node];
+    state.owner[node] = player;
+    var opp = 3 - player;
+    var best = 0;
+    for (var i = 0; i < oppCandidates.length; i++) {
+      var id = oppCandidates[i];
+      if (state.owner[id] !== 0 || state.capturedBy[id] !== 0 || state.blocked[opp][id]) continue;
+      var cap = simulateCapture(opp, id);
+      if (cap && cap.count > best) best = cap.count;
+    }
+    state.owner[node] = prev;
+    return best;
+  }
+
+  function chooseAIMove() {
+    var player = BLACK;
+    var opp = RED;
+    var cands = candidateMoves(player, 64);
+    if (!cands.length) return -1;
+
+    // 1. Замыкание с захватом — берём самое прибыльное.
+    var bestCapture = null;
+    for (var i = 0; i < cands.length; i++) {
+      var cap = simulateCapture(player, cands[i]);
+      if (!cap) continue;
+      if (!bestCapture || cap.count > bestCapture.count ||
+          (cap.count === bestCapture.count && cap.perimeter < bestCapture.perimeter)) {
+        bestCapture = { id: cands[i], count: cap.count, perimeter: cap.perimeter };
+      }
+    }
+    if (bestCapture) return bestCapture.id;
+
+    // 2-3. Не подставляемся под замыкание и по возможности занимаем
+    // лучший угрожающий узел противника.
+    var oppCandidates = candidateMoves(opp, 64);
+    var currentThreats = [];
+    for (var t = 0; t < oppCandidates.length; t++) {
+      var threat = simulateCapture(opp, oppCandidates[t]);
+      if (threat) currentThreats.push({ id: oppCandidates[t], count: threat.count });
+    }
+    currentThreats.sort(function(a, b) { return b.count - a.count; });
+
+    var testIds = new Set();
+    for (var th = 0; th < Math.min(4, currentThreats.length); th++) {
+      var tid = currentThreats[th].id;
+      if (legalNode(player, tid)) testIds.add(tid);
+      var tx = nodeX(tid), ty = nodeY(tid);
+      for (var oy = -1; oy <= 1; oy++) {
+        for (var ox = -1; ox <= 1; ox++) {
+          if (!inBoard(tx + ox, ty + oy)) continue;
+          var nid = nodeIndex(tx + ox, ty + oy);
+          if (legalNode(player, nid)) testIds.add(nid);
+        }
+      }
+    }
+
+    var ranked = cands.map(function(id) {
+      return { id: id, score: heuristicScore(player, id) + Math.random() * 0.08 };
+    }).sort(function(a, b) { return b.score - a.score; });
+    var testLimit = currentThreats.length ? 16 : 10;
+    for (var r = 0; r < Math.min(testLimit, ranked.length); r++) testIds.add(ranked[r].id);
+
+    var bestChoice = null;
+    testIds.forEach(function(id) {
+      var danger = opponentBestAfter(player, id, oppCandidates);
+      var score = heuristicScore(player, id);
+      if (!bestChoice || danger < bestChoice.danger ||
+          (danger === bestChoice.danger && score > bestChoice.score)) {
+        bestChoice = { id: id, danger: danger, score: score };
+      }
+    });
+    if (bestChoice) return bestChoice.id;
+
+    // 4. Рядом со своей группой или в свободной зоне.
+    return ranked.length ? ranked[0].id : cands[0];
+  }
+
+  function scheduleAI() {
+    if (mode !== 'ai' || state.over || state.current !== BLACK) return;
+    clearTimeout(aiTimer);
+    aiThinking = true;
+    aiTimer = setTimeout(function() {
+      aiTimer = null;
+      if (state.over || state.current !== BLACK) { aiThinking = false; return; }
+      var move = chooseAIMove();
+      aiThinking = false;
+      if (move >= 0) {
+        var capturedBefore = capturedCount(BLACK);
+        applyMove(BLACK, move);
+        render();
+        var gained = capturedCount(BLACK) - capturedBefore;
+        if (gained) toast('Чёрные захватили ' + gained);
+        else if (!state.over) toast('Ваш ход: красные');
+      } else if (!state.over) {
+        toast('Компьютер не нашёл ход');
+      }
+    }, 500);
+  }
+
+  // ---------- отрисовка ----------
+  function polygonPoints(poly) {
+    var parts = [];
+    for (var i = 0; i < poly.length; i++) parts.push(poly[i][0] + ',' + poly[i][1]);
+    return parts.join(' ');
+  }
+
+  function faceHasCaptured(face, player) {
+    var inside = faceInterior(face);
+    for (var i = 0; i < inside.length; i++) {
+      if (state.capturedBy[inside[i]] === player) return true;
+    }
+    return false;
+  }
+
+  // Чистая сборка SVG-строк динамического слоя. Единственный источник
+  // обводок и штриховок областей — captureShapes (issue #53): пустые
+  // замкнутые контуры линией не обводятся, как на бумаге (issue #54).
+  function buildRenderParts() {
+    var parts = [];
+    var i, j;
+
+    // Штриховка и обводка захваченных областей — по истории захватов,
+    // старые области ниже новых. Точки внутри области остаются точками
+    // своего исходного цвета (issue #53).
+    for (i = 0; i < state.captureShapes.length; i++) {
+      var shape = state.captureShapes[i];
+      for (j = 0; j < shape.polys.length; j++) {
+        parts.push('<polygon points="' + polygonPoints(shape.polys[j]) + '" fill="' + HATCH[shape.player] + '" fill-rule="evenodd" fill-opacity="0.5" stroke="' + COLOR[shape.player] + '" stroke-width="2.2" vector-effect="non-scaling-stroke" stroke-linejoin="round"></polygon>');
+      }
+    }
+
+    // Точки игроков.
+    for (i = 0; i < N; i++) {
+      if (!state.owner[i]) continue;
+      var x = nodeX(i), y = nodeY(i);
+      parts.push('<circle cx="' + x + '" cy="' + y + '" r="0.175" fill="' + COLOR[state.owner[i]] + '"></circle>');
+    }
+
+    if (state.lastMove) {
+      var lm = state.lastMove.node;
+      parts.push('<circle cx="' + nodeX(lm) + '" cy="' + nodeY(lm) + '" r="0.235" fill="none" stroke="#2962ff" stroke-width="1" vector-effect="non-scaling-stroke"></circle>');
+    }
+
+    return parts;
+  }
+
+  function render() {
+    var b = capturedCount(1);
+    var r = capturedCount(2);
+    scoreLine.innerHTML = 'Чёрные: <b>' + b + '</b> — Красные: <b>' + r + '</b>';
+    document.body.setAttribute('data-turn', state.current === 1 ? 'black' : 'red');
+    dyn.innerHTML = buildRenderParts().join('');
+  }
+
+  // ---------- рабочая область: пан, зум, тап ----------
+  var view = { x: 0, y: 0, k: 20 };
+  var minK = 4, maxK = 240, baseFit = 20;
+  var pointers = new Map();
+  var gesture = null;
+  var pinch = null;
+
+  function applyView() {
+    viewRoot.setAttribute('transform', 'translate(' + view.x + ' ' + view.y + ') scale(' + view.k + ')');
+  }
+
+  function fitView() {
+    var rect = svg.getBoundingClientRect();
+    var headerRect = document.getElementById('topbar').getBoundingClientRect();
+    var top = Math.max(58, headerRect.height + 8);
+    var pad = 16;
+    var availW = Math.max(50, rect.width - pad * 2);
+    var availH = Math.max(50, rect.height - top - pad);
+    var k = Math.min(availW / (COLS - 1), availH / (ROWS - 1));
+    view.k = k;
+    view.x = (rect.width - (COLS - 1) * k) / 2;
+    view.y = top + (availH - (ROWS - 1) * k) / 2;
+    baseFit = k;
+    minK = k * 0.45;
+    maxK = k * 12;
+    applyView();
+  }
+
+  function localPoint(clientX, clientY) {
+    var rect = svg.getBoundingClientRect();
+    return { x: clientX - rect.left, y: clientY - rect.top };
+  }
+
+  function zoomAt(clientX, clientY, factor) {
+    var p = localPoint(clientX, clientY);
+    var wx = (p.x - view.x) / view.k;
+    var wy = (p.y - view.y) / view.k;
+    var k = clamp(view.k * factor, minK, maxK);
+    if (Math.abs(k - view.k) < 1e-9) return;
+    view.k = k;
+    view.x = p.x - wx * k;
+    view.y = p.y - wy * k;
+    applyView();
+  }
+
+  function tapAt(clientX, clientY) {
+    if (!gameStarted || state.over) return;
+    if (mode === 'ai' && (state.current !== RED || aiThinking)) {
+      if (state.current === BLACK) toast('Сейчас ходит компьютер');
+      return;
+    }
+    var p = localPoint(clientX, clientY);
+    var wx = (p.x - view.x) / view.k;
+    var wy = (p.y - view.y) / view.k;
+    var gx = Math.round(wx);
+    var gy = Math.round(wy);
+    if (!inBoard(gx, gy)) return;
+    var id = nodeIndex(gx, gy);
+    if (state.owner[id] !== 0 || state.capturedBy[id] !== 0) { toast('Узел уже занят'); return; }
+    if (state.blocked[state.current][id]) { toast('Нельзя ставить точку внутрь чужого контура'); return; }
+    commitHumanMove(state.current, id);
+  }
+
+  svg.addEventListener('pointerdown', function(e) {
+    if (e.pointerType === 'mouse' && e.button !== 0) return;
+    try { svg.setPointerCapture(e.pointerId); } catch (err) {}
+    pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    if (pointers.size === 1) {
+      gesture = {
+        id: e.pointerId,
+        startX: e.clientX,
+        startY: e.clientY,
+        moved: false,
+        viewX: view.x,
+        viewY: view.y
+      };
+      pinch = null;
+    } else if (pointers.size === 2) {
+      if (gesture) gesture.moved = true;
+      var pts = Array.from(pointers.values());
+      var mid = localPoint((pts[0].x + pts[1].x) / 2, (pts[0].y + pts[1].y) / 2);
+      pinch = {
+        dist: Math.max(1, Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y)),
+        k: view.k,
+        worldX: (mid.x - view.x) / view.k,
+        worldY: (mid.y - view.y) / view.k
+      };
+      if (gesture) gesture.moved = true;
+    }
+  });
+
+  svg.addEventListener('pointermove', function(e) {
+    var p = pointers.get(e.pointerId);
+    if (!p) return;
+    p.x = e.clientX;
+    p.y = e.clientY;
+    if (pointers.size === 2 && pinch) {
+      var pts = Array.from(pointers.values());
+      var dist = Math.max(1, Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y));
+      var mid = localPoint((pts[0].x + pts[1].x) / 2, (pts[0].y + pts[1].y) / 2);
+      var k = clamp(pinch.k * (dist / pinch.dist), minK, maxK);
+      view.k = k;
+      view.x = mid.x - pinch.worldX * k;
+      view.y = mid.y - pinch.worldY * k;
+      applyView();
+    } else if (pointers.size === 1 && gesture && gesture.id === e.pointerId) {
+      var dx = e.clientX - gesture.startX;
+      var dy = e.clientY - gesture.startY;
+      if (!gesture.moved && Math.hypot(dx, dy) > TAP_SLOP) gesture.moved = true;
+      if (gesture.moved) {
+        view.x = gesture.viewX + dx;
+        view.y = gesture.viewY + dy;
+        applyView();
+      }
+    }
+  });
+
+  function endPointer(e, cancelled) {
+    if (!pointers.has(e.pointerId)) return;
+    var wasTap = pointers.size === 1 && gesture && gesture.id === e.pointerId && !gesture.moved && !cancelled;
+    pointers.delete(e.pointerId);
+    if (pointers.size === 0) {
+      if (wasTap) tapAt(e.clientX, e.clientY);
+      gesture = null;
+      pinch = null;
+    } else if (pointers.size === 1) {
+      var left = Array.from(pointers.entries())[0];
+      gesture = { id: left[0], startX: left[1].x, startY: left[1].y, moved: true, viewX: view.x, viewY: view.y };
+      pinch = null;
+    }
+  }
+  svg.addEventListener('pointerup', function(e) { endPointer(e, false); });
+  svg.addEventListener('pointercancel', function(e) { endPointer(e, true); });
+  svg.addEventListener('wheel', function(e) {
+    e.preventDefault();
+    zoomAt(e.clientX, e.clientY, Math.exp(-e.deltaY * 0.0015));
+  }, { passive: false });
+
+  var resizeTimer = null;
+  window.addEventListener('resize', function() {
+    clearTimeout(resizeTimer);
+    resizeTimer = setTimeout(fitView, 120);
+  });
+
+  // ---------- тосты и диалоги ----------
+  var toastQ = [];
+  var toastBusy = false;
+  var toastTimer = null;
+  function toast(message) {
+    if (!message) return;
+    if (toastQ.length && toastQ[toastQ.length - 1] === message) return;
+    toastQ.push(message);
+    if (!toastBusy) nextToast();
+  }
+  function nextToast() {
+    if (!toastQ.length) { toastBusy = false; return; }
+    toastBusy = true;
+    toastEl.textContent = toastQ.shift();
+    toastEl.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function() {
+      toastEl.classList.remove('show');
+      setTimeout(function() { toastBusy = false; nextToast(); }, 190);
+    }, 1600);
+  }
+
+  function openDialog(html, closeable) {
+    dialog.innerHTML = html;
+    overlay.dataset.closeable = closeable ? '1' : '0';
+    overlay.classList.remove('hidden');
+  }
+  function hideDialog() {
+    overlay.classList.add('hidden');
+    dialog.innerHTML = '';
+  }
+  function resumeAI() {
+    if (mode === 'ai' && gameStarted && !state.over && state.current === BLACK && !aiTimer) scheduleAI();
+  }
+
+  function openModeDialog() {
+    clearTimeout(aiTimer);
+    aiTimer = null;
+    aiThinking = false;
+    openDialog(
+      '<h2>Игра «Точки»</h2>' +
+      '<p>Замкните контур вокруг точек противника — и они ваши. Поле можно двигать одним пальцем и масштабировать пинчем.</p>' +
+      '<div class="mode-btns">' +
+        '<button class="mode-btn" data-mode="hot"><b>Вдвоём</b><span>Ход по очереди: красные и чёрные</span></button>' +
+        '<button class="mode-btn" data-mode="ai"><b>Против компьютера</b><span>Вы — красные, ходят первыми</span></button>' +
+      '</div>' +
+      (gameStarted ? '<div class="actions"><button class="btn" data-act="close">Отмена</button></div>' : ''),
+      gameStarted
+    );
+  }
+
+  function showBanner() {
+    var b = capturedCount(1);
+    var r = capturedCount(2);
+    var title = state.winner === 1 ? 'Победа чёрных' : state.winner === 2 ? 'Победа красных' : 'Ничья';
+    openDialog(
+      '<h2>' + title + '</h2>' +
+      '<p>Захвачено точек: чёрные — <b>' + b + '</b>, красные — <b>' + r + '</b>.</p>' +
+      '<p class="muted">Свободных ходов не осталось.</p>' +
+      '<div class="actions">' +
+        '<button class="btn primary" data-act="new-after">Новая игра</button>' +
+        '<button class="btn" data-act="close">Посмотреть поле</button>' +
+      '</div>',
+      true
+    );
+  }
+
+  function askNewGame() {
+    if (!gameStarted) { openModeDialog(); return; }
+    clearTimeout(aiTimer);
+    aiTimer = null;
+    aiThinking = false;
+    openDialog(
+      '<h2>Новая игра?</h2>' +
+      '<p>Текущая партия будет сброшена.</p>' +
+      '<div class="actions">' +
+        '<button class="btn primary" data-act="confirm-new">Начать заново</button>' +
+        '<button class="btn" data-act="close">Отмена</button>' +
+      '</div>',
+      true
+    );
+  }
+
+  function startGame(nextMode) {
+    mode = nextMode === 'ai' ? 'ai' : 'hot';
+    clearTimeout(aiTimer);
+    aiTimer = null;
+    aiThinking = false;
+    history = [];
+    state = createState();
+    recomputeFaces();
+    gameStarted = true;
+    hideDialog();
+    render();
+    toast(mode === 'ai' ? 'Ваш ход: красные' : 'Ход красных');
+  }
+
+  overlay.addEventListener('click', function(e) {
+    var modeBtn = e.target.closest('[data-mode]');
+    if (modeBtn) { startGame(modeBtn.getAttribute('data-mode')); return; }
+    var act = e.target.closest('[data-act]');
+    if (act) {
+      var action = act.getAttribute('data-act');
+      if (action === 'confirm-new' || action === 'new-after') openModeDialog();
+      else if (action === 'close') { hideDialog(); resumeAI(); }
+      return;
+    }
+    if (e.target === overlay && overlay.dataset.closeable === '1') { hideDialog(); resumeAI(); }
+  });
+
+  document.addEventListener('keydown', function(e) {
+    if (e.key === 'Escape' && overlay.dataset.closeable === '1') { hideDialog(); resumeAI(); }
+  });
+
+  btnUndo.addEventListener('click', undoMove);
+  btnNew.addEventListener('click', askNewGame);
+  btnExit.addEventListener('click', function() { location.href = 'index.html'; });
+
+  // Сетка рисуется одним путём с non-scaling-stroke: линии остаются
+  // тонкими на любом масштабе.
+  (function drawGrid() {
+    var d = [];
+    for (var x = 0; x < COLS; x++) d.push('M' + x + ' 0V' + (ROWS - 1));
+    for (var y = 0; y < ROWS; y++) d.push('M0 ' + y + 'H' + (COLS - 1));
+    gridLines.setAttribute('d', d.join(''));
+  })();
+
+  // Доступ к чистой логике для смоук-тестов (scripts/test-catalog.mjs).
+  // Тесты работают с owner/capturedBy и гранями, не трогая интерфейс.
+  window.__dotsTest = {
+    COLS: COLS,
+    ROWS: ROWS,
+    N: N,
+    BLACK: BLACK,
+    RED: RED,
+    reset: function() {
+      state = createState();
+      history = [];
+      recomputeFaces();
+    },
+    put: function(player, x, y) {
+      state.owner[nodeIndex(x, y)] = player;
+      recomputeFaces();
+    },
+    place: function(player, x, y) {
+      return applyMove(player, nodeIndex(x, y));
+    },
+    faces: function(player) {
+      return buildFaces(player);
+    },
+    faceInterior: faceInterior,
+    captureForMove: captureForMove,
+    captureRegionForMove: captureRegionForMove,
+    faceHasCaptured: faceHasCaptured,
+    captureShapes: function() { return state.captureShapes; },
+    buildRenderParts: buildRenderParts,
+    undo: undoMove,
+    capturedCount: capturedCount,
+    state: function() { return state; },
+    nodeIndex: nodeIndex
+  };
+
+  recomputeFaces();
+  render();
+  fitView();
+  openModeDialog();
+})();
+</script>
+
+<script src="../shared/gamepad.js" defer></script>
+</body>
+</html>

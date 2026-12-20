@@ -1,0 +1,3294 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>DR. VITA 3D — NES Dr. Mario Edition</title>
+<style>
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+:root {
+  --bg-deep: #090d1a;
+  --panel-bg: rgba(12, 18, 36, 0.78);
+  --panel-border: rgba(120, 175, 255, 0.22);
+  --text-main: #f3f7ff;
+  --text-dim: #93a7cc;
+  --red: #ff2e4c;
+  --blue: #1e90ff;
+  --yellow: #ffd000;
+  --cyan: #2ef2e2;
+  --green: #38e582;
+  --font-ui: 'Segoe UI', system-ui, -apple-system, BlinkMacSystemFont, Roboto, sans-serif;
+  --font-mono: 'JetBrains Mono', 'Cascadia Code', 'Fira Code', ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+
+html, body {
+  width: 100%; height: 100%; overflow: hidden;
+  background: radial-gradient(circle at 50% 35%, #162244 0%, #090d1a 75%);
+  color: var(--text-main);
+  font-family: var(--font-ui);
+  user-select: none; -webkit-user-select: none;
+  touch-action: none;
+}
+
+#game-canvas { position: fixed; inset: 0; width: 100%; height: 100%; display: block; z-index: 0; }
+
+/* ---------- Top Bar ---------- */
+#top-bar {
+  position: fixed; top: 10px; left: 14px; right: 14px; z-index: 20;
+  display: flex; align-items: center; justify-content: space-between; gap: 8px;
+  pointer-events: none; flex-wrap: wrap;
+}
+.top-group { display: flex; align-items: center; gap: 8px; pointer-events: auto; }
+
+.pill-badge {
+  display: inline-flex; align-items: center; gap: 6px;
+  padding: 5px 10px; border-radius: 999px;
+  background: var(--panel-bg); border: 1px solid var(--panel-border);
+  backdrop-filter: blur(10px);
+  font-size: 12px; font-weight: 600; color: var(--text-dim); letter-spacing: 0.02em;
+}
+.pill-badge.connected { border-color: rgba(56, 229, 130, 0.55); color: #c8ffe0; }
+.pill-badge .dot { width: 7px; height: 7px; border-radius: 50%; background: #556380; }
+.pill-badge.connected .dot { background: var(--green); box-shadow: 0 0 8px var(--green); }
+
+.icon-btn {
+  appearance: none; border: 1px solid var(--panel-border);
+  background: var(--panel-bg); color: var(--text-main);
+  backdrop-filter: blur(10px); border-radius: 10px;
+  padding: 6px 11px; font-size: 12px; font-weight: 700; cursor: pointer;
+  transition: transform 0.12s ease, border-color 0.15s ease, background 0.15s ease;
+  white-space: nowrap;
+}
+.icon-btn:hover { border-color: rgba(46, 242, 226, 0.65); background: rgba(24, 38, 74, 0.9); }
+.icon-btn:active { transform: scale(0.95); }
+.icon-btn.active { border-color: var(--cyan); color: var(--cyan); }
+.icon-btn.off { opacity: 0.6; }
+
+/* ---------- HUD ---------- */
+#hud-1p, #hud-2p { position: fixed; inset: 0; z-index: 10; pointer-events: none; display: none; }
+#hud-1p.visible, #hud-2p.visible { display: block; }
+
+.hud-card {
+  position: absolute; background: var(--panel-bg);
+  border: 1px solid var(--panel-border); backdrop-filter: blur(12px);
+  border-radius: 16px; padding: 12px 16px;
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.42);
+}
+.hud-title { font-size: 10px; font-weight: 800; letter-spacing: 0.14em; text-transform: uppercase; color: var(--text-dim); margin-bottom: 4px; }
+.hud-value { font-family: var(--font-mono); font-size: 24px; font-weight: 800; letter-spacing: 0.04em; color: #fff; text-shadow: 0 2px 10px rgba(46, 242, 226, 0.25); }
+.hud-value.sm { font-size: 18px; }
+.hud-value.red { color: #ff6b81; }
+.hud-value.gold { color: var(--yellow); }
+.hud-value.cyan { color: var(--cyan); }
+
+#p1-score-card { top: 62px; left: 18px; min-width: 175px; }
+#p1-stats-card { bottom: 22px; right: 18px; min-width: 190px; }
+
+.stat-row { display: flex; justify-content: space-between; align-items: baseline; gap: 14px; padding: 4px 0; border-bottom: 1px solid rgba(255, 255, 255, 0.06); }
+.stat-row:last-child { border-bottom: none; }
+.stat-label { font-size: 11px; font-weight: 700; letter-spacing: 0.1em; color: var(--text-dim); }
+
+.virus-dots { display: flex; gap: 8px; margin-top: 8px; }
+.v-count { display: inline-flex; align-items: center; gap: 5px; font-family: var(--font-mono); font-size: 12px; font-weight: 700; background: rgba(255,255,255,0.06); padding: 3px 7px; border-radius: 8px; }
+.v-swatch { width: 9px; height: 9px; border-radius: 50%; }
+
+.speed-bar { height: 6px; border-radius: 3px; background: rgba(255,255,255,0.08); overflow: hidden; margin-top: 8px; }
+.speed-bar > i { display: block; height: 100%; width: 0%; background: linear-gradient(90deg, var(--cyan), var(--yellow)); transition: width 0.2s ease; }
+.speed-cap { display: flex; justify-content: space-between; font-size: 9px; font-weight: 800; letter-spacing: 0.12em; color: var(--text-dim); margin-top: 4px; }
+
+.next-pill-preview { display: flex; align-items: center; justify-content: space-between; margin-top: 8px; padding-top: 8px; border-top: 1px solid rgba(255,255,255,0.08); }
+.pill-graphic { display: inline-flex; width: 44px; height: 20px; border-radius: 10px; overflow: hidden; border: 2px solid rgba(255,255,255,0.45); box-shadow: 0 3px 10px rgba(0,0,0,0.4); }
+.pill-half { flex: 1; position: relative; background: #555; transition: background 0.15s ease; }
+.pill-half::after { content: ''; position: absolute; top: 2px; left: 3px; right: 3px; height: 4px; border-radius: 4px; background: rgba(255,255,255,0.42); }
+
+.vs-panel { top: 56px; width: 210px; }
+#vs-p1-card { left: 16px; border-color: rgba(46, 242, 226, 0.35); }
+#vs-p2-card { right: 16px; border-color: rgba(255, 208, 0, 0.35); }
+.vs-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
+.vs-name { font-size: 13px; font-weight: 900; letter-spacing: 0.08em; }
+.crowns { display: flex; gap: 4px; font-size: 16px; }
+.crown { opacity: 0.22; filter: grayscale(1); transition: transform 0.25s ease, opacity 0.25s ease; }
+.crown.won { opacity: 1; filter: none; transform: scale(1.15); text-shadow: 0 0 10px rgba(255, 208, 0, 0.75); }
+
+.garbage-alert {
+  margin-top: 8px; padding: 4px 8px; border-radius: 8px;
+  background: rgba(255, 46, 76, 0.2); border: 1px solid rgba(255, 46, 76, 0.5);
+  color: #ff99a8; font-size: 11px; font-weight: 800; letter-spacing: 0.06em; text-align: center;
+  display: none;
+}
+.garbage-alert.show { display: block; animation: pulseAlert 0.6s infinite alternate; }
+@keyframes pulseAlert { from { opacity: 0.7; transform: scale(0.98); } to { opacity: 1; transform: scale(1.02); } }
+
+/* ---------- Banner / Popups / Danger ---------- */
+#banner-toast {
+  position: fixed; top: 26%; left: 50%; transform: translate(-50%, -50%) scale(0.85);
+  z-index: 25; pointer-events: none; opacity: 0; text-align: center;
+  transition: opacity 0.18s ease, transform 0.18s ease;
+}
+#banner-toast.show { opacity: 1; transform: translate(-50%, -50%) scale(1); }
+#banner-toast .big { font-size: clamp(28px, 5vw, 54px); font-weight: 900; letter-spacing: 0.08em; text-transform: uppercase; color: #fff; text-shadow: 0 4px 24px rgba(0,0,0,0.85), 0 0 28px rgba(46, 242, 226, 0.75); }
+#banner-toast .sub { margin-top: 4px; font-size: 15px; font-weight: 700; color: var(--yellow); text-shadow: 0 2px 10px rgba(0,0,0,0.9); letter-spacing: 0.06em; }
+
+#popups { position: fixed; inset: 0; z-index: 12; pointer-events: none; overflow: hidden; }
+.popup {
+  position: absolute; transform: translate(-50%, -50%);
+  font-family: var(--font-mono); font-weight: 900; font-size: 19px; letter-spacing: 0.04em;
+  text-shadow: 0 0 12px currentColor, 0 2px 4px rgba(0,0,0,0.9);
+  animation: popUp 0.95s ease-out forwards; white-space: nowrap;
+}
+@keyframes popUp {
+  0% { opacity: 0; transform: translate(-50%, -20%) scale(0.5); }
+  16% { opacity: 1; transform: translate(-50%, -70%) scale(1.2); }
+  100% { opacity: 0; transform: translate(-50%, -300%) scale(1); }
+}
+
+#danger-vignette { position: fixed; inset: 0; z-index: 9; pointer-events: none; opacity: 0; box-shadow: inset 0 0 130px 34px rgba(255, 30, 60, 0.55); transition: opacity 0.3s ease; }
+body.danger #danger-vignette { opacity: 1; animation: dangerPulse 0.6s infinite alternate; }
+@keyframes dangerPulse { from { opacity: 0.55; } to { opacity: 1; } }
+
+/* ---------- Overlays ---------- */
+.overlay {
+  position: fixed; inset: 0; z-index: 30; display: none;
+  align-items: center; justify-content: center; padding: 20px;
+  background: rgba(6, 10, 22, 0.6); backdrop-filter: blur(7px);
+}
+.overlay.visible { display: flex; }
+
+.menu-card {
+  width: min(580px, 96vw); max-height: 92vh; overflow-y: auto;
+  background: linear-gradient(160deg, rgba(16, 25, 52, 0.94) 0%, rgba(10, 15, 32, 0.96) 100%);
+  border: 1px solid rgba(120, 180, 255, 0.3); border-radius: 24px; padding: 24px 28px;
+  box-shadow: 0 24px 64px rgba(0, 0, 0, 0.65), inset 0 1px 0 rgba(255,255,255,0.12);
+  touch-action: pan-y;
+}
+.brand-header { text-align: center; margin-bottom: 16px; }
+.brand-pill-row { display: inline-flex; align-items: center; gap: 8px; margin-bottom: 8px; }
+.brand-tag { font-size: 11px; font-weight: 800; letter-spacing: 0.18em; text-transform: uppercase; color: var(--cyan); background: rgba(46, 242, 226, 0.12); border: 1px solid rgba(46, 242, 226, 0.35); padding: 4px 10px; border-radius: 999px; }
+.brand-title { font-size: clamp(32px, 5vw, 44px); font-weight: 900; letter-spacing: 0.04em; line-height: 1.05; background: linear-gradient(90deg, #ff4b66 0%, #ffd000 50%, #2ef2e2 100%); -webkit-background-clip: text; background-clip: text; color: transparent; filter: drop-shadow(0 4px 14px rgba(0,0,0,0.45)); }
+.brand-sub { margin-top: 4px; font-size: 13px; color: var(--text-dim); }
+
+.mode-tabs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 16px; }
+.mode-btn {
+  appearance: none; border: 2px solid rgba(120, 175, 255, 0.22); background: rgba(255, 255, 255, 0.04);
+  color: var(--text-dim); border-radius: 14px; padding: 11px 6px; font-size: 14px; font-weight: 800;
+  letter-spacing: 0.03em; cursor: pointer; transition: all 0.16s ease;
+}
+.mode-btn:hover { border-color: rgba(46, 242, 226, 0.5); color: #fff; }
+.mode-btn.selected { border-color: var(--cyan); background: rgba(46, 242, 226, 0.14); color: #fff; box-shadow: 0 0 20px rgba(46, 242, 226, 0.2); }
+
+.settings-grid { display: flex; flex-direction: column; gap: 10px; margin-bottom: 16px; }
+.setting-row { background: rgba(255, 255, 255, 0.035); border: 1px solid rgba(255, 255, 255, 0.08); border-radius: 14px; padding: 10px 14px; transition: border-color 0.15s ease, background 0.15s ease; }
+.setting-row.focused { border-color: var(--yellow); background: rgba(255, 208, 0, 0.06); }
+.setting-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
+.setting-label { font-size: 12px; font-weight: 800; letter-spacing: 0.1em; text-transform: uppercase; color: var(--text-dim); }
+.setting-val { font-family: var(--font-mono); font-size: 14px; font-weight: 800; color: var(--yellow); }
+.slider-wrap { display: flex; align-items: center; gap: 10px; }
+input[type="range"] { flex: 1; accent-color: var(--cyan); height: 6px; cursor: pointer; }
+
+.seg-group { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.seg-btn { appearance: none; border: 1px solid rgba(255, 255, 255, 0.14); background: rgba(255, 255, 255, 0.04); color: var(--text-dim); border-radius: 10px; padding: 8px 6px; font-size: 13px; font-weight: 800; cursor: pointer; transition: all 0.14s ease; }
+.seg-btn.selected { border-color: var(--yellow); background: rgba(255, 208, 0, 0.18); color: #fff; }
+
+.p2-only, .cpu-only { display: none; }
+.mode-vs .p2-only { display: block; }
+.mode-cpu .cpu-only { display: block; }
+
+.primary-btn {
+  width: 100%; appearance: none; border: none; border-radius: 14px; padding: 15px 20px;
+  font-size: 17px; font-weight: 900; letter-spacing: 0.1em; text-transform: uppercase; color: #081020;
+  background: linear-gradient(90deg, #2ef2e2 0%, #38e582 50%, #ffd000 100%);
+  cursor: pointer; box-shadow: 0 8px 28px rgba(46, 242, 226, 0.35);
+  transition: transform 0.12s ease, filter 0.15s ease;
+}
+.primary-btn:hover { filter: brightness(1.08); transform: translateY(-1px); }
+.primary-btn:active { transform: translateY(1px) scale(0.99); }
+
+.secondary-btn { width: 100%; margin-top: 10px; appearance: none; border: 1px solid rgba(255,255,255,0.2); border-radius: 12px; padding: 11px 16px; font-size: 14px; font-weight: 700; color: var(--text-main); background: rgba(255,255,255,0.06); cursor: pointer; }
+.secondary-btn:hover { background: rgba(255,255,255,0.12); }
+
+.controls-hint { margin-top: 14px; padding: 10px 12px; border-radius: 12px; background: rgba(0, 0, 0, 0.28); border: 1px solid rgba(255, 255, 255, 0.07); font-size: 11.5px; line-height: 1.6; color: var(--text-dim); }
+.controls-hint b { color: #e2edff; }
+.kbd { display: inline-block; padding: 1px 5px; border-radius: 5px; background: rgba(255,255,255,0.12); border: 1px solid rgba(255,255,255,0.18); font-family: var(--font-mono); font-size: 10.5px; color: #fff; }
+
+.result-title { text-align: center; font-size: 32px; font-weight: 900; letter-spacing: 0.06em; margin-bottom: 6px; }
+.result-sub { text-align: center; font-size: 14px; color: var(--text-dim); margin-bottom: 18px; }
+.result-stats { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 18px; }
+.result-box { background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.08); border-radius: 12px; padding: 10px 12px; text-align: center; }
+
+/* ---------- Touch Controls ---------- */
+#touch-controls { position: fixed; left: 0; right: 0; bottom: 14px; z-index: 18; display: none; justify-content: space-between; align-items: flex-end; padding: 0 14px; pointer-events: none; }
+body.touch-pad #touch-controls { display: flex; }
+.touch-cluster { display: flex; gap: 8px; pointer-events: auto; }
+.t-btn {
+  width: 60px; height: 60px; border-radius: 16px; border: 1px solid rgba(255, 255, 255, 0.25);
+  background: rgba(14, 22, 44, 0.78); backdrop-filter: blur(8px); color: #fff;
+  font-size: 21px; font-weight: 900; display: flex; align-items: center; justify-content: center; touch-action: none;
+}
+.t-btn:active, .t-btn.pressed { background: rgba(46, 242, 226, 0.35); border-color: var(--cyan); transform: scale(0.93); }
+.t-btn.rot-a { border-color: rgba(255, 46, 76, 0.65); background: rgba(255, 46, 76, 0.22); }
+.t-btn.rot-b { border-color: rgba(255, 208, 0, 0.65); background: rgba(255, 208, 0, 0.22); }
+
+/* ---------- Responsive ---------- */
+@media (max-width: 1200px) {
+  .vs-panel { width: 152px; padding: 8px 10px; }
+  .vs-panel .next-pill-preview { display: none; }
+}
+@media (max-width: 820px), (pointer: coarse) {
+  #p1-score-card { top: 52px; left: 10px; min-width: 118px; padding: 7px 10px; }
+  #p1-stats-card { top: 52px; bottom: auto; right: 10px; min-width: 126px; padding: 7px 10px; }
+  .hud-value { font-size: 17px; }
+  .hud-value.sm { font-size: 14px; }
+  .hud-title { font-size: 8.5px; margin-bottom: 2px; }
+  .stat-row { padding: 2px 0; }
+  .stat-label { font-size: 9.5px; }
+  .virus-dots { gap: 4px; margin-top: 5px; }
+  .v-count { font-size: 10px; padding: 2px 5px; }
+  .speed-cap { display: none; }
+  #p1-stats-card .next-pill-preview { display: none; }
+  .vs-panel { width: 132px; padding: 6px 8px; }
+  .vs-name { font-size: 11px; }
+  .crown { font-size: 13px; }
+  .icon-btn { padding: 5px 8px; font-size: 11px; }
+  #gp1-badge, #gp2-badge, #btn-swap-gp { display: none !important; }
+}
+@media (max-height: 620px) {
+  .controls-hint { display: none; }
+  .menu-card { padding: 14px 18px; }
+  .brand-header { margin-bottom: 8px; }
+  .brand-sub { display: none; }
+  .setting-row { padding: 6px 12px; }
+  .setting-top { margin-bottom: 4px; }
+  .settings-grid { gap: 6px; margin-bottom: 10px; }
+  .mode-tabs { margin-bottom: 8px; }
+  .mode-btn { padding: 7px 6px; }
+  .primary-btn { padding: 11px 16px; font-size: 15px; }
+  .t-btn { width: 52px; height: 52px; }
+}
+</style>
+</head>
+<body>
+<canvas id="game-canvas"></canvas>
+<div id="danger-vignette"></div>
+
+<!-- Top Utility Bar -->
+<div id="top-bar">
+  <div class="top-group">
+    <div id="gp1-badge" class="pill-badge" title="Геймпад 1"><span class="dot"></span><span id="gp1-label">P1: КЛАВИАТУРА</span></div>
+    <div id="gp2-badge" class="pill-badge" title="Геймпад 2"><span class="dot"></span><span id="gp2-label">P2: КЛАВИАТУРА</span></div>
+    <button id="btn-swap-gp" class="icon-btn" style="display:none" title="Поменять джойстики P1 / P2">⇄ P1/P2</button>
+  </div>
+  <div class="top-group">
+    <button id="btn-fx" class="icon-btn" title="Пост-эффекты (свечение, виньетка)">FX: ВКЛ</button>
+    <button id="btn-ghost" class="icon-btn" title="Подсказка приземления (G)">GHOST: ВЫКЛ</button>
+    <button id="btn-music" class="icon-btn" title="Музыка">МУЗ: ВКЛ</button>
+    <button id="btn-mute" class="icon-btn" title="Звук (M)">ЗВУК: ВКЛ</button>
+    <button id="btn-pause" class="icon-btn" style="display:none" title="Пауза (Esc / Start)">II</button>
+  </div>
+</div>
+
+<!-- 1P HUD -->
+<div id="hud-1p">
+  <div id="p1-score-card" class="hud-card">
+    <div class="hud-title">РЕКОРД (TOP)</div>
+    <div id="hud-top" class="hud-value sm gold">000000</div>
+    <div class="hud-title" style="margin-top:6px">СЧЁТ (SCORE)</div>
+    <div id="hud-score" class="hud-value">000000</div>
+  </div>
+
+  <div id="p1-stats-card" class="hud-card">
+    <div class="stat-row"><span class="stat-label">УРОВЕНЬ</span><span id="hud-level" class="hud-value sm cyan">00</span></div>
+    <div class="stat-row"><span class="stat-label">СКОРОСТЬ</span><span id="hud-speed" class="hud-value sm">СР</span></div>
+    <div class="stat-row"><span class="stat-label">ВИРУСЫ</span><span id="hud-virus" class="hud-value sm red">04</span></div>
+    <div class="virus-dots">
+      <span class="v-count"><span class="v-swatch" style="background:var(--red)"></span><span id="vc-r">0</span></span>
+      <span class="v-count"><span class="v-swatch" style="background:var(--blue)"></span><span id="vc-b">0</span></span>
+      <span class="v-count"><span class="v-swatch" style="background:var(--yellow)"></span><span id="vc-y">0</span></span>
+    </div>
+    <div class="speed-bar"><i id="hud-speedbar"></i></div>
+    <div class="speed-cap"><span>ДО УСКОРЕНИЯ</span><span id="hud-speedleft">10</span></div>
+    <div class="next-pill-preview">
+      <span class="stat-label">СЛЕДУЮЩАЯ</span>
+      <div class="pill-graphic"><div id="p1-n0" class="pill-half"></div><div id="p1-n1" class="pill-half"></div></div>
+    </div>
+  </div>
+</div>
+
+<!-- VS HUD -->
+<div id="hud-2p">
+  <div id="vs-p1-card" class="hud-card vs-panel">
+    <div class="vs-header">
+      <span class="vs-name" style="color:var(--cyan)">ИГРОК 1</span>
+      <div id="vs-p1-crowns" class="crowns"><span class="crown">★</span><span class="crown">★</span><span class="crown">★</span></div>
+    </div>
+    <div class="stat-row"><span class="stat-label">УР. / СК.</span><span id="vs-p1-meta" class="hud-value sm">00 · СР</span></div>
+    <div class="stat-row"><span class="stat-label">ВИРУСЫ</span><span id="vs-p1-virus" class="hud-value sm red">04</span></div>
+    <div class="next-pill-preview">
+      <span class="stat-label">СЛЕД.</span>
+      <div class="pill-graphic"><div id="vs-p1-n0" class="pill-half"></div><div id="vs-p1-n1" class="pill-half"></div></div>
+    </div>
+    <div id="vs-p1-garbage" class="garbage-alert">⚠ АТАКА: +2</div>
+  </div>
+
+  <div id="vs-p2-card" class="hud-card vs-panel">
+    <div class="vs-header">
+      <span id="vs-p2-name" class="vs-name" style="color:var(--yellow)">ИГРОК 2</span>
+      <div id="vs-p2-crowns" class="crowns"><span class="crown">★</span><span class="crown">★</span><span class="crown">★</span></div>
+    </div>
+    <div class="stat-row"><span class="stat-label">УР. / СК.</span><span id="vs-p2-meta" class="hud-value sm">00 · СР</span></div>
+    <div class="stat-row"><span class="stat-label">ВИРУСЫ</span><span id="vs-p2-virus" class="hud-value sm red">04</span></div>
+    <div class="next-pill-preview">
+      <span class="stat-label">СЛЕД.</span>
+      <div class="pill-graphic"><div id="vs-p2-n0" class="pill-half"></div><div id="vs-p2-n1" class="pill-half"></div></div>
+    </div>
+    <div id="vs-p2-garbage" class="garbage-alert">⚠ АТАКА: +2</div>
+  </div>
+</div>
+
+<div id="banner-toast"><div id="banner-big" class="big"></div><div id="banner-sub" class="sub"></div></div>
+<div id="popups"></div>
+
+<!-- Start / Setup Overlay -->
+<div id="menu-overlay" class="overlay visible">
+  <div id="menu-card" class="menu-card">
+    <div class="brand-header">
+      <div class="brand-pill-row"><span class="brand-tag">NES MECHANICS · 3D LAB · CPU AI</span></div>
+      <div class="brand-title">DR. VITA 3D</div>
+      <div class="brand-sub">Классический ритм Dr. Mario (NES) в современной 3D-лаборатории</div>
+    </div>
+
+    <div class="mode-tabs" id="mode-tabs">
+      <button class="mode-btn selected" data-mode="1p">1 ИГРОК</button>
+      <button class="mode-btn" data-mode="cpu">ПРОТИВ CPU</button>
+      <button class="mode-btn" data-mode="vs">2 ИГРОКА</button>
+    </div>
+
+    <div class="settings-grid">
+      <div class="setting-row" id="row-p1-level">
+        <div class="setting-top"><span class="setting-label">УРОВЕНЬ ВИРУСОВ (P1)</span><span id="val-p1-level" class="setting-val">00 (4 вируса)</span></div>
+        <div class="slider-wrap"><input id="inp-p1-level" type="range" min="0" max="20" value="0"></div>
+      </div>
+
+      <div class="setting-row p2-only" id="row-p2-level">
+        <div class="setting-top"><span class="setting-label">УРОВЕНЬ ВИРУСОВ (P2)</span><span id="val-p2-level" class="setting-val">00 (4 вируса)</span></div>
+        <div class="slider-wrap"><input id="inp-p2-level" type="range" min="0" max="20" value="0"></div>
+      </div>
+
+      <div class="setting-row" id="row-p1-speed">
+        <div class="setting-top"><span class="setting-label">СКОРОСТЬ (P1)</span><span id="val-p1-speed" class="setting-val">СРЕДНЯЯ</span></div>
+        <div class="seg-group" id="seg-p1-speed">
+          <button class="seg-btn" data-val="0">НИЗ (LOW)</button>
+          <button class="seg-btn selected" data-val="1">СР (MED)</button>
+          <button class="seg-btn" data-val="2">ВЫС (HI)</button>
+        </div>
+      </div>
+
+      <div class="setting-row p2-only" id="row-p2-speed">
+        <div class="setting-top"><span class="setting-label">СКОРОСТЬ (P2)</span><span id="val-p2-speed" class="setting-val">СРЕДНЯЯ</span></div>
+        <div class="seg-group" id="seg-p2-speed">
+          <button class="seg-btn" data-val="0">НИЗ (LOW)</button>
+          <button class="seg-btn selected" data-val="1">СР (MED)</button>
+          <button class="seg-btn" data-val="2">ВЫС (HI)</button>
+        </div>
+      </div>
+
+      <div class="setting-row cpu-only" id="row-cpu">
+        <div class="setting-top"><span class="setting-label">СЛОЖНОСТЬ CPU</span><span id="val-cpu" class="setting-val">СРЕДНЯЯ</span></div>
+        <div class="seg-group" id="seg-cpu">
+          <button class="seg-btn" data-val="0">ЛЁГКАЯ</button>
+          <button class="seg-btn selected" data-val="1">СРЕДНЯЯ</button>
+          <button class="seg-btn" data-val="2">СЛОЖНАЯ</button>
+        </div>
+      </div>
+
+      <div class="setting-row" id="row-music">
+        <div class="setting-top"><span class="setting-label">МУЗЫКА (NES 2A03)</span><span id="val-music" class="setting-val">FEVER</span></div>
+        <div class="seg-group" id="seg-music">
+          <button class="seg-btn selected" data-val="fever">FEVER</button>
+          <button class="seg-btn" data-val="chill">CHILL</button>
+          <button class="seg-btn" data-val="off">ВЫКЛ</button>
+        </div>
+      </div>
+    </div>
+
+    <button id="btn-start" class="primary-btn">НАЧАТЬ ИГРУ</button>
+    <div class="controls-hint" id="controls-hint"></div>
+  </div>
+</div>
+
+<!-- Pause Overlay -->
+<div id="pause-overlay" class="overlay">
+  <div class="menu-card" style="max-width:380px;text-align:center">
+    <div class="result-title" style="color:var(--cyan)">ПАУЗА</div>
+    <div class="result-sub">Игра приостановлена</div>
+    <button id="btn-resume" class="primary-btn">ПРОДОЛЖИТЬ</button>
+    <button id="btn-restart" class="secondary-btn">ЗАНОВО</button>
+    <button id="btn-to-menu" class="secondary-btn">В ГЛАВНОЕ МЕНЮ</button>
+  </div>
+</div>
+
+<!-- Result Overlay -->
+<div id="result-overlay" class="overlay">
+  <div class="menu-card" style="max-width:440px">
+    <div id="res-title" class="result-title">УРОВЕНЬ ПРОЙДЕН!</div>
+    <div id="res-sub" class="result-sub">Все вирусы уничтожены</div>
+    <div id="res-stats" class="result-stats"></div>
+    <button id="btn-res-primary" class="primary-btn">СЛЕДУЮЩИЙ УРОВЕНЬ</button>
+    <button id="btn-res-menu" class="secondary-btn">В ГЛАВНОЕ МЕНЮ</button>
+  </div>
+</div>
+
+<!-- Mobile Touch Controls -->
+<div id="touch-controls">
+  <div class="touch-cluster">
+    <button class="t-btn" data-act="left">◀</button>
+    <button class="t-btn" data-act="down">▼</button>
+    <button class="t-btn" data-act="right">▶</button>
+  </div>
+  <div class="touch-cluster">
+    <button class="t-btn rot-b" data-act="ccw">↺</button>
+    <button class="t-btn rot-a" data-act="cw">↻</button>
+  </div>
+</div>
+
+<script type="importmap">
+{ "imports": {
+  "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.min.js",
+  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+} }
+</script>
+
+<script type="module">
+import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.min.js';
+
+// Optional post-processing (bloom + grade). Falls back to plain rendering if unavailable.
+let PP = null;
+try {
+  const [a, b, c, d, e] = await Promise.all([
+    import('three/addons/postprocessing/EffectComposer.js'),
+    import('three/addons/postprocessing/RenderPass.js'),
+    import('three/addons/postprocessing/UnrealBloomPass.js'),
+    import('three/addons/postprocessing/ShaderPass.js'),
+    import('three/addons/postprocessing/OutputPass.js'),
+  ]);
+  PP = { EffectComposer: a.EffectComposer, RenderPass: b.RenderPass, UnrealBloomPass: c.UnrealBloomPass, ShaderPass: d.ShaderPass, OutputPass: e.OutputPass };
+} catch (err) { console.warn('Post-processing unavailable:', err); }
+
+const $ = (id) => document.getElementById(id);
+const popupsEl = $('popups');
+
+// ============================================================================
+// 01 — AUDIO: Authentic NES 2A03 APU Synthesizer (Pulse 12.5/25/50, Tri, Noise)
+//      + echo send, stereo panning, compressor, tempo scaling
+// ============================================================================
+const NOTE_FREQ = (() => {
+  const names = ['C','C#','D','D#','E','F','F#','G','G#','A','A#','B'];
+  const map = {};
+  for (let oct = 1; oct <= 7; oct++) {
+    for (let i = 0; i < 12; i++) {
+      const midi = (oct + 1) * 12 + i;
+      const f = 440 * Math.pow(2, (midi - 69) / 12);
+      const n = names[i];
+      map[n + oct] = f;
+      if (n.includes('#')) map[names[(i + 1) % 12] + 'b' + oct] = f;
+    }
+  }
+  return map;
+})();
+
+function makeDutyWave(ctx, duty) {
+  const harmonics = 32;
+  const real = new Float32Array(harmonics);
+  const imag = new Float32Array(harmonics);
+  for (let n = 1; n < harmonics; n++) real[n] = (2 / (n * Math.PI)) * Math.sin(n * Math.PI * duty);
+  return ctx.createPeriodicWave(real, imag, { disableNormalization: false });
+}
+
+function makeNesTriangleWave(ctx) {
+  const harmonics = 24;
+  const real = new Float32Array(harmonics);
+  const imag = new Float32Array(harmonics);
+  for (let n = 1; n < harmonics; n += 2) {
+    const sign = ((n - 1) / 2) % 2 === 0 ? 1 : -1;
+    imag[n] = sign * (8 / (Math.PI * Math.PI * n * n));
+  }
+  return ctx.createPeriodicWave(real, imag, { disableNormalization: false });
+}
+
+// 'NOTE:dur' — dur in steps (default 1), '-' = rest, '|' = bar separator
+function parseTrack(str) {
+  const byStep = new Map();
+  let step = 0;
+  for (const tok of str.trim().split(/\s+/)) {
+    if (!tok || tok === '|') continue;
+    const [n, dStr] = tok.split(':');
+    const dur = dStr ? parseFloat(dStr) : 1;
+    if (n !== '-' && n !== '.') {
+      if (!byStep.has(step)) byStep.set(step, []);
+      byStep.get(step).push({ note: n, dur });
+    }
+    step += dur;
+  }
+  return { byStep, length: step };
+}
+
+const TRACKS = {
+  fever: {
+    bpm: 154, stepsPerBeat: 4, loop: true, p1Duty: 'p25', p2Duty: 'p12',
+    p1: parseTrack(`
+      Bb4:1 B4:1 Bb4:1 B4:1 A4:1 G4:1 G4:1 A4:1 | Bb4:1 B4:1 A4:1 G4:1 G4:2 -:2 |
+      Bb4:1 B4:1 Bb4:1 B4:1 A4:1 G4:1 G4:1 A4:1 | C5:2 C5:1 B4:1 Bb4:2 -:2 |
+      F5:2 D5:1 C5:1 A4:2 F4:2 | G4:1 A4:1 Bb4:1 C5:1 D5:2 Bb4:2 |
+      C5:2 A4:1 F4:1 D4:2 F4:2 | G4:2 A4:1 G4:1 F4:2 -:2 |
+      A4:1 C5:1 D5:2 F5:2 D5:2 | C5:1 Bb4:1 A4:2 G4:2 F4:2 |
+      G4:1 Bb4:1 D5:2 F5:2 D5:2 | C5:2 A4:2 G4:2 -:2 |
+      F5:1 E5:1 D5:1 C5:1 Bb4:2 G4:2 | A4:1 Bb4:1 C5:1 D5:1 C5:2 A4:2 |
+      Bb4:1 C5:1 D5:1 E5:1 F5:2 D5:2 | C5:2 E5:2 F5:2 -:2
+    `),
+    p2: parseTrack(`
+      G4:1 G#4:1 G4:1 G#4:1 F4:1 E4:1 E4:1 F4:1 | G4:1 G#4:1 F4:1 E4:1 E4:2 -:2 |
+      G4:1 G#4:1 G4:1 G#4:1 F4:1 E4:1 E4:1 F4:1 | A4:2 A4:1 G#4:1 G4:2 -:2 |
+      A4:2 F4:2 F4:2 C4:2 | D4:2 F4:2 Bb4:2 F4:2 |
+      A4:2 F4:2 Bb3:2 D4:2 | E4:2 E4:2 C4:2 -:2 |
+      F4:2 A4:2 C5:2 A4:2 | A4:2 F4:2 E4:2 C4:2 |
+      D4:2 G4:2 Bb4:2 G4:2 | A4:2 F4:2 E4:2 -:2 |
+      A4:2 F4:2 G4:2 E4:2 | F4:2 A4:2 A4:2 F4:2 |
+      G4:2 Bb4:2 D5:2 Bb4:2 | A4:2 Bb4:2 A4:2 -:2
+    `),
+    tri: parseTrack(`
+      C3:2 G2:2 C3:2 G2:2 | C3:2 G2:2 C3:1 D3:1 E3:2 |
+      C3:2 G2:2 C3:2 G2:2 | C3:2 G2:2 C3:2 C3:2 |
+      F2:2 C3:2 F2:2 C3:2 | Bb2:2 F3:2 Bb2:2 F2:2 |
+      F2:2 C3:2 Bb2:2 F2:2 | C3:2 G2:2 F2:2 C3:2 |
+      F2:2 C3:2 F2:2 C3:2 | D2:2 A2:2 C3:2 G2:2 |
+      G2:2 D3:2 G2:2 D3:2 | C3:2 G2:2 C3:1 D3:1 E3:2 |
+      F2:2 C3:2 Bb2:2 F2:2 | F2:2 C3:2 D2:2 A2:2 |
+      G2:2 D3:2 Bb2:2 F2:2 | C3:2 G2:2 F2:2 C3:2
+    `),
+    noise: parseTrack(`
+      H:2 S:2 H:2 S:2 | H:2 S:2 H:1 H:1 S:2 |
+      H:2 S:2 H:2 S:2 | H:2 S:2 S:1 H:1 S:2 |
+      H:2 S:2 H:2 S:2 | H:2 S:2 H:1 H:1 S:2 |
+      H:2 S:2 H:2 S:2 | H:2 S:2 H:2 S:2 |
+      H:2 S:2 H:2 S:2 | H:2 S:2 H:1 H:1 S:2 |
+      H:2 S:2 H:2 S:2 | H:2 S:2 S:1 H:1 S:2 |
+      H:2 S:2 H:2 S:2 | H:2 S:2 H:1 H:1 S:2 |
+      H:2 S:2 H:2 S:2 | H:2 S:2 H:1 S:1 H:2
+    `)
+  },
+  chill: {
+    bpm: 120, stepsPerBeat: 4, loop: true, p1Duty: 'p50', p2Duty: 'p25',
+    p1: parseTrack(`
+      -:2 D5:2 C5:1 A4:1 G4:2 | F4:2 G4:1 A4:1 C5:2 A4:2 |
+      -:2 D5:2 C5:1 A4:1 G4:2 | A4:4 -:4 |
+      -:2 F5:2 E5:1 D5:1 C5:2 | A4:2 C5:1 D5:1 C5:2 A4:2 |
+      G4:2 A4:1 Bb4:1 A4:2 G4:2 | F4:4 -:4 |
+      A4:2 C5:2 D5:2 F5:2 | E5:2 D5:1 C5:1 A4:4 |
+      G4:2 Bb4:2 D5:2 C5:2 | A4:2 G4:1 F4:1 G4:4 |
+      A4:2 C5:2 F5:2 E5:2 | D5:2 C5:1 Bb4:1 A4:2 F4:2 |
+      G4:2 Bb4:2 A4:2 G4:2 | F4:4 -:4
+    `),
+    p2: parseTrack(`
+      F4:2 A4:2 E4:2 G4:2 | D4:2 F4:2 F4:2 C4:2 |
+      F4:2 A4:2 E4:2 G4:2 | F4:2 C4:2 F4:2 -:2 |
+      A4:2 C5:2 G4:2 Bb4:2 | F4:2 A4:2 F4:2 C4:2 |
+      D4:2 G4:2 E4:2 Bb4:2 | A4:2 F4:2 C4:2 -:2 |
+      F4:2 A4:2 Bb4:2 D5:2 | C5:2 A4:2 F4:2 C4:2 |
+      D4:2 G4:2 Bb4:2 G4:2 | F4:2 D4:2 E4:2 C4:2 |
+      F4:2 A4:2 A4:2 C5:2 | Bb4:2 G4:2 F4:2 D4:2 |
+      D4:2 G4:2 E4:2 C4:2 | C4:2 A3:2 F3:2 -:2
+    `),
+    tri: parseTrack(`
+      D3:3 A2:1 C3:3 G2:1 | Bb2:3 F2:1 F2:2 C3:2 |
+      D3:3 A2:1 C3:3 G2:1 | F2:2 C3:2 F2:2 C3:2 |
+      D3:3 A2:1 C3:3 G2:1 | F2:3 C3:1 D3:2 A2:2 |
+      G2:3 D3:1 C3:3 G2:1 | F2:2 C3:2 F2:2 C3:2 |
+      F2:3 C3:1 Bb2:3 F2:1 | C3:3 G2:1 D3:2 A2:2 |
+      G2:3 D3:1 G2:3 D3:1 | C3:2 G2:2 C3:2 G2:2 |
+      F2:3 C3:1 A2:3 E2:1 | Bb2:3 F2:1 D3:2 A2:2 |
+      G2:3 D3:1 C3:3 G2:1 | F2:2 C3:2 F2:4
+    `),
+    noise: parseTrack(`
+      H:2 -:1 H:1 S:2 H:2 | H:2 -:1 H:1 S:2 H:2 |
+      H:2 -:1 H:1 S:2 H:2 | H:2 H:2 S:2 H:2 |
+      H:2 -:1 H:1 S:2 H:2 | H:2 -:1 H:1 S:2 H:2 |
+      H:2 -:1 H:1 S:2 H:2 | H:2 H:2 S:2 H:2 |
+      H:2 -:1 H:1 S:2 H:2 | H:2 -:1 H:1 S:2 H:2 |
+      H:2 -:1 H:1 S:2 H:2 | H:2 H:2 S:2 H:2 |
+      H:2 -:1 H:1 S:2 H:2 | H:2 -:1 H:1 S:2 H:2 |
+      H:2 -:1 H:1 S:2 H:2 | H:2 H:2 S:2 H:2
+    `)
+  },
+  title: {
+    bpm: 138, stepsPerBeat: 4, loop: true, p1Duty: 'p25', p2Duty: 'p50',
+    p1: parseTrack(`
+      C5:2 E5:1 G5:1 C6:2 G5:2 | A5:2 F5:1 D5:1 G5:2 -:2 |
+      E5:2 G5:1 B5:1 A5:2 F5:2 | G5:2 E5:1 D5:1 C5:2 -:2 |
+      F5:2 A5:1 C6:1 B5:2 G5:2 | A5:2 F5:1 D5:1 E5:2 C5:2 |
+      D5:1 E5:1 F5:1 G5:1 A5:2 B5:2 | C6:4 -:4
+    `),
+    p2: parseTrack(`
+      E4:2 G4:2 E5:2 C5:2 | F4:2 A4:2 B4:2 -:2 |
+      G4:2 B4:2 F5:2 A4:2 | E4:2 G4:2 E4:2 -:2 |
+      A4:2 C5:2 D5:2 B4:2 | C5:2 A4:2 G4:2 E4:2 |
+      F4:2 A4:2 D5:2 G4:2 | E5:4 -:4
+    `),
+    tri: parseTrack(`
+      C3:2 G2:2 C3:2 G2:2 | F2:2 C3:2 G2:2 D3:2 |
+      C3:2 G2:2 F2:2 C3:2 | G2:2 D3:2 C3:2 G2:2 |
+      F2:2 C3:2 G2:2 D3:2 | F2:2 C3:2 C3:2 G2:2 |
+      D2:2 A2:2 G2:2 D3:2 | C3:2 G2:2 C3:4
+    `),
+    noise: parseTrack(`
+      H:2 S:2 H:2 S:2 | H:2 S:2 H:1 H:1 S:2 |
+      H:2 S:2 H:2 S:2 | H:2 S:2 H:2 S:2 |
+      H:2 S:2 H:2 S:2 | H:2 S:2 H:1 H:1 S:2 |
+      H:2 S:2 H:2 S:2 | H:2 S:2 S:2 -:2
+    `)
+  },
+  stageClear: {
+    bpm: 162, stepsPerBeat: 4, loop: false, p1Duty: 'p25', p2Duty: 'p50',
+    p1: parseTrack(`
+      C5:1 E5:1 G5:1 C6:1 -:1 G5:1 C6:2 | D6:1 C6:1 B5:1 A5:1 G5:2 -:2 |
+      A5:1 B5:1 C6:2 D6:2 E6:2 | C6:6 -:2
+    `),
+    p2: parseTrack(`
+      E4:1 G4:1 C5:1 E5:1 -:1 C5:1 E5:2 | F5:1 E5:1 D5:1 C5:1 B4:2 -:2 |
+      C5:1 D5:1 E5:2 F5:2 G5:2 | E5:6 -:2
+    `),
+    tri: parseTrack(`
+      C3:2 G2:2 C3:2 G2:2 | F2:2 C3:2 G2:2 D3:2 |
+      F2:2 G2:2 A2:2 B2:2 | C3:6 -:2
+    `),
+    noise: parseTrack(`
+      H:1 H:1 S:2 H:1 H:1 S:2 | H:2 S:2 H:1 S:1 S:2 |
+      H:2 S:2 H:2 S:2 | S:2 -:6
+    `)
+  },
+  gameOver: {
+    bpm: 112, stepsPerBeat: 4, loop: false, p1Duty: 'p50', p2Duty: 'p25',
+    p1: parseTrack(`
+      E5:2 Eb5:2 D5:2 Db5:2 | C5:3 B4:1 A4:2 G4:2 |
+      F4:2 E4:2 D4:4 | C4:6 -:2
+    `),
+    p2: parseTrack(`
+      G4:2 F#4:2 F4:2 E4:2 | Eb4:3 D4:1 C4:2 Bb3:2 |
+      A3:2 G3:2 F3:4 | E3:6 -:2
+    `),
+    tri: parseTrack(`
+      C3:4 B2:4 | A2:4 G2:4 | F2:4 G2:4 | C2:6 -:2
+    `),
+    noise: parseTrack(`-:8 | -:8 | -:8 | -:8`)
+  }
+};
+
+class NesAudio {
+  constructor() {
+    this.ctx = null; this.master = null; this.musicGain = null; this.sfxGain = null; this.echoIn = null;
+    this.waves = {}; this.noiseBuf = null;
+    this.muted = false; this.musicEnabled = true;
+    this.currentTrack = null; this.trackName = 'off';
+    this.stepIdx = 0; this.nextStepTime = 0; this.timerId = null;
+    this.beatStartTime = 0; this.currentBpm = 140; this.tempoMult = 1;
+  }
+
+  init() {
+    if (this.ctx) {
+      if (this.ctx.state === 'suspended') this.ctx.resume().catch(() => {});
+      return;
+    }
+    const AC = window.AudioContext || window.webkitAudioContext;
+    if (!AC) return;
+    const ctx = this.ctx = new AC();
+
+    this.master = ctx.createGain();
+    this.master.gain.value = this.muted ? 0 : 0.5;
+    const comp = ctx.createDynamicsCompressor();
+    comp.threshold.value = -14; comp.knee.value = 18; comp.ratio.value = 4; comp.attack.value = 0.004; comp.release.value = 0.18;
+    this.master.connect(comp); comp.connect(ctx.destination);
+
+    this.musicGain = ctx.createGain(); this.musicGain.gain.value = 0.5; this.musicGain.connect(this.master);
+    this.sfxGain = ctx.createGain(); this.sfxGain.gain.value = 0.9; this.sfxGain.connect(this.master);
+
+    // Subtle echo send for the pulse channels
+    this.echoIn = ctx.createGain();
+    const delay = ctx.createDelay(0.6); delay.delayTime.value = 0.19;
+    const fb = ctx.createGain(); fb.gain.value = 0.26;
+    const wet = ctx.createGain(); wet.gain.value = 0.2;
+    this.echoIn.connect(delay); delay.connect(fb); fb.connect(delay); delay.connect(wet); wet.connect(this.master);
+
+    this.waves.p12 = makeDutyWave(ctx, 0.125);
+    this.waves.p25 = makeDutyWave(ctx, 0.25);
+    this.waves.p50 = makeDutyWave(ctx, 0.5);
+    this.waves.tri = makeNesTriangleWave(ctx);
+
+    const len = Math.floor(ctx.sampleRate * 0.4);
+    this.noiseBuf = ctx.createBuffer(1, len, ctx.sampleRate);
+    const data = this.noiseBuf.getChannelData(0);
+    let lfsr = 0x7FFF;
+    for (let i = 0; i < len; i++) {
+      if (i % 3 === 0) {
+        const bit = ((lfsr >> 0) ^ (lfsr >> 1)) & 1;
+        lfsr = (lfsr >> 1) | (bit << 14);
+      }
+      data[i] = (lfsr & 1) ? 0.6 : -0.6;
+    }
+  }
+
+  setMuted(m) {
+    this.muted = m;
+    if (this.master && this.ctx) this.master.gain.setTargetAtTime(m ? 0 : 0.5, this.ctx.currentTime, 0.015);
+  }
+
+  setMusicEnabled(on) {
+    this.musicEnabled = on;
+    if (!on) this.stopTrack();
+  }
+
+  setTempo(mult) { this.tempoMult = mult; }
+
+  playTrack(name) {
+    this.trackName = name;
+    if (this.timerId) { clearInterval(this.timerId); this.timerId = null; }
+    if (!name || name === 'off' || !TRACKS[name] || !this.musicEnabled) { this.currentTrack = null; return; }
+    this.init();
+    if (!this.ctx) return;
+    this.currentTrack = TRACKS[name];
+    this.currentBpm = this.currentTrack.bpm;
+    this.stepIdx = 0;
+    this.nextStepTime = this.ctx.currentTime + 0.06;
+    this.beatStartTime = this.nextStepTime;
+    this.timerId = setInterval(() => this._schedule(), 25);
+  }
+
+  stopTrack() { this.playTrack('off'); }
+
+  getBeatPhase() {
+    const bpm = this.currentBpm * this.tempoMult;
+    if (!this.ctx || !this.currentTrack) return (performance.now() * 0.001 * (bpm / 60)) % 1;
+    const elapsed = Math.max(0, this.ctx.currentTime - this.beatStartTime);
+    return (elapsed * (bpm / 60)) % 1;
+  }
+
+  _schedule() {
+    if (!this.ctx || !this.currentTrack || this.ctx.state !== 'running') return;
+    const tr = this.currentTrack;
+    const stepDur = 60 / (tr.bpm * this.tempoMult) / tr.stepsPerBeat;
+    const lookAhead = 0.14;
+    const totalLen = Math.max(tr.p1.length, tr.p2.length, tr.tri.length, tr.noise.length);
+    if (this.nextStepTime < this.ctx.currentTime - 0.3) this.nextStepTime = this.ctx.currentTime + 0.05;
+
+    while (this.nextStepTime < this.ctx.currentTime + lookAhead) {
+      const s = this.stepIdx, t = this.nextStepTime;
+      const a = tr.p1.byStep.get(s);
+      if (a) for (const ev of a) this._playPulse(t, NOTE_FREQ[ev.note], ev.dur * stepDur * 0.86, tr.p1Duty, 0.2, this.musicGain, true);
+      const b = tr.p2.byStep.get(s);
+      if (b) for (const ev of b) this._playPulse(t, NOTE_FREQ[ev.note], ev.dur * stepDur * 0.8, tr.p2Duty, 0.13, this.musicGain, true);
+      const c = tr.tri.byStep.get(s);
+      if (c) for (const ev of c) this._playTri(t, NOTE_FREQ[ev.note], ev.dur * stepDur * 0.94, 0.34, this.musicGain);
+      const n = tr.noise.byStep.get(s);
+      if (n) for (const ev of n) {
+        const snare = ev.note === 'S';
+        this._playNoise(t, snare ? 0.08 : 0.032, snare ? 2400 : 7500, snare ? 0.14 : 0.07, this.musicGain);
+      }
+      this.nextStepTime += stepDur;
+      this.stepIdx++;
+      if (this.stepIdx >= totalLen) {
+        if (tr.loop) this.stepIdx = 0;
+        else { clearInterval(this.timerId); this.timerId = null; this.currentTrack = null; break; }
+      }
+    }
+  }
+
+  _playPulse(time, freq, dur, duty, vol, dest, echo = false) {
+    if (!freq || !this.ctx) return;
+    const osc = this.ctx.createOscillator();
+    const g = this.ctx.createGain();
+    osc.setPeriodicWave(this.waves[duty] || this.waves.p25);
+    osc.frequency.setValueAtTime(freq, time);
+    g.gain.setValueAtTime(0.0001, time);
+    g.gain.linearRampToValueAtTime(vol, time + 0.005);
+    g.gain.setValueAtTime(vol * 0.8, time + Math.max(0.012, dur * 0.62));
+    g.gain.exponentialRampToValueAtTime(0.0001, time + dur);
+    osc.connect(g); g.connect(dest);
+    if (echo && this.echoIn) g.connect(this.echoIn);
+    osc.start(time); osc.stop(time + dur + 0.01);
+  }
+
+  _playTri(time, freq, dur, vol, dest) {
+    if (!freq || !this.ctx) return;
+    const osc = this.ctx.createOscillator();
+    const g = this.ctx.createGain();
+    osc.setPeriodicWave(this.waves.tri);
+    osc.frequency.setValueAtTime(freq, time);
+    g.gain.setValueAtTime(vol, time);
+    g.gain.setValueAtTime(vol, time + Math.max(0.01, dur - 0.015));
+    g.gain.linearRampToValueAtTime(0.0001, time + dur);
+    osc.connect(g); g.connect(dest);
+    osc.start(time); osc.stop(time + dur + 0.01);
+  }
+
+  _playNoise(time, dur, cutoff, vol, dest) {
+    if (!this.ctx || !this.noiseBuf) return;
+    const src = this.ctx.createBufferSource();
+    src.buffer = this.noiseBuf;
+    const flt = this.ctx.createBiquadFilter();
+    flt.type = 'highpass';
+    flt.frequency.setValueAtTime(cutoff, time);
+    const g = this.ctx.createGain();
+    g.gain.setValueAtTime(vol, time);
+    g.gain.exponentialRampToValueAtTime(0.0001, time + dur);
+    src.connect(flt); flt.connect(g); g.connect(dest);
+    src.start(time); src.stop(time + dur + 0.01);
+  }
+
+  _sweep(time, f0, f1, dur, duty, vol, dest) {
+    const osc = this.ctx.createOscillator();
+    const g = this.ctx.createGain();
+    osc.setPeriodicWave(this.waves[duty] || this.waves.p25);
+    osc.frequency.setValueAtTime(f0, time);
+    osc.frequency.exponentialRampToValueAtTime(Math.max(20, f1), time + dur);
+    g.gain.setValueAtTime(vol, time);
+    g.gain.exponentialRampToValueAtTime(0.0001, time + dur);
+    osc.connect(g); g.connect(dest);
+    osc.start(time); osc.stop(time + dur + 0.01);
+  }
+
+  _sfxOut(pan) {
+    if (!pan || !this.ctx.createStereoPanner) return this.sfxGain;
+    const p = this.ctx.createStereoPanner();
+    p.pan.value = Math.max(-1, Math.min(1, pan));
+    p.connect(this.sfxGain);
+    return p;
+  }
+
+  // ---- Authentic NES Dr. Mario style SFX (with stereo pan) ----
+  sfx(type, o = {}) {
+    this.init();
+    if (!this.ctx || this.muted) return;
+    const now = this.ctx.currentTime;
+    const dest = this._sfxOut(o.pan || 0);
+    const combo = o.combo || 1;
+    const n = o.n || 0;
+
+    switch (type) {
+      case 'move':
+        this._playPulse(now, 990, 0.024, 'p25', 0.13, dest);
+        break;
+      case 'rotate':
+        this._playPulse(now, 520, 0.028, 'p25', 0.2, dest);
+        this._playPulse(now + 0.028, 780, 0.04, 'p25', 0.2, dest);
+        break;
+      case 'land':
+        this._sweep(now, 200, 70, 0.075, 'tri', 0.5, dest);
+        this._playNoise(now, 0.03, 3200, 0.08, dest);
+        break;
+      case 'cascade':
+        this._playPulse(now, 300 + Math.min(n, 14) * 42, 0.022, 'p12', 0.1, dest);
+        break;
+      case 'clear': {
+        const base = 523.25 * Math.pow(1.12, Math.min(combo - 1, 5));
+        [1, 1.25, 1.5, 2].forEach((m, i) => this._playPulse(now + i * 0.04, base * m, 0.075, 'p25', 0.2, dest));
+        break;
+      }
+      case 'virus': {
+        const mult = Math.pow(1.14, Math.min(combo - 1, 5));
+        this._playNoise(now, 0.13, 1400, 0.26, dest);
+        [440, 587, 784, 1046, 1318].forEach((f, i) => this._playPulse(now + i * 0.036, f * mult, 0.08, 'p25', 0.24, dest));
+        break;
+      }
+      case 'speedup':
+        [587, 784, 1174].forEach((f, i) => this._playPulse(now + i * 0.055, f, 0.085, 'p25', 0.24, dest));
+        break;
+      case 'garbageWarn':
+        [330, 247, 330, 247].forEach((f, i) => this._playPulse(now + i * 0.085, f, 0.07, 'p50', 0.2, dest));
+        break;
+      case 'garbage':
+        this._sweep(now, 640, 130, 0.24, 'p12', 0.28, dest);
+        this._playNoise(now + 0.02, 0.16, 900, 0.2, dest);
+        break;
+      case 'count':
+        this._playPulse(now, 440, 0.13, 'p50', 0.26, dest);
+        break;
+      case 'go':
+        this._playPulse(now, 880, 0.4, 'p50', 0.26, dest);
+        this._playPulse(now, 1320, 0.4, 'p25', 0.14, dest);
+        break;
+      case 'danger':
+        this._playPulse(now, 311, 0.06, 'p50', 0.14, dest);
+        this._playPulse(now + 0.09, 311, 0.06, 'p50', 0.14, dest);
+        break;
+      case 'menuMove':
+        this._playPulse(now, 660, 0.035, 'p25', 0.18, dest);
+        break;
+      case 'menuConfirm':
+        this._playPulse(now, 660, 0.05, 'p25', 0.22, dest);
+        this._playPulse(now + 0.055, 990, 0.12, 'p25', 0.24, dest);
+        break;
+      case 'pause':
+        this._playPulse(now, 784, 0.05, 'p50', 0.22, dest);
+        this._playPulse(now + 0.06, 523, 0.09, 'p50', 0.22, dest);
+        break;
+    }
+  }
+}
+
+const audio = new NesAudio();
+
+// ============================================================================
+// 02 — ENGINE: Frame-accurate (60 Hz) NES Dr. Mario gameplay
+// ============================================================================
+const COLS = 8;
+const ROWS = 16;
+const COLOR_HEX = ['#ff2e4c', '#1e90ff', '#ffd000'];
+const COLOR_NUM = [0xff2e4c, 0x1e88ff, 0xffd000];
+const SPEED_LABELS = ['НИЗ', 'СР', 'ВЫС'];
+const SPEED_LABELS_FULL = ['НИЗКАЯ', 'СРЕДНЯЯ', 'ВЫСОКАЯ'];
+const CPU_LABELS = ['ЛЁГКАЯ', 'СРЕДНЯЯ', 'СЛОЖНАЯ'];
+
+// Authentic NES gravity table (frames per row @60Hz NTSC)
+const GRAVITY_TABLE = [
+  70,68,66,64,62,60,58,56,54,52,50,48,46,44,42,
+  40,38,36,34,32,30,28,26,24,22,20,19,18,17,16,
+  15,14,13,12,11,10,10, 9, 9, 8, 8, 7, 7, 6, 6,
+   5, 5, 4, 4, 3, 3, 2, 2
+];
+const SPEED_BASE_INDEX = [15, 23, 30]; // LOW ~40f, MED ~24f, HI ~15f
+const SPEED_SCORE_MULT = [1, 2, 3];
+const DAS_INITIAL = 16;
+const DAS_REPEAT = 6;
+const SOFT_DROP_FRAMES = 2;
+const CLEAR_PAUSE_FRAMES = 16;
+const CASCADE_STEP_FRAMES = 4;
+const THROW_ANIM_FRAMES = 16;
+
+function mulberry32(seed) {
+  let a = seed >>> 0;
+  return () => {
+    a |= 0; a = (a + 0x6D2B79F5) | 0;
+    let t = Math.imul(a ^ (a >>> 15), 1 | a);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+class PillSequence {
+  constructor(seed) { this.rng = mulberry32(seed); this.pills = []; }
+  get(idx) {
+    while (this.pills.length <= idx) {
+      this.pills.push([Math.floor(this.rng() * 3), Math.floor(this.rng() * 3)]);
+    }
+    return this.pills[idx];
+  }
+}
+
+// ---- Standalone grid helpers (shared by the game and the CPU AI) ----
+function findMatches(grid) {
+  const matched = new Uint8Array(ROWS * COLS);
+  let linesFound = 0;
+  const lineColors = [];
+
+  for (let r = 0; r < ROWS; r++) {
+    let c = 0;
+    while (c < COLS) {
+      const cell = grid[r][c];
+      if (!cell) { c++; continue; }
+      let end = c + 1;
+      while (end < COLS && grid[r][end] && grid[r][end].color === cell.color) end++;
+      if (end - c >= 4) {
+        linesFound++; lineColors.push(cell.color);
+        for (let k = c; k < end; k++) matched[r * COLS + k] = 1;
+      }
+      c = end;
+    }
+  }
+  for (let c = 0; c < COLS; c++) {
+    let r = 0;
+    while (r < ROWS) {
+      const cell = grid[r][c];
+      if (!cell) { r++; continue; }
+      let end = r + 1;
+      while (end < ROWS && grid[end][c] && grid[end][c].color === cell.color) end++;
+      if (end - r >= 4) {
+        linesFound++; lineColors.push(cell.color);
+        for (let k = r; k < end; k++) matched[k * COLS + c] = 1;
+      }
+      r = end;
+    }
+  }
+  const list = [];
+  for (let r = 0; r < ROWS; r++) {
+    for (let c = 0; c < COLS; c++) {
+      if (matched[r * COLS + c]) list.push({ r, c, cell: grid[r][c] });
+    }
+  }
+  return { list, linesFound, lineColors };
+}
+
+// Moves every unsupported capsule / half one row down. Returns true if anything moved.
+function stepGravity(grid, frame = 0) {
+  let moved = false;
+  const processed = new Set();
+  for (let r = ROWS - 2; r >= 0; r--) {
+    for (let c = 0; c < COLS; c++) {
+      const cell = grid[r][c];
+      if (!cell || cell.type === 'virus') continue;
+
+      if (!cell.linkId) {
+        if (!grid[r + 1][c]) { grid[r + 1][c] = cell; grid[r][c] = null; cell.fell = frame; moved = true; }
+        continue;
+      }
+      if (processed.has(cell.linkId)) continue;
+
+      const right = c + 1 < COLS ? grid[r][c + 1] : null;
+      const up = r > 0 ? grid[r - 1][c] : null;
+      if (right && right.linkId === cell.linkId) {
+        processed.add(cell.linkId);
+        if (!grid[r + 1][c] && !grid[r + 1][c + 1]) {
+          grid[r + 1][c] = cell; grid[r + 1][c + 1] = right;
+          grid[r][c] = null; grid[r][c + 1] = null;
+          cell.fell = frame; right.fell = frame; moved = true;
+        }
+      } else if (up && up.linkId === cell.linkId) {
+        processed.add(cell.linkId);
+        if (!grid[r + 1][c]) {
+          grid[r + 1][c] = cell; grid[r][c] = up; grid[r - 1][c] = null;
+          cell.fell = frame; up.fell = frame; moved = true;
+        }
+      } else {
+        cell.linkId = 0; // orphan fallback
+        if (!grid[r + 1][c]) { grid[r + 1][c] = cell; grid[r][c] = null; cell.fell = frame; moved = true; }
+      }
+    }
+  }
+  return moved;
+}
+
+function cloneGrid(grid) {
+  const out = new Array(ROWS);
+  for (let r = 0; r < ROWS; r++) {
+    const row = grid[r], nr = new Array(COLS);
+    for (let c = 0; c < COLS; c++) {
+      const cell = row[c];
+      nr[c] = cell ? { type: cell.type, color: cell.color, linkId: cell.linkId } : null;
+    }
+    out[r] = nr;
+  }
+  return out;
+}
+
+class BottleGame {
+  constructor(playerIdx, config, sharedSeq, callbacks) {
+    this.playerIdx = playerIdx;
+    this.level = config.level;
+    this.speedTier = config.speed;
+    this.is2P = !!config.is2P;
+    this.silent = !!config.silent;
+    this.pan = 0;
+    this.seq = sharedSeq;
+    this.cb = callbacks || {};
+
+    this.grid = Array.from({ length: ROWS }, () => Array(COLS).fill(null));
+    this.nextLinkId = 1;
+    this.pillIndex = 0;
+    this.pillsDropped = 0;
+    this.speedIndex = SPEED_BASE_INDEX[this.speedTier];
+    this.score = 0;
+    this.virusCount = 0;
+    this.virusByColor = [0, 0, 0];
+    this.frame = 0;
+    this.cascadeCount = 0;
+
+    // THROWING, ACTIVE, CLEARING, CASCADING, GARBAGE_DROP, WON, LOST
+    this.state = 'THROWING';
+    this.stateTimer = 0;
+
+    this.active = null;
+    this.nextPill = this.seq.get(0);
+    this.fallTimer = 0;
+    this.softDropTimer = 0;
+
+    this.dasDir = 0; this.dasTimer = 0;
+
+    this.clearingCells = [];
+    this.turnVirusesCleared = 0;
+    this.turnLinesCleared = 0;
+    this.turnLineColors = [];
+    this.comboStep = 0;
+
+    this.pendingGarbage = [];
+    this.throwProgress = 0;
+    this.throwPill = [0, 0];
+    this.lastPopEvents = [];
+    this.flinchColors = [0, 0, 0];
+
+    this._generateViruses(this.level);
+    this._startThrow();
+  }
+
+  sfx(type, o) { if (!this.silent) audio.sfx(type, { pan: this.pan, ...(o || {}) }); }
+
+  _maxVirusTopRow(lvl) {
+    if (lvl <= 14) return 6;
+    if (lvl <= 16) return 5;
+    if (lvl <= 18) return 4;
+    return 3;
+  }
+
+  _generateViruses(lvl) {
+    const target = Math.min(84, (lvl + 1) * 4);
+    const minRow = this._maxVirusTopRow(lvl);
+    const rng = mulberry32((Date.now() ^ (this.playerIdx * 2654435761) ^ (lvl * 97)) >>> 0);
+    let placed = 0, attempts = 0;
+
+    const at = (x, y) => (x >= 0 && x < COLS && y >= 0 && y < ROWS && this.grid[y][x]) ? this.grid[y][x].color : -1;
+    const causesThree = (c, r, col) => (
+      (at(c - 1, r) === col && at(c - 2, r) === col) || (at(c + 1, r) === col && at(c + 2, r) === col) || (at(c - 1, r) === col && at(c + 1, r) === col) ||
+      (at(c, r - 1) === col && at(c, r - 2) === col) || (at(c, r + 1) === col && at(c, r + 2) === col) || (at(c, r - 1) === col && at(c, r + 1) === col)
+    );
+
+    while (placed < target && attempts < 8000) {
+      attempts++;
+      const r = minRow + Math.floor(rng() * (ROWS - minRow));
+      const c = Math.floor(rng() * COLS);
+      if (this.grid[r][c]) continue;
+      let color = placed % 3;
+      if (causesThree(c, r, color)) {
+        color = (color + 1) % 3;
+        if (causesThree(c, r, color)) {
+          color = (color + 1) % 3;
+          if (causesThree(c, r, color)) continue;
+        }
+      }
+      this.grid[r][c] = { type: 'virus', color, linkId: 0, phase: rng() * Math.PI * 2 };
+      placed++;
+    }
+    this._recountViruses();
+  }
+
+  _recountViruses() {
+    let total = 0;
+    const byC = [0, 0, 0];
+    for (let r = 0; r < ROWS; r++) {
+      for (let c = 0; c < COLS; c++) {
+        const cell = this.grid[r][c];
+        if (cell && cell.type === 'virus') { total++; byC[cell.color]++; }
+      }
+    }
+    this.virusCount = total;
+    this.virusByColor = byC;
+  }
+
+  _startThrow() {
+    if (this.grid[0][3] || this.grid[0][4]) {
+      this.state = 'LOST';
+      if (this.cb.onLose) this.cb.onLose(this);
+      return;
+    }
+    this.throwPill = this.seq.get(this.pillIndex);
+    this.pillIndex++;
+    this.nextPill = this.seq.get(this.pillIndex);
+    this.state = 'THROWING';
+    this.stateTimer = THROW_ANIM_FRAMES;
+    this.throwProgress = 0;
+  }
+
+  _spawnActiveFromThrow() {
+    const [cA, cB] = this.throwPill;
+    this.active = { x: 3, y: 0, rot: 0, cA, cB };
+    this.state = 'ACTIVE';
+    this.fallTimer = this._currentGravityFrames();
+    this.softDropTimer = 0;
+    this.turnVirusesCleared = 0;
+    this.turnLinesCleared = 0;
+    this.turnLineColors = [];
+    this.comboStep = 0;
+    this.cascadeCount = 0;
+  }
+
+  _currentGravityFrames() {
+    return GRAVITY_TABLE[Math.min(GRAVITY_TABLE.length - 1, this.speedIndex)];
+  }
+
+  // NES pivot = bottom-left (x, y)
+  // rot 0: horiz (cA left, cB right) · rot 1: vert (cB bottom, cA top)
+  // rot 2: horiz (cB left, cA right) · rot 3: vert (cA bottom, cB top)
+  getActiveCells(p = this.active) {
+    if (!p) return [];
+    if (p.rot === 0) return [{ x: p.x, y: p.y, color: p.cA }, { x: p.x + 1, y: p.y, color: p.cB }];
+    if (p.rot === 1) return [{ x: p.x, y: p.y, color: p.cB }, { x: p.x, y: p.y - 1, color: p.cA }];
+    if (p.rot === 2) return [{ x: p.x, y: p.y, color: p.cB }, { x: p.x + 1, y: p.y, color: p.cA }];
+    return [{ x: p.x, y: p.y, color: p.cA }, { x: p.x, y: p.y - 1, color: p.cB }];
+  }
+
+  _canPlace(x, y, rot) {
+    const cells = this.getActiveCells({ x, y, rot, cA: 0, cB: 0 });
+    for (const cell of cells) {
+      if (cell.x < 0 || cell.x >= COLS || cell.y >= ROWS) return false;
+      if (cell.y >= 0 && this.grid[cell.y][cell.x]) return false;
+    }
+    return true;
+  }
+
+  getGhostCells() {
+    if (this.state !== 'ACTIVE' || !this.active) return [];
+    let gy = this.active.y;
+    while (this._canPlace(this.active.x, gy + 1, this.active.rot)) gy++;
+    return this.getActiveCells({ ...this.active, y: gy });
+  }
+
+  isDanger() {
+    const g = this.grid;
+    return !!(g[1][3] || g[1][4] || g[2][3] || g[2][4] || g[0][2] || g[0][5]);
+  }
+
+  tick(input) {
+    this.frame++;
+    for (let i = 0; i < 3; i++) if (this.flinchColors[i] > 0) this.flinchColors[i]--;
+    if (this.state === 'WON' || this.state === 'LOST') return;
+
+    if (this.state === 'THROWING') {
+      this.stateTimer--;
+      this.throwProgress = 1 - (this.stateTimer / THROW_ANIM_FRAMES);
+      if (this.stateTimer <= 0) this._spawnActiveFromThrow();
+      return;
+    }
+    if (this.state === 'ACTIVE') { this._tickActive(input); return; }
+    if (this.state === 'CLEARING') {
+      if (--this.stateTimer <= 0) this._finishClear();
+      return;
+    }
+    if (this.state === 'CASCADING') {
+      if (--this.stateTimer <= 0) {
+        if (stepGravity(this.grid, this.frame)) {
+          this.sfx('cascade', { n: ++this.cascadeCount });
+          this.stateTimer = CASCADE_STEP_FRAMES;
+        } else {
+          this._checkMatchesOrNextTurn();
+        }
+      }
+      return;
+    }
+    if (this.state === 'GARBAGE_DROP') {
+      if (--this.stateTimer <= 0) this._spawnIncomingGarbage();
+    }
+  }
+
+  _tickActive(input) {
+    // 1. Horizontal DAS (16f initial, 6f repeat)
+    const dir = (input.right ? 1 : 0) - (input.left ? 1 : 0);
+    if (dir === 0) {
+      this.dasDir = 0; this.dasTimer = 0;
+    } else if (dir !== this.dasDir) {
+      this.dasDir = dir; this.dasTimer = DAS_INITIAL;
+      this._tryMove(dir, 0);
+    } else if (--this.dasTimer <= 0) {
+      this.dasTimer = DAS_REPEAT;
+      this._tryMove(dir, 0);
+    }
+
+    // 2. Rotation (with authentic NES left wall-kick)
+    if (input.rotCWPressed) this._tryRotate(1);
+    else if (input.rotCCWPressed) this._tryRotate(-1);
+
+    // 3. Gravity & soft drop
+    if (input.down) {
+      if (++this.softDropTimer >= SOFT_DROP_FRAMES) {
+        this.softDropTimer = 0;
+        this.fallTimer = this._currentGravityFrames();
+        if (!this._tryMove(0, 1)) { this._lockActive(); return; }
+      }
+    } else {
+      this.softDropTimer = 0;
+      if (--this.fallTimer <= 0) {
+        this.fallTimer = this._currentGravityFrames();
+        if (!this._tryMove(0, 1)) { this._lockActive(); return; }
+      }
+    }
+
+    if (this.state === 'ACTIVE' && this.isDanger() && this.frame % 48 === 0) this.sfx('danger');
+  }
+
+  _tryMove(dx, dy) {
+    if (!this.active) return false;
+    const nx = this.active.x + dx, ny = this.active.y + dy;
+    if (this._canPlace(nx, ny, this.active.rot)) {
+      this.active.x = nx; this.active.y = ny;
+      if (dx !== 0) this.sfx('move');
+      return true;
+    }
+    return false;
+  }
+
+  _tryRotate(dir) {
+    if (!this.active) return false;
+    const nrot = (this.active.rot + dir + 4) % 4;
+    if (this._canPlace(this.active.x, this.active.y, nrot)) {
+      this.active.rot = nrot; this.sfx('rotate'); return true;
+    }
+    if ((nrot === 0 || nrot === 2) && this._canPlace(this.active.x - 1, this.active.y, nrot)) {
+      this.active.x -= 1; this.active.rot = nrot; this.sfx('rotate'); return true;
+    }
+    return false;
+  }
+
+  _lockActive() {
+    const cells = this.getActiveCells(this.active);
+    const linkId = this.nextLinkId++;
+    let placedCount = 0;
+    for (const c of cells) {
+      if (c.y >= 0 && c.y < ROWS && c.x >= 0 && c.x < COLS) {
+        this.grid[c.y][c.x] = { type: 'pill', color: c.color, linkId, born: this.frame };
+        placedCount++;
+      }
+    }
+    if (placedCount === 1) {
+      for (const c of cells) if (c.y >= 0) this.grid[c.y][c.x].linkId = 0;
+    }
+    this.active = null;
+    this.sfx('land');
+    if (this.cb.onLand) this.cb.onLand(this, cells);
+
+    // NES 10-pill speed-up
+    this.pillsDropped++;
+    if (this.pillsDropped % 10 === 0 && this.speedIndex < GRAVITY_TABLE.length - 1) {
+      this.speedIndex++;
+      this.sfx('speedup');
+      if (this.cb.onSpeedUp) this.cb.onSpeedUp(this);
+    }
+    this._checkMatchesOrNextTurn();
+  }
+
+  _checkMatchesOrNextTurn() {
+    const { list, linesFound, lineColors } = findMatches(this.grid);
+    if (list.length > 0) {
+      this.comboStep++;
+      this.turnLinesCleared += linesFound;
+      this.turnLineColors.push(...lineColors);
+      this.clearingCells = list;
+      this.state = 'CLEARING';
+      this.stateTimer = CLEAR_PAUSE_FRAMES;
+
+      let hadVirus = false;
+      for (const item of list) {
+        if (item.cell.type === 'virus') { hadVirus = true; this.flinchColors[item.cell.color] = 28; }
+      }
+      this.sfx(hadVirus ? 'virus' : 'clear', { combo: this.comboStep });
+      if (this.cb.onCombo) this.cb.onCombo(this, this.comboStep, hadVirus, list.length);
+      return;
+    }
+
+    this._recountViruses();
+    if (this.virusCount === 0) {
+      this.state = 'WON';
+      if (this.cb.onWin) this.cb.onWin(this);
+      return;
+    }
+
+    // VS: 2+ lines in one turn sends garbage to the opponent
+    if (this.is2P && this.turnLinesCleared >= 2) {
+      const count = Math.min(4, this.turnLinesCleared);
+      const colors = this.turnLineColors.slice(0, count);
+      while (colors.length < count) colors.push(this.turnLineColors[0] ?? 0);
+      if (this.cb.onSendGarbage) this.cb.onSendGarbage(this, colors);
+    }
+    this.turnLinesCleared = 0;
+    this.turnLineColors = [];
+
+    if (this.pendingGarbage.length > 0) {
+      this.state = 'GARBAGE_DROP';
+      this.stateTimer = 10;
+      return;
+    }
+    this._startThrow();
+  }
+
+  _finishClear() {
+    const brokenLinks = new Set();
+    const speedMult = SPEED_SCORE_MULT[this.speedTier];
+    const before = this.score;
+    let sx = 0, sy = 0, sv = 0;
+
+    for (const item of this.clearingCells) {
+      const { r, c, cell } = item;
+      if (cell.linkId) brokenLinks.add(cell.linkId);
+      this.lastPopEvents.push({ col: c, row: r, color: cell.color, isVirus: cell.type === 'virus' });
+      if (cell.type === 'virus') {
+        const base = 100 * Math.pow(2, Math.min(this.turnVirusesCleared, 5));
+        this.score += base * speedMult;
+        this.turnVirusesCleared++;
+        sx += c; sy += r; sv++;
+      }
+      this.grid[r][c] = null;
+    }
+    const gained = this.score - before;
+    if (gained > 0 && this.cb.onScore) this.cb.onScore(this, gained, sx / sv, sy / sv);
+
+    for (let r = 0; r < ROWS; r++) {
+      for (let c = 0; c < COLS; c++) {
+        const cell = this.grid[r][c];
+        if (cell && cell.linkId && brokenLinks.has(cell.linkId)) cell.linkId = 0;
+      }
+    }
+    this.clearingCells = [];
+    this._recountViruses();
+    this.state = 'CASCADING';
+    this.stateTimer = CASCADE_STEP_FRAMES;
+  }
+
+  queueGarbage(colors) {
+    const n = colors.length;
+    const base = n === 1 ? [Math.random() < 0.5 ? 3 : 4] : n === 2 ? [1, 5] : n === 3 ? [1, 4, 6] : [0, 2, 5, 7];
+    const shift = n === 1 ? 0 : Math.floor(Math.random() * 2);
+    this.pendingGarbage.push({ colors: colors.slice(), cols: base.map((c) => (c + shift) % COLS) });
+  }
+
+  _spawnIncomingGarbage() {
+    const g = this.pendingGarbage.shift();
+    if (!g) { this._startThrow(); return; }
+    this.sfx('garbage');
+    for (let i = 0; i < g.colors.length; i++) {
+      const col = g.cols[i];
+      if (!this.grid[0][col]) {
+        this.grid[0][col] = { type: 'pill', color: g.colors[i], linkId: 0, born: this.frame, fell: this.frame, fromTop: true };
+      }
+    }
+    this.state = 'CASCADING';
+    this.stateTimer = CASCADE_STEP_FRAMES;
+  }
+}
+
+// ============================================================================
+// 03 — CPU AI: greedy lookahead (simulates every drop + cascades)
+// ============================================================================
+function simulateDrop(game, x, rot) {
+  const a = game.active;
+  if (!game._canPlace(x, a.y, rot)) return null;
+  let y = a.y;
+  while (game._canPlace(x, y + 1, rot)) y++;
+
+  const grid = cloneGrid(game.grid);
+  const cells = game.getActiveCells({ x, y, rot, cA: a.cA, cB: a.cB });
+  let placed = 0;
+  for (const c of cells) {
+    if (c.y >= 0 && c.y < ROWS) { grid[c.y][c.x] = { type: 'pill', color: c.color, linkId: 777777 }; placed++; }
+  }
+  if (placed === 1) for (const c of cells) if (c.y >= 0) grid[c.y][c.x].linkId = 0;
+
+  let viruses = 0, lines = 0, chain = 0;
+  for (let guard = 0; guard < 40; guard++) {
+    const m = findMatches(grid);
+    if (!m.list.length) break;
+    chain++; lines += m.linesFound;
+    const broken = new Set();
+    for (const it of m.list) {
+      if (it.cell.type === 'virus') viruses++;
+      if (it.cell.linkId) broken.add(it.cell.linkId);
+      grid[it.r][it.c] = null;
+    }
+    for (let r = 0; r < ROWS; r++) {
+      for (let c = 0; c < COLS; c++) {
+        const cell = grid[r][c];
+        if (cell && cell.linkId && broken.has(cell.linkId)) cell.linkId = 0;
+      }
+    }
+    for (let g2 = 0; g2 < 40 && stepGravity(grid, 0); g2++) { /* settle */ }
+  }
+
+  let maxH = 0, holes = 0, bump = 0, prevH = -1;
+  for (let c = 0; c < COLS; c++) {
+    let h = 0, seen = false;
+    for (let r = 0; r < ROWS; r++) {
+      if (grid[r][c]) { if (!seen) h = ROWS - r; seen = true; } else if (seen) holes++;
+    }
+    if (h > maxH) maxH = h;
+    if (prevH >= 0) bump += Math.abs(h - prevH);
+    prevH = h;
+  }
+
+  let value = viruses * 40 + lines * 6 + chain * 10 - maxH * maxH * 0.35 - holes * 9 - bump * 0.9;
+  if (game.is2P && lines >= 2) value += 28;
+  if (grid[0][3] || grid[0][4]) value -= 5000;
+  for (let c = 2; c <= 5; c++) if (grid[0][c] || grid[1][c]) value -= 6;
+  if (game.virusCount - viruses <= 0) value += 10000;
+  return { value };
+}
+
+class CpuPlayer {
+  constructor(difficulty = 1) {
+    this.plan = null; this.cool = 0; this.dropCool = 0; this.downHold = 0;
+    this.setDifficulty(difficulty);
+  }
+  setDifficulty(d) {
+    this.difficulty = d;
+    const P = [{ delay: 9, soft: 12, err: 0.25 }, { delay: 5, soft: 5, err: 0.08 }, { delay: 2, soft: 0, err: 0 }][d] || { delay: 5, soft: 5, err: 0.08 };
+    this.delay = P.delay; this.soft = P.soft; this.err = P.err;
+  }
+  reset() { this.plan = null; this.cool = 0; this.dropCool = 0; this.downHold = 0; }
+
+  computePlan(game) {
+    const opts = [];
+    let best = null;
+    for (let rot = 0; rot < 4; rot++) {
+      for (let x = 0; x < COLS; x++) {
+        const res = simulateDrop(game, x, rot);
+        if (!res) continue;
+        const o = { x, rot, value: res.value };
+        opts.push(o);
+        if (!best || o.value > best.value) best = o;
+      }
+    }
+    if (best && Math.random() < this.err && opts.length) best = opts[Math.floor(Math.random() * opts.length)];
+    return best;
+  }
+
+  update(game) {
+    const inp = { left: false, right: false, down: false, rotCWPressed: false, rotCCWPressed: false };
+    if (game.state !== 'ACTIVE' || !game.active) { this.plan = null; this.downHold = 0; return inp; }
+    if (!this.plan) { this.plan = this.computePlan(game); this.cool = this.delay; }
+    if (this.downHold > 0) { this.downHold--; inp.down = true; }
+    if (this.cool > 0) { this.cool--; return inp; }
+
+    const p = game.active, plan = this.plan;
+    if (!plan) {
+      inp.down = true;
+    } else if (p.rot !== plan.rot) {
+      inp.rotCWPressed = true;
+      this.cool = this.delay;
+    } else if (p.x < plan.x) {
+      inp.right = true; this.cool = this.delay;
+    } else if (p.x > plan.x) {
+      inp.left = true; this.cool = this.delay;
+    } else if (this.soft === 0) {
+      inp.down = true;
+    } else if (--this.dropCool <= 0) {
+      this.dropCool = this.soft; this.downHold = 2; inp.down = true;
+    }
+    return inp;
+  }
+}
+
+// ============================================================================
+// 04 — RENDERER 3D: lab, glass bottles, characters, particles, post-processing
+// ============================================================================
+const CELL = 0.92;
+const BOARD_W = COLS * CELL;
+const BOARD_H = ROWS * CELL;
+const HALF_W = BOARD_W / 2;
+const HALF_H = BOARD_H / 2;
+
+function makeStudioEnv(renderer) {
+  const pmrem = new THREE.PMREMGenerator(renderer);
+  const envScene = new THREE.Scene();
+  envScene.background = new THREE.Color(0x0c1428);
+  const panels = [
+    { pos: [0, 12, 4], scale: [18, 8, 1], color: 0xeef6ff, intensity: 2.2 },
+    { pos: [-14, 4, 6], scale: [1, 12, 12], color: 0x38d9ff, intensity: 1.6 },
+    { pos: [14, 4, 6], scale: [1, 12, 12], color: 0xffc857, intensity: 1.4 },
+    { pos: [0, -10, 4], scale: [18, 1, 12], color: 0x1a2a55, intensity: 0.8 },
+  ];
+  for (const p of panels) {
+    const m = new THREE.Mesh(
+      new THREE.BoxGeometry(1, 1, 1),
+      new THREE.MeshBasicMaterial({ color: new THREE.Color(p.color).multiplyScalar(p.intensity) })
+    );
+    m.position.set(...p.pos); m.scale.set(...p.scale);
+    envScene.add(m);
+  }
+  const rt = pmrem.fromScene(envScene, 0.04);
+  pmrem.dispose();
+  return rt.texture;
+}
+
+function makeGlowTexture() {
+  const c = document.createElement('canvas'); c.width = c.height = 128;
+  const g = c.getContext('2d');
+  const grd = g.createRadialGradient(64, 64, 0, 64, 64, 64);
+  grd.addColorStop(0, 'rgba(255,255,255,1)');
+  grd.addColorStop(0.25, 'rgba(255,255,255,0.55)');
+  grd.addColorStop(0.6, 'rgba(255,255,255,0.12)');
+  grd.addColorStop(1, 'rgba(255,255,255,0)');
+  g.fillStyle = grd; g.fillRect(0, 0, 128, 128);
+  const t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.SRGBColorSpace;
+  return t;
+}
+
+function createAssetLibrary() {
+  const pillMats = COLOR_HEX.map((hex) => new THREE.MeshPhysicalMaterial({
+    color: new THREE.Color(hex), roughness: 0.14, metalness: 0.06,
+    clearcoat: 1.0, clearcoatRoughness: 0.07,
+    emissive: new THREE.Color(hex), emissiveIntensity: 0.2,
+  }));
+  const virusMats = COLOR_HEX.map((hex) => new THREE.MeshPhysicalMaterial({
+    color: new THREE.Color(hex), roughness: 0.25, metalness: 0.05,
+    clearcoat: 0.85, clearcoatRoughness: 0.15,
+    emissive: new THREE.Color(hex), emissiveIntensity: 0.38,
+  }));
+  const flashMats = COLOR_HEX.map((hex) => new THREE.MeshBasicMaterial({
+    color: new THREE.Color(hex).lerp(new THREE.Color(0xffffff), 0.75),
+  }));
+  const ghostMats = COLOR_HEX.map((hex) => new THREE.MeshBasicMaterial({
+    color: new THREE.Color(hex), transparent: true, opacity: 0.3, depthWrite: false,
+  }));
+
+  const whiteMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.2 });
+  const darkMat = new THREE.MeshStandardMaterial({ color: 0x101424, roughness: 0.35 });
+  const goldMat = new THREE.MeshStandardMaterial({ color: 0xffd000, roughness: 0.22, metalness: 0.45 });
+
+  const singleGeo = new THREE.SphereGeometry(CELL * 0.42, 18, 14);
+  singleGeo.scale(1.0, 0.96, 0.88);
+
+  // Half capsule extending toward +X: two joined halves form one continuous pill
+  const halfGeo = new THREE.CapsuleGeometry(CELL * 0.39, CELL * 0.32, 8, 16);
+  halfGeo.rotateZ(Math.PI / 2);
+  halfGeo.translate(CELL * 0.16, 0, 0);
+
+  const ringGeo = new THREE.TorusGeometry(CELL * 0.44, CELL * 0.085, 10, 22);
+
+  return { pillMats, virusMats, flashMats, ghostMats, whiteMat, darkMat, goldMat, singleGeo, halfGeo, ringGeo, glowTex: makeGlowTexture() };
+}
+
+// Original 3D microbe characters (0 = Red Pyro, 1 = Blue Cryo, 2 = Yellow Volt)
+function createVirusMesh(colorIdx, lib, scale = 1.0) {
+  const g = new THREE.Group();
+  const bodyMat = lib.virusMats[colorIdx];
+
+  if (colorIdx === 0) {
+    const body = new THREE.Mesh(new THREE.SphereGeometry(0.36, 16, 14), bodyMat);
+    g.add(body);
+    const spikeGeo = new THREE.ConeGeometry(0.11, 0.25, 8);
+    const spikeDirs = [[0, 1, 0], [0.85, 0.55, 0], [-0.85, 0.55, 0], [0.9, -0.35, 0], [-0.9, -0.35, 0], [0, -1, 0]];
+    for (const [dx, dy, dz] of spikeDirs) {
+      const sp = new THREE.Mesh(spikeGeo, bodyMat);
+      sp.position.set(dx * 0.34, dy * 0.34, dz * 0.2);
+      sp.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), new THREE.Vector3(dx, dy, dz).normalize());
+      g.add(sp);
+    }
+    for (const sx of [-1, 1]) {
+      const eye = new THREE.Mesh(new THREE.SphereGeometry(0.085, 10, 10), lib.goldMat);
+      eye.position.set(sx * 0.14, 0.06, 0.31); g.add(eye);
+      const pupil = new THREE.Mesh(new THREE.SphereGeometry(0.045, 8, 8), lib.darkMat);
+      pupil.position.set(sx * 0.14, 0.05, 0.38); g.add(pupil);
+      const brow = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.045, 0.05), lib.darkMat);
+      brow.position.set(sx * 0.14, 0.16, 0.35); brow.rotation.z = sx * -0.38; g.add(brow);
+    }
+    const mouth = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.07, 0.06), lib.whiteMat);
+    mouth.position.set(0, -0.12, 0.33); g.add(mouth);
+  } else if (colorIdx === 1) {
+    const body = new THREE.Mesh(new THREE.DodecahedronGeometry(0.37, 1), bodyMat);
+    body.scale.set(1.05, 0.94, 0.92); g.add(body);
+    for (const sx of [-1, 1]) {
+      const horn = new THREE.Mesh(new THREE.CapsuleGeometry(0.055, 0.16, 6, 8), bodyMat);
+      horn.position.set(sx * 0.2, 0.36, 0); horn.rotation.z = sx * -0.35; g.add(horn);
+      const eye = new THREE.Mesh(new THREE.SphereGeometry(0.105, 10, 10), lib.whiteMat);
+      eye.position.set(sx * 0.14, 0.05, 0.31); g.add(eye);
+      const pupil = new THREE.Mesh(new THREE.SphereGeometry(0.052, 8, 8), lib.darkMat);
+      pupil.position.set(sx * 0.14, 0.05, 0.39); g.add(pupil);
+    }
+    const mouth = new THREE.Mesh(new THREE.TorusGeometry(0.08, 0.025, 8, 12, Math.PI), lib.darkMat);
+    mouth.position.set(0, -0.13, 0.34); mouth.rotation.z = Math.PI; g.add(mouth);
+  } else {
+    const body = new THREE.Mesh(new THREE.SphereGeometry(0.35, 16, 14), bodyMat);
+    body.scale.set(0.95, 1.06, 0.92); g.add(body);
+    for (const sx of [-1, 1]) {
+      const ear = new THREE.Mesh(new THREE.ConeGeometry(0.11, 0.28, 4), bodyMat);
+      ear.position.set(sx * 0.24, 0.33, 0); ear.rotation.z = sx * -0.45; g.add(ear);
+      const eye = new THREE.Mesh(new THREE.SphereGeometry(0.09, 10, 10), lib.whiteMat);
+      eye.position.set(sx * 0.13, 0.08, 0.30); g.add(eye);
+      const pupil = new THREE.Mesh(new THREE.SphereGeometry(0.05, 8, 8), lib.darkMat);
+      pupil.position.set(sx * 0.13, 0.08, 0.37); g.add(pupil);
+    }
+    const grin = new THREE.Mesh(new THREE.TorusGeometry(0.11, 0.03, 8, 14, Math.PI), lib.darkMat);
+    grin.position.set(0, -0.08, 0.32); grin.rotation.z = Math.PI; g.add(grin);
+  }
+  g.scale.setScalar(scale);
+  return g;
+}
+
+// Original 3D pharmacist character ("Dr. Vita")
+function createDoctorCharacter(lib, accentHex = 0x2ef2e2) {
+  const root = new THREE.Group();
+  const coatMat = new THREE.MeshPhysicalMaterial({ color: 0xf4f8ff, roughness: 0.32, clearcoat: 0.4 });
+  const scrubMat = new THREE.MeshStandardMaterial({ color: accentHex, roughness: 0.35, emissive: accentHex, emissiveIntensity: 0.18 });
+  const skinMat = new THREE.MeshStandardMaterial({ color: 0xffd1b0, roughness: 0.45 });
+  const hairMat = new THREE.MeshStandardMaterial({ color: 0x263255, roughness: 0.4 });
+  const glassMat = new THREE.MeshPhysicalMaterial({ color: 0x8efcff, roughness: 0.08, metalness: 0.1, clearcoat: 1.0, transparent: true, opacity: 0.85 });
+
+  const torso = new THREE.Mesh(new THREE.CylinderGeometry(0.55, 0.72, 1.55, 16), coatMat);
+  torso.position.y = 0.8; root.add(torso);
+  const scrub = new THREE.Mesh(new THREE.CylinderGeometry(0.35, 0.25, 0.7, 12), scrubMat);
+  scrub.position.set(0, 1.2, 0.34); root.add(scrub);
+  const steth = new THREE.Mesh(new THREE.TorusGeometry(0.42, 0.045, 8, 20, Math.PI * 1.25), lib.darkMat);
+  steth.position.set(0, 1.42, 0.3); steth.rotation.set(0.5, 0, Math.PI * 0.875); root.add(steth);
+  for (const by of [0.75, 1.0]) {
+    const btn = new THREE.Mesh(new THREE.SphereGeometry(0.05, 8, 8), scrubMat);
+    btn.position.set(0.02, by, 0.63); root.add(btn);
+  }
+
+  const head = new THREE.Group();
+  head.position.set(0, 2.08, 0);
+  head.add(new THREE.Mesh(new THREE.SphereGeometry(0.62, 20, 18), skinMat));
+  const hair = new THREE.Mesh(new THREE.SphereGeometry(0.64, 18, 14, 0, Math.PI * 2, 0, Math.PI * 0.56), hairMat);
+  hair.position.y = 0.08; head.add(hair);
+  const band = new THREE.Mesh(new THREE.TorusGeometry(0.62, 0.06, 8, 24), scrubMat);
+  band.rotation.x = Math.PI / 2; band.position.y = 0.24; head.add(band);
+  const mirror = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.24, 0.08, 18), glassMat);
+  mirror.rotation.x = Math.PI / 2; mirror.position.set(0, 0.3, 0.62); head.add(mirror);
+  for (const sx of [-1, 1]) {
+    const e = new THREE.Mesh(new THREE.SphereGeometry(0.085, 10, 10), lib.darkMat);
+    e.position.set(sx * 0.21, -0.02, 0.56); head.add(e);
+    const glint = new THREE.Mesh(new THREE.SphereGeometry(0.03, 8, 8), lib.whiteMat);
+    glint.position.set(sx * 0.19, 0.01, 0.63); head.add(glint);
+  }
+  const smile = new THREE.Mesh(new THREE.TorusGeometry(0.13, 0.025, 8, 14, Math.PI), lib.darkMat);
+  smile.position.set(0, -0.2, 0.56); smile.rotation.z = Math.PI; head.add(smile);
+  root.add(head);
+
+  const throwArm = new THREE.Group();
+  throwArm.position.set(-0.68, 1.38, 0.15);
+  const armMesh = new THREE.Mesh(new THREE.CapsuleGeometry(0.17, 0.55, 8, 12), coatMat);
+  armMesh.position.set(-0.28, 0.15, 0.12); armMesh.rotation.z = 1.0; throwArm.add(armMesh);
+  const glove = new THREE.Mesh(new THREE.SphereGeometry(0.21, 12, 12), scrubMat);
+  glove.position.set(-0.58, 0.32, 0.2); throwArm.add(glove);
+
+  const handPill = new THREE.Group();
+  handPill.position.set(-0.62, 0.68, 0.25);
+  const hpLeft = new THREE.Mesh(lib.halfGeo, lib.pillMats[0]); hpLeft.position.x = -0.36;
+  const hpRight = new THREE.Mesh(lib.halfGeo, lib.pillMats[1]); hpRight.rotation.z = Math.PI; hpRight.position.x = 0.36;
+  handPill.add(hpLeft, hpRight); handPill.scale.setScalar(0.85);
+  throwArm.add(handPill);
+  root.add(throwArm);
+
+  const rightArm = new THREE.Mesh(new THREE.CapsuleGeometry(0.16, 0.55, 8, 12), coatMat);
+  rightArm.position.set(0.7, 1.0, 0.08); rightArm.rotation.z = -0.35; root.add(rightArm);
+
+  const ped = new THREE.Mesh(
+    new THREE.CylinderGeometry(1.15, 1.35, 0.45, 24),
+    new THREE.MeshStandardMaterial({ color: 0x162344, roughness: 0.35, metalness: 0.4 })
+  );
+  ped.position.y = -0.22; root.add(ped);
+  const pedGlow = new THREE.Mesh(new THREE.TorusGeometry(1.17, 0.05, 8, 32), scrubMat);
+  pedGlow.rotation.x = Math.PI / 2; pedGlow.position.y = 0.02; root.add(pedGlow);
+
+  return { root, head, throwArm, handPill, hpLeft, hpRight };
+}
+
+// Instanced additive particle pool
+class ParticleSystem {
+  constructor(capacity = 600) {
+    this.cap = capacity;
+    this.mesh = new THREE.InstancedMesh(
+      new THREE.IcosahedronGeometry(0.1, 1),
+      new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false }),
+      capacity
+    );
+    this.mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+    this.mesh.frustumCulled = false;
+    this.mesh.count = 0;
+    this.p = [];
+    this.dummy = new THREE.Object3D();
+    this.col = new THREE.Color();
+    for (let i = 0; i < capacity; i++) this.mesh.setColorAt(i, this.col.set(0xffffff));
+  }
+  emit(x, y, z, vx, vy, vz, life, size, color, gravity = 9, drag = 0) {
+    if (this.p.length >= this.cap) return;
+    this.p.push({ x, y, z, vx, vy, vz, life, max: life, size, color, g: gravity, drag });
+  }
+  clear() { this.p.length = 0; this.mesh.count = 0; }
+  update(dt) {
+    const ps = this.p;
+    for (let i = ps.length - 1; i >= 0; i--) {
+      const q = ps[i];
+      q.life -= dt;
+      if (q.life <= 0) { ps[i] = ps[ps.length - 1]; ps.pop(); continue; }
+      q.vy -= q.g * dt;
+      if (q.drag) { const k = Math.max(0, 1 - q.drag * dt); q.vx *= k; q.vy *= k; q.vz *= k; }
+      q.x += q.vx * dt; q.y += q.vy * dt; q.z += q.vz * dt;
+    }
+    const n = Math.min(ps.length, this.cap), d = this.dummy;
+    for (let i = 0; i < n; i++) {
+      const q = ps[i];
+      const k = q.life / q.max;
+      d.position.set(q.x, q.y, q.z);
+      d.scale.setScalar(q.size * (k < 0.5 ? k * 2 : 1));
+      d.updateMatrix();
+      this.mesh.setMatrixAt(i, d.matrix);
+      this.mesh.setColorAt(i, this.col.setHex(q.color));
+    }
+    this.mesh.count = n;
+    this.mesh.instanceMatrix.needsUpdate = true;
+    if (this.mesh.instanceColor) this.mesh.instanceColor.needsUpdate = true;
+  }
+}
+
+class BottleView3D {
+  constructor(lib, accentHex, mini = false, doctorSide = 1) {
+    this.lib = lib;
+    this.doctorSide = doctorSide;
+    this.group = new THREE.Group();
+    this.shake = 0;
+    this.danger = 0;
+    this.project = null;
+    this._clearing = new Set();
+
+    // Backplate: dark calibration grid with beat pulse + danger glow
+    this.backMat = new THREE.ShaderMaterial({
+      uniforms: { uTime: { value: 0 }, uBeat: { value: 0 }, uDanger: { value: 0 }, uAccent: { value: new THREE.Color(accentHex) } },
+      vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
+      fragmentShader: `
+        uniform float uTime; uniform float uBeat; uniform float uDanger; uniform vec3 uAccent;
+        varying vec2 vUv;
+        void main(){
+          vec2 p = vUv * vec2(${COLS}.0, ${ROWS}.0);
+          vec2 d = abs(fract(p + 0.5) - 0.5);
+          vec2 fw = fwidth(p);
+          vec2 a = 1.0 - smoothstep(vec2(0.0), fw * 1.6, d);
+          float grid = max(a.x, a.y);
+          vec3 col = mix(vec3(0.016, 0.03, 0.075), vec3(0.03, 0.065, 0.15), vUv.y);
+          float glow = 1.0 - smoothstep(0.0, 0.8, length((vUv - vec2(0.5, 0.42)) * vec2(1.0, 1.5)));
+          col += uAccent * glow * (0.045 + 0.05 * uBeat);
+          col = mix(col, uAccent * 0.6, grid * 0.2);
+          float pulse = 0.55 + 0.45 * sin(uTime * 9.0);
+          col += vec3(1.0, 0.07, 0.13) * uDanger * smoothstep(0.3, 1.0, vUv.y) * (0.22 + 0.3 * pulse);
+          gl_FragColor = vec4(col, 1.0);
+          #include <tonemapping_fragment>
+          #include <colorspace_fragment>
+        }`
+    });
+    const backplate = new THREE.Mesh(new THREE.PlaneGeometry(BOARD_W + 0.12, BOARD_H + 0.12), this.backMat);
+    backplate.position.z = -0.5;
+    this.group.add(backplate);
+
+    // Glass bottle body
+    const glassMat = new THREE.MeshPhysicalMaterial({
+      color: 0xc8e8ff, roughness: 0.07, metalness: 0.1, clearcoat: 1.0,
+      transparent: true, opacity: 0.36, emissive: new THREE.Color(accentHex), emissiveIntensity: 0.14,
+    });
+    const rimMat = new THREE.MeshPhysicalMaterial({
+      color: 0xe6f4ff, roughness: 0.12, metalness: 0.35, clearcoat: 1.0,
+      emissive: new THREE.Color(accentHex), emissiveIntensity: 0.32,
+    });
+    const wallThick = 0.26, wallDepth = 1.08;
+    const leftWall = new THREE.Mesh(new THREE.BoxGeometry(wallThick, BOARD_H + wallThick, wallDepth), glassMat);
+    leftWall.position.set(-HALF_W - wallThick / 2, 0, 0);
+    const rightWall = new THREE.Mesh(new THREE.BoxGeometry(wallThick, BOARD_H + wallThick, wallDepth), glassMat);
+    rightWall.position.set(HALF_W + wallThick / 2, 0, 0);
+    const botWall = new THREE.Mesh(new THREE.BoxGeometry(BOARD_W + wallThick * 2, wallThick * 1.4, wallDepth + 0.1), rimMat);
+    botWall.position.set(0, -HALF_H - wallThick * 0.7, 0);
+
+    const shoulderW = 3 * CELL + wallThick;
+    const leftShoulder = new THREE.Mesh(new THREE.BoxGeometry(shoulderW, wallThick, wallDepth), rimMat);
+    leftShoulder.position.set(-HALF_W - wallThick + shoulderW / 2, HALF_H + wallThick / 2, 0);
+    const rightShoulder = new THREE.Mesh(new THREE.BoxGeometry(shoulderW, wallThick, wallDepth), rimMat);
+    rightShoulder.position.set(HALF_W + wallThick - shoulderW / 2, HALF_H + wallThick / 2, 0);
+
+    const neckH = 1.15, neckX = CELL + wallThick / 2;
+    const neckL = new THREE.Mesh(new THREE.BoxGeometry(wallThick, neckH, wallDepth), glassMat);
+    neckL.position.set(-neckX, HALF_H + wallThick + neckH / 2, 0);
+    const neckR = new THREE.Mesh(new THREE.BoxGeometry(wallThick, neckH, wallDepth), glassMat);
+    neckR.position.set(neckX, HALF_H + wallThick + neckH / 2, 0);
+    const lip = new THREE.Mesh(new THREE.TorusGeometry(CELL * 1.24, 0.16, 12, 28), rimMat);
+    lip.rotation.x = Math.PI / 2; lip.scale.set(1.02, 0.56, 1.0);
+    lip.position.set(0, HALF_H + wallThick + neckH + 0.08, 0);
+    this.group.add(leftWall, rightWall, botWall, leftShoulder, rightShoulder, neckL, neckR, lip);
+
+    // Front glass pane with moving specular streaks
+    this.glassMat = new THREE.ShaderMaterial({
+      uniforms: { uTime: { value: 0 }, uAccent: { value: new THREE.Color(accentHex) } },
+      transparent: true, depthWrite: false,
+      vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
+      fragmentShader: `
+        uniform float uTime; uniform vec3 uAccent; varying vec2 vUv;
+        void main(){
+          float s = vUv.x * 0.8 + vUv.y;
+          float w = 0.035 * sin(uTime * 0.35);
+          float st1 = smoothstep(0.05, 0.0, abs(s - 0.72 - w));
+          float st2 = smoothstep(0.022, 0.0, abs(s - 0.86 - w));
+          float edge = smoothstep(0.42, 0.5, abs(vUv.x - 0.5)) + smoothstep(0.47, 0.5, abs(vUv.y - 0.5));
+          float a = 0.02 + st1 * 0.085 + st2 * 0.06 + edge * 0.15;
+          gl_FragColor = vec4(mix(vec3(0.8, 0.93, 1.0), uAccent, 0.25), a);
+          #include <tonemapping_fragment>
+          #include <colorspace_fragment>
+        }`
+    });
+    const pane = new THREE.Mesh(new THREE.PlaneGeometry(BOARD_W, BOARD_H), this.glassMat);
+    pane.position.z = 0.57;
+    this.group.add(pane);
+
+    // 8x16 cell slots
+    this.cellsGroup = new THREE.Group();
+    this.group.add(this.cellsGroup);
+    this.slotMeshes = [];
+    for (let r = 0; r < ROWS; r++) {
+      this.slotMeshes[r] = [];
+      for (let c = 0; c < COLS; c++) {
+        const slot = new THREE.Group();
+        const pos = this.cellToLocal(c, r);
+        slot.position.set(pos.x, pos.y, 0);
+        this.cellsGroup.add(slot);
+        const singlePill = new THREE.Mesh(lib.singleGeo, lib.pillMats[0]); singlePill.visible = false;
+        const linkedPill = new THREE.Mesh(lib.halfGeo, lib.pillMats[0]); linkedPill.visible = false;
+        const popRing = new THREE.Mesh(lib.ringGeo, lib.pillMats[0]); popRing.visible = false;
+        slot.add(singlePill, linkedPill, popRing);
+        this.slotMeshes[r][c] = { slot, baseY: pos.y, singlePill, linkedPill, popRing, viruses: [null, null, null], cellRef: null, offY: 0 };
+      }
+    }
+
+    // Active falling capsule (smoothly interpolated)
+    this.activeGroup = new THREE.Group();
+    this.actHalf0 = new THREE.Mesh(lib.halfGeo, lib.pillMats[0]);
+    this.actHalf1 = new THREE.Mesh(lib.halfGeo, lib.pillMats[1]);
+    this.activeGroup.add(this.actHalf0, this.actHalf1);
+    this.activeGroup.visible = false;
+    this.group.add(this.activeGroup);
+    this.smoothPos = [new THREE.Vector3(), new THREE.Vector3()];
+    this.hasSmooth = false;
+
+    // Ghost landing preview
+    this.ghostGroup = new THREE.Group();
+    this.ghost0 = new THREE.Mesh(lib.singleGeo, lib.ghostMats[0]);
+    this.ghost1 = new THREE.Mesh(lib.singleGeo, lib.ghostMats[1]);
+    this.ghostGroup.add(this.ghost0, this.ghost1);
+    this.ghostGroup.visible = false;
+    this.group.add(this.ghostGroup);
+
+    // Thrown capsule arc
+    this.throwGroup = new THREE.Group();
+    this.th0 = new THREE.Mesh(lib.halfGeo, lib.pillMats[0]); this.th0.position.x = -CELL * 0.5;
+    this.th1 = new THREE.Mesh(lib.halfGeo, lib.pillMats[1]); this.th1.rotation.z = Math.PI; this.th1.position.x = CELL * 0.5;
+    this.throwGroup.add(this.th0, this.th1);
+    this.throwGroup.visible = false;
+    this.group.add(this.throwGroup);
+
+    // Incoming garbage warning markers
+    this.warnCones = [];
+    const coneGeo = new THREE.ConeGeometry(0.3, 0.55, 3);
+    const coneMat = new THREE.MeshBasicMaterial({ color: 0xff3355 });
+    for (let i = 0; i < 4; i++) {
+      const cone = new THREE.Mesh(coneGeo, coneMat);
+      cone.rotation.x = Math.PI;
+      cone.visible = false;
+      this.group.add(cone);
+      this.warnCones.push(cone);
+    }
+
+    // Doctor beside the bottle
+    this.doctor = createDoctorCharacter(lib, accentHex);
+    if (mini) {
+      this.doctor.root.scale.set(0.55 * doctorSide, 0.55, 0.55);
+      this.doctor.root.position.set((HALF_W + 1.35) * doctorSide, HALF_H - 0.5, 0.2);
+    } else {
+      this.doctor.root.scale.setScalar(1.05);
+      this.doctor.root.position.set(HALF_W + 3.1, HALF_H - 2.3, 0.4);
+    }
+    this.docBaseY = this.doctor.root.position.y;
+    this.group.add(this.doctor.root);
+
+    // FX: particles + shockwave rings
+    this.particles = new ParticleSystem(600);
+    this.group.add(this.particles.mesh);
+    this.rings = [];
+    const ringGeo2 = new THREE.RingGeometry(0.62, 0.74, 36);
+    for (let i = 0; i < 10; i++) {
+      const mesh = new THREE.Mesh(ringGeo2, new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide }));
+      mesh.visible = false;
+      this.group.add(mesh);
+      this.rings.push({ mesh, t: 0, dur: 0.4 });
+    }
+  }
+
+  cellToLocal(col, row) {
+    return { x: -HALF_W + (col + 0.5) * CELL, y: HALF_H - (row + 0.5) * CELL };
+  }
+
+  reset() {
+    this.particles.clear();
+    for (const r of this.rings) { r.t = 0; r.mesh.visible = false; }
+    for (const row of this.slotMeshes) for (const sm of row) { sm.cellRef = null; sm.offY = 0; }
+    this.shake = 0; this.danger = 0; this.hasSmooth = false;
+  }
+
+  addRing(x, y, color) {
+    const r = this.rings.find((q) => q.t <= 0) || this.rings[0];
+    r.t = r.dur = 0.4;
+    r.mesh.position.set(x, y, 0.3);
+    r.mesh.material.color.setHex(color);
+    r.mesh.visible = true;
+  }
+
+  spawnBurst(col, row, colorIdx, isVirus) {
+    const pos = this.cellToLocal(col, row);
+    const n = isVirus ? 14 : 7;
+    for (let i = 0; i < n; i++) {
+      const ang = (Math.PI * 2 * i) / n + Math.random() * 0.5;
+      const spd = (isVirus ? 3.8 : 2.4) * (0.6 + Math.random() * 0.8);
+      this.particles.emit(pos.x, pos.y, 0.25, Math.cos(ang) * spd, Math.sin(ang) * spd + 1.5, (Math.random() - 0.2) * 3.2, 0.4 + Math.random() * 0.3, isVirus ? 1.1 : 0.8, COLOR_NUM[colorIdx], 9.5, 0.8);
+    }
+    if (isVirus) {
+      this.addRing(pos.x, pos.y, COLOR_NUM[colorIdx]);
+      this.shake = Math.min(0.3, this.shake + 0.1);
+    }
+  }
+
+  celebrate() {
+    const cols = [0xff2e4c, 0x1e90ff, 0xffd000, 0x2ef2e2, 0xffffff];
+    for (let i = 0; i < 110; i++) {
+      this.particles.emit((Math.random() - 0.5) * BOARD_W, HALF_H + Math.random() * 1.5, 0.3, (Math.random() - 0.5) * 7, 3 + Math.random() * 10, (Math.random() - 0.5) * 5, 1.2 + Math.random() * 1.3, 0.8 + Math.random() * 1.0, cols[i % 5], 9, 0.5);
+    }
+    this.shake = 0.2;
+  }
+
+  fail() { this.shake = 0.6; }
+
+  popup(col, row, text, colorIdx) {
+    if (!this.project) return;
+    const p = this.cellToLocal(col, row);
+    const v = this.group.localToWorld(new THREE.Vector3(p.x, p.y, 0.4));
+    const s = this.project(v);
+    const el = document.createElement('div');
+    el.className = 'popup';
+    el.textContent = text;
+    el.style.left = s.x + 'px';
+    el.style.top = s.y + 'px';
+    el.style.color = COLOR_HEX[colorIdx] ?? '#fff';
+    popupsEl.appendChild(el);
+    setTimeout(() => el.remove(), 980);
+  }
+
+  update(game, dt, beatPhase, showGhost, time) {
+    const lib = this.lib;
+    const bounce = Math.sin(beatPhase * Math.PI * 2);
+    const b01 = 0.5 + 0.5 * bounce;
+
+    while (game.lastPopEvents.length > 0) {
+      const ev = game.lastPopEvents.shift();
+      this.spawnBurst(ev.col, ev.row, ev.color, ev.isVirus);
+    }
+    this.particles.update(dt);
+    for (const r of this.rings) {
+      if (r.t <= 0) continue;
+      r.t -= dt;
+      const k = 1 - Math.max(0, r.t) / r.dur;
+      r.mesh.scale.setScalar(0.5 + k * 2.3);
+      r.mesh.material.opacity = (1 - k) * 0.85;
+      if (r.t <= 0) r.mesh.visible = false;
+    }
+
+    const ended = game.state === 'WON' || game.state === 'LOST';
+    const dz = game.isDanger() && !ended ? 1 : 0;
+    this.danger += (dz - this.danger) * Math.min(1, dt * 5);
+    this.backMat.uniforms.uDanger.value = this.danger;
+    this.backMat.uniforms.uTime.value = time;
+    this.backMat.uniforms.uBeat.value = b01;
+    this.glassMat.uniforms.uTime.value = time;
+
+    if (this.shake > 0.001) {
+      this.cellsGroup.position.set((Math.random() - 0.5) * this.shake, (Math.random() - 0.5) * this.shake, 0);
+      this.shake = Math.max(0, this.shake - dt * 1.2);
+    } else {
+      this.cellsGroup.position.set(0, 0, 0);
+    }
+
+    const clearingSet = this._clearing;
+    clearingSet.clear();
+    for (const item of game.clearingCells) clearingSet.add(item.r * COLS + item.c);
+    const lost = game.state === 'LOST';
+    const panic = game.virusCount > 0 && game.virusCount <= 3 && !lost && !ended;
+    const flash = ((game.stateTimer >> 2) & 1) === 0;
+    const ph = game.stateTimer / CLEAR_PAUSE_FRAMES;
+
+    for (let r = 0; r < ROWS; r++) {
+      const rowArr = this.slotMeshes[r];
+      for (let c = 0; c < COLS; c++) {
+        const sm = rowArr[c];
+        const cell = game.grid[r][c];
+        if (cell !== sm.cellRef) {
+          if (cell && cell.type === 'pill' && game.frame - (cell.fell ?? -99) <= 2) sm.offY = cell.fromTop ? CELL * 2.4 : CELL;
+          sm.cellRef = cell;
+        }
+        if (sm.offY > 0) sm.offY = Math.max(0, sm.offY - CELL * dt * 15);
+        sm.slot.position.y = sm.baseY + sm.offY;
+
+        sm.singlePill.visible = false;
+        sm.linkedPill.visible = false;
+        sm.popRing.visible = false;
+        for (let i = 0; i < 3; i++) if (sm.viruses[i]) sm.viruses[i].visible = false;
+        if (!cell) continue;
+
+        const clearing = clearingSet.has(r * COLS + c);
+        const age = game.frame - (cell.born ?? -99);
+        let scale = age >= 0 && age < 9 ? 1 + 0.2 * (1 - age / 9) : 1;
+
+        if (clearing) {
+          scale = 1 + 0.22 * Math.sin(ph * Math.PI);
+          sm.popRing.visible = true;
+          sm.popRing.material = lib.pillMats[cell.color];
+          sm.popRing.scale.setScalar(0.9 + (1 - ph) * 0.55);
+          sm.popRing.rotation.z = game.stateTimer * 0.22;
+        }
+
+        if (cell.type === 'virus') {
+          let vm = sm.viruses[cell.color];
+          if (!vm) { vm = sm.viruses[cell.color] = createVirusMesh(cell.color, lib, 1.05); sm.slot.add(vm); }
+          vm.visible = true;
+          const b = Math.sin(beatPhase * Math.PI * 2 + cell.phase);
+          let sx = 1.05 + b * 0.07, sy = 1.05 - b * 0.07, rz = 0, ry = Math.sin(beatPhase * Math.PI + cell.phase) * 0.22;
+          if (clearing) { rz = Math.sin(game.stateTimer * 1.9) * 0.35; sx = sy = 1.3; }
+          else if (lost) { const l = Math.abs(Math.sin(time * 7 + cell.phase)); sy = 1.05 + l * 0.24; sx = 1.05 - l * 0.06; rz = Math.sin(time * 5 + cell.phase) * 0.2; }
+          else if (panic) { rz = Math.sin(time * 26 + cell.phase) * 0.13; }
+          vm.scale.set(sx, sy, 1.05);
+          vm.rotation.set(0, ry, rz);
+        } else {
+          let linkAngle = null;
+          if (cell.linkId) {
+            const g = game.grid;
+            if (c + 1 < COLS && g[r][c + 1] && g[r][c + 1].linkId === cell.linkId) linkAngle = 0;
+            else if (c > 0 && g[r][c - 1] && g[r][c - 1].linkId === cell.linkId) linkAngle = Math.PI;
+            else if (r > 0 && g[r - 1][c] && g[r - 1][c].linkId === cell.linkId) linkAngle = Math.PI / 2;
+            else if (r + 1 < ROWS && g[r + 1][c] && g[r + 1][c].linkId === cell.linkId) linkAngle = -Math.PI / 2;
+          }
+          const mat = (clearing && flash) ? lib.flashMats[cell.color] : lib.pillMats[cell.color];
+          if (linkAngle !== null) {
+            sm.linkedPill.visible = true;
+            sm.linkedPill.material = mat;
+            sm.linkedPill.rotation.z = linkAngle;
+            sm.linkedPill.scale.setScalar(scale);
+          } else {
+            sm.singlePill.visible = true;
+            sm.singlePill.material = mat;
+            sm.singlePill.scale.setScalar(scale);
+          }
+        }
+      }
+    }
+
+    // Active falling capsule
+    if (game.state === 'ACTIVE' && game.active) {
+      const cells = game.getActiveCells(game.active);
+      const p0 = this.cellToLocal(cells[0].x, cells[0].y);
+      const p1 = this.cellToLocal(cells[1].x, cells[1].y);
+      const t0 = new THREE.Vector3(p0.x, p0.y, 0.04);
+      const t1 = new THREE.Vector3(p1.x, p1.y, 0.04);
+      if (!this.hasSmooth) { this.smoothPos[0].copy(t0); this.smoothPos[1].copy(t1); this.hasSmooth = true; }
+      else {
+        const k = Math.min(1, dt * 28);
+        this.smoothPos[0].lerp(t0, k); this.smoothPos[1].lerp(t1, k);
+      }
+      this.activeGroup.visible = true;
+      this.actHalf0.material = lib.pillMats[cells[0].color];
+      this.actHalf1.material = lib.pillMats[cells[1].color];
+      this.actHalf0.position.copy(this.smoothPos[0]);
+      this.actHalf1.position.copy(this.smoothPos[1]);
+      const angle = Math.atan2(p1.y - p0.y, p1.x - p0.x);
+      this.actHalf0.rotation.z = angle;
+      this.actHalf1.rotation.z = angle + Math.PI;
+
+      if (showGhost) {
+        const gc = game.getGhostCells();
+        if (gc.length === 2) {
+          const gp0 = this.cellToLocal(gc[0].x, gc[0].y);
+          const gp1 = this.cellToLocal(gc[1].x, gc[1].y);
+          const pulse = 1 + 0.06 * Math.sin(time * 7);
+          this.ghost0.position.set(gp0.x, gp0.y, -0.15);
+          this.ghost1.position.set(gp1.x, gp1.y, -0.15);
+          this.ghost0.material = lib.ghostMats[gc[0].color];
+          this.ghost1.material = lib.ghostMats[gc[1].color];
+          this.ghost0.scale.setScalar(pulse); this.ghost1.scale.setScalar(pulse);
+          this.ghostGroup.visible = true;
+        }
+      } else {
+        this.ghostGroup.visible = false;
+      }
+    } else {
+      this.activeGroup.visible = false;
+      this.ghostGroup.visible = false;
+      this.hasSmooth = false;
+    }
+
+    // Doctor + parabolic throw
+    const doc = this.doctor;
+    doc.hpLeft.material = lib.pillMats[game.nextPill[0]];
+    doc.hpRight.material = lib.pillMats[game.nextPill[1]];
+    if (game.state === 'WON') {
+      this.throwGroup.visible = false;
+      doc.root.position.y = this.docBaseY + Math.abs(bounce) * 0.45;
+      doc.head.rotation.set(0, 0, Math.sin(time * 9) * 0.12);
+      doc.throwArm.rotation.z = 0.9 + Math.sin(time * 12) * 0.35;
+      doc.handPill.visible = false;
+    } else if (game.state === 'LOST') {
+      this.throwGroup.visible = false;
+      doc.root.position.y = this.docBaseY;
+      doc.head.rotation.set(0.5, 0, Math.sin(time * 2) * 0.08);
+      doc.throwArm.rotation.z = -0.85;
+      doc.handPill.visible = false;
+    } else {
+      doc.root.position.y = this.docBaseY + Math.abs(bounce) * 0.06;
+      doc.head.rotation.set(0, 0, bounce * 0.06);
+      if (game.state === 'THROWING') {
+        const t = game.throwProgress;
+        const startX = doc.root.position.x - 0.8 * this.doctorSide;
+        const startY = doc.root.position.y + 1.8 * Math.abs(doc.root.scale.y);
+        const endPos = this.cellToLocal(3.5, 0);
+        this.throwGroup.visible = true;
+        this.th0.material = lib.pillMats[game.throwPill[0]];
+        this.th1.material = lib.pillMats[game.throwPill[1]];
+        this.throwGroup.position.set(
+          THREE.MathUtils.lerp(startX, endPos.x, t),
+          THREE.MathUtils.lerp(startY, endPos.y, t) + Math.sin(t * Math.PI) * 3.4,
+          0.25
+        );
+        this.throwGroup.rotation.z = t * Math.PI * 2;
+        doc.throwArm.rotation.z = -0.7 + Math.sin(t * Math.PI) * 1.25;
+        doc.handPill.visible = t > 0.5;
+      } else {
+        this.throwGroup.visible = false;
+        doc.throwArm.rotation.z = bounce * 0.09;
+        doc.handPill.visible = true;
+      }
+    }
+
+    // Garbage warning markers
+    const pg = game.pendingGarbage[0];
+    for (let i = 0; i < this.warnCones.length; i++) {
+      const cone = this.warnCones[i];
+      if (pg && i < pg.cols.length && !ended) {
+        const p = this.cellToLocal(pg.cols[i], 0);
+        cone.visible = true;
+        cone.position.set(p.x, HALF_H + 0.75 + Math.sin(time * 9 + i) * 0.13, 0.35);
+        cone.rotation.y = time * 3;
+      } else {
+        cone.visible = false;
+      }
+    }
+  }
+}
+
+// 3D magnifying petri dish (1P showcase)
+class MagnifyingDish3D {
+  constructor(lib) {
+    this.group = new THREE.Group();
+    const rim = new THREE.Mesh(
+      new THREE.TorusGeometry(2.35, 0.22, 16, 40),
+      new THREE.MeshStandardMaterial({ color: 0x324b82, roughness: 0.25, metalness: 0.7 })
+    );
+    this.group.add(rim);
+    const dishBack = new THREE.Mesh(
+      new THREE.CircleGeometry(2.25, 36),
+      new THREE.MeshPhysicalMaterial({ color: 0x0b1a36, roughness: 0.25, clearcoat: 1.0, transparent: true, opacity: 0.9 })
+    );
+    dishBack.position.z = -0.25;
+    this.group.add(dishBack);
+    const glow = new THREE.Sprite(new THREE.SpriteMaterial({ map: lib.glowTex, color: 0x2a6cff, transparent: true, opacity: 0.35, blending: THREE.AdditiveBlending, depthWrite: false }));
+    glow.scale.setScalar(7.5); glow.position.z = -0.4;
+    this.group.add(glow);
+    const handle = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.24, 0.3, 2.4, 14),
+      new THREE.MeshStandardMaterial({ color: 0x20325a, roughness: 0.35, metalness: 0.6 })
+    );
+    handle.position.set(-2.1, -2.5, -0.1); handle.rotation.z = -0.68;
+    this.group.add(handle);
+
+    this.viruses = [createVirusMesh(0, lib, 1.55), createVirusMesh(1, lib, 1.55), createVirusMesh(2, lib, 1.55)];
+    this.viruses.forEach((v) => this.group.add(v));
+    this.orbitAngle = 0;
+  }
+
+  update(game, dt, beatPhase) {
+    this.orbitAngle += dt * (game.state === 'LOST' ? 0.1 : 0.65);
+    for (let i = 0; i < 3; i++) {
+      const v = this.viruses[i];
+      const alive = game.virusByColor[i] > 0;
+      v.visible = alive;
+      if (!alive) continue;
+      const ang = this.orbitAngle + (i * Math.PI * 2) / 3;
+      const flinch = game.flinchColors[i] > 0;
+      const bounce = Math.sin(beatPhase * Math.PI * 2 + i * 2.1);
+      v.position.set(Math.cos(ang) * 1.15, Math.sin(ang) * 1.15 + (flinch ? 0.3 : bounce * 0.12), 0.35);
+      if (flinch) {
+        v.rotation.z = Math.sin(game.flinchColors[i] * 1.4) * 0.45;
+        v.scale.setScalar(1.75);
+      } else {
+        v.rotation.z = 0;
+        v.rotation.y = Math.sin(beatPhase * Math.PI + i) * 0.35;
+        const s = 1.55 + (game.state === 'LOST' ? Math.abs(bounce) * 0.25 : bounce * 0.08);
+        v.scale.set(s, 3.1 - s, 1.55);
+      }
+    }
+  }
+}
+
+function createHelix(colorA, colorB) {
+  const g = new THREE.Group();
+  const N = 26, R = 1.5, H = 17, turns = 3;
+  const sph = new THREE.InstancedMesh(new THREE.SphereGeometry(0.26, 10, 8), new THREE.MeshBasicMaterial({ color: 0xffffff }), N * 2);
+  const rung = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.07, 0.07, 1, 6), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.5 }), N);
+  const d = new THREE.Object3D(), col = new THREE.Color();
+  for (let i = 0; i < N; i++) {
+    const t = i / (N - 1), a = t * turns * Math.PI * 2, y = (t - 0.5) * H;
+    d.rotation.set(0, 0, 0); d.scale.setScalar(1);
+    d.position.set(Math.cos(a) * R, y, Math.sin(a) * R); d.updateMatrix();
+    sph.setMatrixAt(i * 2, d.matrix); sph.setColorAt(i * 2, col.set(colorA));
+    d.position.set(Math.cos(a + Math.PI) * R, y, Math.sin(a + Math.PI) * R); d.updateMatrix();
+    sph.setMatrixAt(i * 2 + 1, d.matrix); sph.setColorAt(i * 2 + 1, col.set(colorB));
+    d.position.set(0, y, 0); d.rotation.set(0, -a, Math.PI / 2); d.scale.set(1, R * 2, 1); d.updateMatrix();
+    rung.setMatrixAt(i, d.matrix); rung.setColorAt(i, col.set(i % 2 ? colorA : colorB).multiplyScalar(0.6));
+  }
+  g.add(sph, rung);
+  return g;
+}
+
+const GradeShader = {
+  uniforms: { tDiffuse: { value: null }, uTime: { value: 0 }, uAberr: { value: 0.02 }, uVig: { value: 0.85 }, uFlash: { value: 0 } },
+  vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
+  fragmentShader: `
+    uniform sampler2D tDiffuse; uniform float uTime; uniform float uAberr; uniform float uVig; uniform float uFlash;
+    varying vec2 vUv;
+    void main(){
+      vec2 d = vUv - 0.5;
+      float r2 = dot(d, d);
+      vec2 off = d * r2 * uAberr;
+      vec3 c;
+      c.r = texture2D(tDiffuse, vUv + off).r;
+      c.g = texture2D(tDiffuse, vUv).g;
+      c.b = texture2D(tDiffuse, vUv - off).b;
+      c *= 1.0 - r2 * uVig;
+      float n = fract(sin(dot(vUv * (1.0 + fract(uTime) * 7.0), vec2(12.9898, 78.233))) * 43758.5453);
+      c += (n - 0.5) * 0.018;
+      c += vec3(1.0, 0.95, 0.9) * uFlash;
+      gl_FragColor = vec4(c, 1.0);
+    }`
+};
+
+class Scene3D {
+  constructor(canvas) {
+    this.canvas = canvas;
+    const coarse = window.matchMedia && window.matchMedia('(pointer: coarse)').matches;
+    this.basePixelRatio = Math.min(window.devicePixelRatio || 1, coarse ? 1.5 : 2);
+    this.pixelRatio = this.basePixelRatio;
+    this.msaa = coarse ? 2 : 4;
+
+    const r = this.renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: false, powerPreference: 'high-performance' });
+    r.setPixelRatio(this.pixelRatio);
+    r.toneMapping = THREE.ACESFilmicToneMapping;
+    r.toneMappingExposure = 1.1;
+
+    this.scene = new THREE.Scene();
+    this.scene.background = new THREE.Color(0x080e20);
+    this.scene.fog = new THREE.FogExp2(0x080e20, 0.014);
+    this.scene.environment = makeStudioEnv(r);
+
+    this.camera = new THREE.PerspectiveCamera(42, 1, 0.1, 140);
+    this.camBase = new THREE.Vector3(0, 0.5, 26);
+    this.camTarget = new THREE.Vector3(0, 0.3, 0);
+    this.trauma = 0;
+    this.mouse = { x: 0, y: 0 };
+    this.elapsed = 0;
+    this.flashV = 0;
+    this.fxOn = true;
+    this.composer = null;
+
+    const amb = new THREE.AmbientLight(0xa8c6ff, 0.65);
+    const key = new THREE.DirectionalLight(0xffffff, 1.6);
+    key.position.set(8, 16, 18);
+    const rimL = new THREE.PointLight(0x2ef2e2, 26, 38);
+    rimL.position.set(-12, 4, 8);
+    const rimR = new THREE.PointLight(0xffb830, 24, 38);
+    rimR.position.set(12, 4, 8);
+    this.scene.add(amb, key, rimL, rimR);
+
+    this.lib = createAssetLibrary();
+
+    // Lab floor with glowing grid
+    this.floorMat = new THREE.ShaderMaterial({
+      transparent: true, depthWrite: false,
+      uniforms: { uTime: { value: 0 } },
+      vertexShader: 'varying vec3 vW; void main(){ vec4 w = modelMatrix * vec4(position, 1.0); vW = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }',
+      fragmentShader: `
+        uniform float uTime; varying vec3 vW;
+        void main(){
+          vec2 p = vW.xz * 0.45;
+          vec2 d = abs(fract(p + 0.5) - 0.5);
+          vec2 fw = fwidth(p);
+          vec2 a = 1.0 - smoothstep(vec2(0.0), fw * 1.8, d);
+          float line = max(a.x, a.y);
+          float fade = exp(-length(vW.xz) * 0.05);
+          float wave = 0.5 + 0.5 * sin(length(vW.xz) * 0.55 - uTime * 1.4);
+          vec3 col = mix(vec3(0.02, 0.04, 0.1), vec3(0.1, 0.75, 0.85), line * (0.35 + 0.35 * wave));
+          gl_FragColor = vec4(col, (0.35 + line * 0.65) * fade);
+          #include <tonemapping_fragment>
+          #include <colorspace_fragment>
+        }`
+    });
+    const floor = new THREE.Mesh(new THREE.PlaneGeometry(90, 60), this.floorMat);
+    floor.rotation.x = -Math.PI / 2;
+    floor.position.y = -HALF_H - 1.25;
+    this.scene.add(floor);
+
+    // Backdrop glow + bokeh + DNA helices
+    const backdrop = new THREE.Sprite(new THREE.SpriteMaterial({ map: this.lib.glowTex, color: 0x1b4f9c, transparent: true, opacity: 0.55, blending: THREE.AdditiveBlending, depthWrite: false }));
+    backdrop.scale.set(46, 46, 1); backdrop.position.set(0, 1, -9);
+    this.scene.add(backdrop);
+
+    this.bgOrbs = [];
+    for (let i = 0; i < 30; i++) {
+      const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: this.lib.glowTex, color: COLOR_NUM[i % 3], transparent: true, opacity: 0.16 + Math.random() * 0.2, blending: THREE.AdditiveBlending, depthWrite: false }));
+      const sc = 0.6 + Math.random() * 1.6;
+      s.scale.set(sc, sc, 1);
+      s.position.set((Math.random() - 0.5) * 40, (Math.random() - 0.5) * 24, -7 - Math.random() * 14);
+      s.userData = { baseY: s.position.y, spd: 0.3 + Math.random() * 0.7, ph: Math.random() * 6.28 };
+      this.scene.add(s);
+      this.bgOrbs.push(s);
+    }
+    this.helices = [createHelix(0x2ef2e2, 0xff4b8b), createHelix(0xffd000, 0x2a7bff)];
+    this.helices[0].position.set(-13.5, 0, -10.5);
+    this.helices[1].position.set(13.5, 0, -10.5);
+    this.scene.add(this.helices[0], this.helices[1]);
+
+    // 1P stage
+    this.stage1P = new THREE.Group();
+    this.bottle1P = new BottleView3D(this.lib, 0x2ef2e2, false, 1);
+    this.dish1P = new MagnifyingDish3D(this.lib);
+    this.dish1P.group.position.set(-7.6, -2.0, 0.2);
+    this.stage1P.add(this.bottle1P.group, this.dish1P.group);
+    this.scene.add(this.stage1P);
+
+    // VS stage
+    this.stage2P = new THREE.Group();
+    this.bottleP1 = new BottleView3D(this.lib, 0x2ef2e2, true, 1);
+    this.bottleP1.group.position.set(-6.4, 0, 0);
+    this.bottleP2 = new BottleView3D(this.lib, 0xffd000, true, -1);
+    this.bottleP2.group.position.set(6.4, 0, 0);
+    const divider = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.06, 0.06, BOARD_H + 3, 10),
+      new THREE.MeshBasicMaterial({ color: 0x2ef2e2, transparent: true, opacity: 0.35 })
+    );
+    divider.position.set(0, 0, -0.5);
+    this.stage2P.add(this.bottleP1.group, this.bottleP2.group, divider);
+    this.stage2P.visible = false;
+    this.scene.add(this.stage2P);
+
+    for (const v of [this.bottle1P, this.bottleP1, this.bottleP2]) v.project = (p) => this.project(p);
+
+    this.mode = '1p';
+    this.resize();
+    window.addEventListener('resize', () => this.resize());
+    window.addEventListener('pointermove', (e) => {
+      this.mouse.x = (e.clientX / Math.max(1, window.innerWidth) - 0.5) * 2;
+      this.mouse.y = (e.clientY / Math.max(1, window.innerHeight) - 0.5) * 2;
+    }, { passive: true });
+  }
+
+  initPost() {
+    if (!PP) return;
+    try {
+      const w = Math.max(1, window.innerWidth), h = Math.max(1, window.innerHeight);
+      const rt = new THREE.WebGLRenderTarget(w, h, { type: THREE.HalfFloatType, samples: this.msaa });
+      const composer = new PP.EffectComposer(this.renderer, rt);
+      composer.setPixelRatio(this.pixelRatio);
+      composer.addPass(new PP.RenderPass(this.scene, this.camera));
+      this.bloom = new PP.UnrealBloomPass(new THREE.Vector2(w, h), 0.5, 0.6, 0.84);
+      composer.addPass(this.bloom);
+      this.grade = new PP.ShaderPass(GradeShader);
+      composer.addPass(this.grade);
+      composer.addPass(new PP.OutputPass());
+      this.composer = composer;
+      this.resize();
+    } catch (e) {
+      console.warn('FX init failed:', e);
+      this.composer = null;
+    }
+  }
+
+  setFx(on) { this.fxOn = on; }
+  setMode(mode) { this.mode = mode; this.stage1P.visible = mode === '1p'; this.stage2P.visible = mode !== '1p'; this.resize(); }
+  bottle(idx) { return this.mode === '1p' ? this.bottle1P : (idx === 0 ? this.bottleP1 : this.bottleP2); }
+  shake(amount) { this.trauma = Math.min(1, this.trauma + amount); }
+  flash(v) { this.flashV = Math.max(this.flashV, v); }
+  resetViews() { this.bottle1P.reset(); this.bottleP1.reset(); this.bottleP2.reset(); this.trauma = 0; }
+
+  project(v) {
+    v.project(this.camera);
+    return { x: (v.x * 0.5 + 0.5) * window.innerWidth, y: (-v.y * 0.5 + 0.5) * window.innerHeight };
+  }
+
+  resize() {
+    const w = Math.max(1, window.innerWidth), h = Math.max(1, window.innerHeight);
+    // Bound fill-rate on huge displays
+    this.pixelRatio = Math.max(0.75, Math.min(this.basePixelRatio, Math.sqrt(3.4e6 / (w * h))));
+    this.renderer.setPixelRatio(this.pixelRatio);
+    this.renderer.setSize(w, h, false);
+    if (this.composer) { this.composer.setPixelRatio(this.pixelRatio); this.composer.setSize(w, h); }
+
+    const aspect = w / h;
+    this.camera.aspect = aspect;
+    const portrait = aspect < 0.85;
+    const touchPad = document.body.classList.contains('touch-pad');
+    const two = this.mode !== '1p';
+
+    let reqH = 20.1, ty = 0.45;
+    if (two) { reqH = 22.6; ty = 1.1; }
+    if (portrait) { reqH = 23.5; ty = 0.0; }
+    else if (touchPad) { reqH = 21.2; ty = 0.3; }
+    const reqW = two ? (portrait ? 17.6 : 27) : (portrait ? 9.8 : 22.5);
+
+    const tanH = Math.tan(THREE.MathUtils.degToRad(this.camera.fov) / 2);
+    const dist = Math.max(reqH / (2 * tanH), reqW / (2 * tanH * aspect));
+    this.camBase.set(0, ty + 0.1, dist);
+    this.camTarget.set(0, ty, 0);
+
+    const wide = !two && !portrait;
+    this.bottle1P.doctor.root.visible = wide;
+    this.dish1P.group.visible = wide;
+    this.bottleP1.doctor.root.visible = !portrait;
+    this.bottleP2.doctor.root.visible = !portrait;
+    this.camera.updateProjectionMatrix();
+  }
+
+  render(games, dt, beatPhase, showGhost) {
+    this.elapsed += dt;
+    const t = this.elapsed;
+
+    for (const o of this.bgOrbs) o.position.y = o.userData.baseY + Math.sin(t * o.userData.spd + o.userData.ph) * 0.8;
+    this.helices[0].rotation.y = t * 0.35;
+    this.helices[1].rotation.y = -t * 0.35 + 1.0;
+    this.floorMat.uniforms.uTime.value = t;
+
+    if (this.mode === '1p' && games[0]) {
+      this.bottle1P.update(games[0], dt, beatPhase, showGhost, t);
+      this.dish1P.update(games[0], dt, beatPhase);
+    } else if (this.mode !== '1p' && games[0] && games[1]) {
+      this.bottleP1.update(games[0], dt, beatPhase, showGhost, t);
+      this.bottleP2.update(games[1], dt, beatPhase, showGhost, t);
+    }
+
+    // Camera: idle sway + mouse parallax + trauma shake
+    this.trauma = Math.max(0, this.trauma - dt * 1.7);
+    const sh = this.trauma * this.trauma * 0.55;
+    const sway = this.mode === '1p' ? 1 : 0.5;
+    this.camera.position.set(
+      this.camBase.x + Math.sin(t * 0.27) * 0.28 * sway + this.mouse.x * 0.5 * sway + (Math.random() - 0.5) * sh,
+      this.camBase.y + Math.cos(t * 0.21) * 0.16 * sway - this.mouse.y * 0.3 * sway + (Math.random() - 0.5) * sh,
+      this.camBase.z
+    );
+    this.camera.lookAt(this.camTarget.x + (Math.random() - 0.5) * sh * 0.4, this.camTarget.y + (Math.random() - 0.5) * sh * 0.4, 0);
+
+    if (this.composer && this.fxOn) {
+      this.flashV = Math.max(0, this.flashV - dt * 1.4);
+      this.grade.uniforms.uTime.value = t;
+      this.grade.uniforms.uFlash.value = this.flashV;
+      this.composer.render(dt);
+    } else {
+      this.renderer.render(this.scene, this.camera);
+    }
+  }
+}
+
+// ============================================================================
+// 05 — INPUT: keyboard (1P / 2P), 2x gamepads, touch
+// ============================================================================
+const safeStorage = (() => {
+  const mem = {};
+  return {
+    get(k, fallback) {
+      try { const v = window.localStorage.getItem(k); return v !== null ? v : fallback; }
+      catch { return k in mem ? mem[k] : fallback; }
+    },
+    set(k, v) {
+      mem[k] = String(v);
+      try { window.localStorage.setItem(k, String(v)); } catch { /* ignore */ }
+    }
+  };
+})();
+
+class InputManager {
+  constructor() {
+    this.keys = new Set();
+    this.keyJust = new Set();
+    this.touchHeld = { left: false, right: false, down: false };
+    this.touchJust = { cw: false, ccw: false };
+    this.padSwap = false;
+    this.prevPadButtons = [[], []];
+    this.prevPadStick = [{ x: 0, y: 0 }, { x: 0, y: 0 }];
+    this.connectedNames = [null, null];
+    this._badgeKey = '';
+
+    window.addEventListener('keydown', (e) => {
+      if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space', 'Enter'].includes(e.code)) e.preventDefault();
+      if (!this.keys.has(e.code)) this.keyJust.add(e.code);
+      this.keys.add(e.code);
+      audio.init();
+    }, { passive: false });
+    window.addEventListener('keyup', (e) => this.keys.delete(e.code));
+    window.addEventListener('blur', () => {
+      this.keys.clear();
+      this.touchHeld.left = this.touchHeld.right = this.touchHeld.down = false;
+    });
+    window.addEventListener('gamepadconnected', () => this.pollPadsMeta());
+    window.addEventListener('gamepaddisconnected', () => this.pollPadsMeta());
+  }
+
+  _getPads() {
+    let raw = [];
+    try { raw = navigator.getGamepads ? Array.from(navigator.getGamepads()) : []; } catch { return [null, null]; }
+    const active = raw.filter((p) => p && p.connected);
+    let p0 = active[0] || null, p1 = active[1] || null;
+    if (this.padSwap) [p0, p1] = [p1, p0];
+    return [p0, p1];
+  }
+
+  pollPadsMeta() {
+    const [p0, p1] = this._getPads();
+    const fmt = (p) => {
+      if (!p) return null;
+      const id = (p.id || '').toUpperCase();
+      return (id.includes('XBOX') || id.includes('MICROSOFT') || id.includes('XINPUT') || id.includes('045E')) ? 'XBOX PAD' : 'GAMEPAD';
+    };
+    this.connectedNames = [fmt(p0), fmt(p1)];
+    const key = this.connectedNames.join('|');
+    if (key !== this._badgeKey) { this._badgeKey = key; updateGamepadBadges(this.connectedNames); }
+    return [p0, p1];
+  }
+
+  rumble(playerIdx, durationMs = 110, weak = 0.35, strong = 0.55) {
+    const pad = this._getPads()[playerIdx];
+    if (!pad || !pad.vibrationActuator || !pad.vibrationActuator.playEffect) return;
+    try {
+      pad.vibrationActuator.playEffect('dual-rumble', { startDelay: 0, duration: durationMs, weakMagnitude: weak, strongMagnitude: strong }).catch(() => {});
+    } catch { /* ignore */ }
+  }
+
+  _readPad(pad, slot) {
+    const res = { left: false, right: false, down: false, up: false, cwJust: false, ccwJust: false, startJust: false, backJust: false, leftJust: false, rightJust: false, upJust: false, downJust: false };
+    if (!pad) {
+      this.prevPadButtons[slot] = [];
+      this.prevPadStick[slot] = { x: 0, y: 0 };
+      return res;
+    }
+    const btn = (i) => !!(pad.buttons[i] && (pad.buttons[i].pressed || pad.buttons[i].value > 0.5));
+    const prev = this.prevPadButtons[slot];
+    const just = (i) => btn(i) && !prev[i];
+
+    const dz = 0.42;
+    const sx = (pad.axes[0] || 0) < -dz ? -1 : (pad.axes[0] || 0) > dz ? 1 : 0;
+    const sy = (pad.axes[1] || 0) < -dz ? -1 : (pad.axes[1] || 0) > dz ? 1 : 0;
+    const ps = this.prevPadStick[slot];
+
+    res.left = btn(14) || sx < 0; res.right = btn(15) || sx > 0;
+    res.down = btn(13) || sy > 0; res.up = btn(12) || sy < 0;
+    res.leftJust = just(14) || (sx < 0 && ps.x >= 0);
+    res.rightJust = just(15) || (sx > 0 && ps.x <= 0);
+    res.downJust = just(13) || (sy > 0 && ps.y <= 0);
+    res.upJust = just(12) || (sy < 0 && ps.y >= 0);
+    res.cwJust = just(0) || just(2) || just(5);     // A / X / RB
+    res.ccwJust = just(1) || just(3) || just(4);    // B / Y / LB
+    res.startJust = just(9);
+    res.backJust = just(8);
+
+    this.prevPadButtons[slot] = pad.buttons.map((b) => !!(b && (b.pressed || b.value > 0.5)));
+    this.prevPadStick[slot] = { x: sx, y: sy };
+    return res;
+  }
+
+  consumeJust() {
+    this.keyJust.clear();
+    this.touchJust.cw = false;
+    this.touchJust.ccw = false;
+  }
+
+  sampleFrame(mode) {
+    const [p0, p1] = this.pollPadsMeta();
+    const gp0 = this._readPad(p0, 0);
+    const gp1 = this._readPad(p1, 1);
+    const k = (c) => this.keys.has(c);
+    const kj = (c) => this.keyJust.has(c);
+
+    const p1In = { left: false, right: false, down: false, rotCWPressed: false, rotCCWPressed: false };
+    const p2In = { left: false, right: false, down: false, rotCWPressed: false, rotCCWPressed: false };
+
+    if (mode !== 'vs') {
+      // 1P / vs CPU: both arrow keys and WASD control P1
+      p1In.left = k('ArrowLeft') || k('KeyA') || gp0.left || this.touchHeld.left;
+      p1In.right = k('ArrowRight') || k('KeyD') || gp0.right || this.touchHeld.right;
+      p1In.down = k('ArrowDown') || k('KeyS') || gp0.down || this.touchHeld.down;
+      p1In.rotCWPressed = kj('KeyX') || kj('KeyK') || kj('ArrowUp') || kj('KeyW') || kj('Space') || gp0.cwJust || this.touchJust.cw;
+      p1In.rotCCWPressed = kj('KeyZ') || kj('KeyJ') || kj('ShiftLeft') || kj('ShiftRight') || gp0.ccwJust || this.touchJust.ccw;
+    } else {
+      p1In.left = k('KeyA') || gp0.left;
+      p1In.right = k('KeyD') || gp0.right;
+      p1In.down = k('KeyS') || gp0.down;
+      p1In.rotCWPressed = kj('KeyW') || kj('KeyF') || kj('KeyE') || gp0.cwJust;
+      p1In.rotCCWPressed = kj('KeyQ') || kj('KeyG') || kj('ShiftLeft') || gp0.ccwJust;
+
+      p2In.left = k('ArrowLeft') || gp1.left;
+      p2In.right = k('ArrowRight') || gp1.right;
+      p2In.down = k('ArrowDown') || gp1.down;
+      p2In.rotCWPressed = kj('ArrowUp') || kj('Period') || kj('Numpad2') || kj('KeyK') || gp1.cwJust;
+      p2In.rotCCWPressed = kj('Comma') || kj('ShiftRight') || kj('Numpad1') || kj('KeyJ') || gp1.ccwJust;
+    }
+
+    const sys = {
+      pauseJust: kj('Escape') || kj('KeyP') || gp0.startJust || gp1.startJust,
+      confirmJust: kj('Enter') || kj('Space') || gp0.cwJust || gp0.startJust || gp1.startJust,
+      backJust: kj('Escape') || gp0.ccwJust || gp0.backJust,
+      muteJust: kj('KeyM'),
+      ghostJust: kj('KeyG') && mode !== 'vs',
+      navUp: kj('ArrowUp') || kj('KeyW') || gp0.upJust,
+      navDown: kj('ArrowDown') || kj('KeyS') || gp0.downJust,
+      navLeft: kj('ArrowLeft') || kj('KeyA') || gp0.leftJust,
+      navRight: kj('ArrowRight') || kj('KeyD') || gp0.rightJust,
+    };
+
+    this.consumeJust();
+    return { p1: p1In, p2: p2In, sys };
+  }
+}
+
+// ============================================================================
+// 06 — APP: states, menus, HUD, main loop
+// ============================================================================
+const canvas = $('game-canvas');
+const scene3d = new Scene3D(canvas);
+const input = new InputManager();
+
+const cfg = Object.assign({ mode: '1p', p1Level: 0, p2Level: 0, p1Speed: 1, p2Speed: 1, cpu: 1, music: 'fever', showGhost: false, fx: true }, (() => {
+  try { return JSON.parse(safeStorage.get('drvita_cfg', '{}')) || {}; } catch { return {}; }
+})());
+if (!['1p', 'vs', 'cpu'].includes(cfg.mode)) cfg.mode = '1p';
+const saveCfg = () => safeStorage.set('drvita_cfg', JSON.stringify(cfg));
+
+let mode = cfg.mode;
+let appState = 'MENU';       // MENU, COUNTDOWN, PLAYING, PAUSED, RESULT
+let pausedFrom = 'PLAYING';
+let games = [];
+let cpu = null;
+let match = { level: [0, 0], speed: [1, 1], score: 0, crowns: [0, 0], round: 1 };
+let topScore = parseInt(safeStorage.get('drvita_top_score', '0'), 10) || 0;
+let dispScore = 0;
+let countdown = 0, countdownStage = -1;
+let endTimer = 0, roundEnd = null, pendingResult = null;
+let resultAction = null, resultShownAt = 0;
+let bannerTimer = 0;
+let dangerOn = false;
+let pausedTrack = 'off';
+const alertTimers = [0, 0];
+const demo = { games: [], cpus: [], timer: 0 };
+const COUNT_FRAMES = 150;
+const STEP = 1 / 60;
+
+const elMenu = $('menu-overlay'), elMenuCard = $('menu-card');
+const elPause = $('pause-overlay'), elResult = $('result-overlay');
+const elHud1P = $('hud-1p'), elHud2P = $('hud-2p');
+const elBanner = $('banner-toast');
+const elCache = {};
+const E = (id) => elCache[id] || (elCache[id] = $(id));
+const textCache = {};
+function setText(id, v) { if (textCache[id] !== v) { textCache[id] = v; E(id).textContent = v; } }
+function setBg(id, v) { const k = 'bg' + id; if (textCache[k] !== v) { textCache[k] = v; E(id).style.background = v; } }
+
+const padNum = (n, d = 6) => String(Math.max(0, Math.floor(n))).padStart(d, '0');
+const pad2 = (n) => padNum(n, 2);
+const isTouch = () => !!(window.matchMedia && window.matchMedia('(pointer: coarse)').matches) || document.body.classList.contains('force-touch');
+
+function showBanner(big, sub = '', duration = 1.45) {
+  $('banner-big').textContent = big;
+  $('banner-sub').textContent = sub;
+  elBanner.classList.add('show');
+  bannerTimer = duration;
+}
+
+function updateGamepadBadges(names) {
+  $('gp1-badge').classList.toggle('connected', !!names[0]);
+  $('gp2-badge').classList.toggle('connected', !!names[1]);
+  $('gp1-label').textContent = names[0] ? `P1: ${names[0]}` : 'P1: КЛАВИАТУРА';
+  $('gp2-label').textContent = names[1] ? `P2: ${names[1]}` : 'P2: КЛАВИАТУРА';
+  $('btn-swap-gp').style.display = (names[0] || names[1]) ? 'inline-block' : 'none';
+}
+
+function syncTouchClass() {
+  document.body.classList.toggle('touch-pad', isTouch() && mode !== 'vs');
+}
+
+// ---------- Menu ----------
+const MODES = ['1p', 'cpu', 'vs'];
+const HINTS = {
+  '1p': '<div><b>Клавиатура:</b> <span class="kbd">←/→</span> или <span class="kbd">A/D</span> — ход · <span class="kbd">↓</span>/<span class="kbd">S</span> — ускорить · <span class="kbd">X</span>/<span class="kbd">↑</span>/<span class="kbd">W</span>/<span class="kbd">Space</span> — поворот ↻ · <span class="kbd">Z</span>/<span class="kbd">Shift</span> — поворот ↺ · <span class="kbd">Esc</span> — пауза</div><div><b>Геймпад Xbox:</b> крестовина/стик — ход · <span class="kbd">A</span>/<span class="kbd">X</span> — ↻ · <span class="kbd">B</span>/<span class="kbd">Y</span> — ↺ · <span class="kbd">Start</span> — пауза</div>',
+  'cpu': '<div><b>Вы (P1):</b> <span class="kbd">←/→</span>/<span class="kbd">A/D</span> — ход · <span class="kbd">↓</span>/<span class="kbd">S</span> — ускорить · <span class="kbd">X</span>/<span class="kbd">↑</span>/<span class="kbd">W</span>/<span class="kbd">Space</span> — ↻ · <span class="kbd">Z</span>/<span class="kbd">Shift</span> — ↺</div><div><b>CPU</b> играет сам: очистите 2+ линии за ход (или цепь), чтобы сбросить мусор в бутылку соперника. До 3 побед.</div>',
+  'vs': '<div><b>P1:</b> <span class="kbd">A/D/S</span> + <span class="kbd">W/F</span> (↻) <span class="kbd">Q/G</span> (↺) &nbsp;|&nbsp; <b>P2:</b> <span class="kbd">←/→/↓</span> + <span class="kbd">↑/.</span> (↻) <span class="kbd">,/RShift</span> (↺)</div><div><b>2× геймпада Xbox:</b> крестовина/стик — ход · <span class="kbd">A</span>/<span class="kbd">X</span> — ↻ · <span class="kbd">B</span>/<span class="kbd">Y</span> — ↺ · <span class="kbd">Start</span> — пауза</div>'
+};
+
+function virusCountFor(lvl) { return Math.min(84, (lvl + 1) * 4); }
+
+function syncMenuUI() {
+  elMenuCard.classList.toggle('mode-vs', mode === 'vs');
+  elMenuCard.classList.toggle('mode-cpu', mode === 'cpu');
+  document.querySelectorAll('.mode-btn').forEach((b) => b.classList.toggle('selected', b.dataset.mode === mode));
+  $('val-p1-level').textContent = `${pad2(cfg.p1Level)} (${virusCountFor(cfg.p1Level)} вирусов)`;
+  $('val-p2-level').textContent = `${pad2(cfg.p2Level)} (${virusCountFor(cfg.p2Level)} вирусов)`;
+  $('inp-p1-level').value = cfg.p1Level;
+  $('inp-p2-level').value = cfg.p2Level;
+  $('val-p1-speed').textContent = SPEED_LABELS_FULL[cfg.p1Speed];
+  $('val-p2-speed').textContent = SPEED_LABELS_FULL[cfg.p2Speed];
+  $('val-cpu').textContent = CPU_LABELS[cfg.cpu];
+  $('val-music').textContent = cfg.music === 'off' ? 'ВЫКЛ' : cfg.music.toUpperCase();
+  const seg = (id, v) => document.querySelectorAll(`#${id} .seg-btn`).forEach((b) => b.classList.toggle('selected', b.dataset.val === String(v)));
+  seg('seg-p1-speed', cfg.p1Speed); seg('seg-p2-speed', cfg.p2Speed); seg('seg-cpu', cfg.cpu); seg('seg-music', cfg.music);
+  $('controls-hint').innerHTML = HINTS[mode];
+  $('gp2-badge').style.display = mode === 'vs' ? '' : 'none';
+}
+
+let menuFocus = 0;
+function menuRows() {
+  const rows = [
+    { el: $('mode-tabs'), left: () => setMode(MODES[(MODES.indexOf(mode) + 2) % 3]), right: () => setMode(MODES[(MODES.indexOf(mode) + 1) % 3]) },
+    { el: $('row-p1-level'), left: () => setLevel('p1Level', -1), right: () => setLevel('p1Level', 1) },
+  ];
+  if (mode === 'vs') rows.push({ el: $('row-p2-level'), left: () => setLevel('p2Level', -1), right: () => setLevel('p2Level', 1) });
+  rows.push({ el: $('row-p1-speed'), left: () => setSeg('p1Speed', -1), right: () => setSeg('p1Speed', 1) });
+  if (mode === 'vs') rows.push({ el: $('row-p2-speed'), left: () => setSeg('p2Speed', -1), right: () => setSeg('p2Speed', 1) });
+  if (mode === 'cpu') rows.push({ el: $('row-cpu'), left: () => setSeg('cpu', -1), right: () => setSeg('cpu', 1) });
+  rows.push({ el: $('row-music'), left: () => cycleMusic(-1), right: () => cycleMusic(1) });
+  return rows;
+}
+function highlightMenu() {
+  const rows = menuRows();
+  if (menuFocus >= rows.length) menuFocus = rows.length - 1;
+  rows.forEach((r, i) => r.el.classList.toggle('focused', i === menuFocus));
+}
+function setMode(m) {
+  if (m === mode) return;
+  mode = cfg.mode = m; saveCfg();
+  audio.sfx('menuMove');
+  syncMenuUI(); syncTouchClass(); highlightMenu();
+  scene3d.setMode(mode);
+  startDemo();
+}
+function setLevel(key, d) { cfg[key] = Math.max(0, Math.min(20, cfg[key] + d)); saveCfg(); audio.sfx('menuMove'); syncMenuUI(); }
+function setSeg(key, d) { cfg[key] = Math.max(0, Math.min(2, cfg[key] + d)); saveCfg(); audio.sfx('menuMove'); syncMenuUI(); }
+function cycleMusic(d) {
+  const order = ['fever', 'chill', 'off'];
+  cfg.music = order[(order.indexOf(cfg.music) + d + 3) % 3]; saveCfg();
+  audio.sfx('menuMove'); syncMenuUI();
+  if (appState === 'MENU') audio.playTrack(cfg.music === 'off' ? 'title' : cfg.music);
+}
+function handleMenuSys(sys) {
+  const rows = menuRows();
+  if (sys.navUp) { menuFocus = (menuFocus - 1 + rows.length) % rows.length; audio.sfx('menuMove'); }
+  if (sys.navDown) { menuFocus = (menuFocus + 1) % rows.length; audio.sfx('menuMove'); }
+  if (sys.navLeft) rows[menuFocus].left();
+  if (sys.navRight) rows[menuFocus].right();
+  if (sys.confirmJust) startMatchFromMenu();
+  highlightMenu();
+}
+
+// ---------- Attract-mode demo behind the menu ----------
+function startDemo() {
+  const two = mode !== '1p';
+  const seq = new PillSequence((Math.random() * 0xffffffff) >>> 0);
+  const mk = (i) => new BottleGame(i, { level: two ? 4 + i * 3 : 6, speed: 1, is2P: two, silent: true }, seq, {});
+  demo.games = [mk(0)];
+  demo.cpus = [new CpuPlayer(1)];
+  if (two) { demo.games.push(mk(1)); demo.cpus.push(new CpuPlayer(1)); }
+  demo.timer = 0;
+  scene3d.setMode(mode);
+  scene3d.resetViews();
+}
+function tickDemo() {
+  if (demo.timer > 0) { if (--demo.timer === 0) startDemo(); return; }
+  for (let i = 0; i < demo.games.length; i++) demo.games[i].tick(demo.cpus[i].update(demo.games[i]));
+  if (demo.games.some((g) => g.state === 'WON' || g.state === 'LOST')) demo.timer = 150;
+}
+
+// ---------- Match flow ----------
+function makeCb(idx) {
+  const other = 1 - idx;
+  return {
+    onCombo(g, step, hadVirus) {
+      if (step >= 2) showBanner(step >= 4 ? `МЕГА-ЦЕПЬ ×${step}` : `ЦЕПЬ ×${step}`, hadVirus ? 'ВИРУСЫ УНИЧТОЖЕНЫ' : '', 1.1);
+      input.rumble(idx, 60 + step * 30, 0.3, Math.min(1, 0.3 + 0.15 * step));
+      scene3d.shake(0.1 + 0.06 * step);
+      if (step >= 3) scene3d.flash(0.08);
+    },
+    onSendGarbage(g, colors) {
+      if (!games[other]) return;
+      games[other].queueGarbage(colors);
+      games[other].sfx('garbageWarn');
+      alertTimers[other] = 1.6;
+      setText(`vs-p${other + 1}-garbage`, `⚠ АТАКА: +${colors.length}`);
+    },
+    onWin() { onGameEnd(idx, true); },
+    onLose() { onGameEnd(idx, false); },
+    onScore(g, amount, cx, cy) { scene3d.bottle(idx).popup(cx, cy, '+' + amount, g.turnLineColors[0] ?? 0); },
+    onSpeedUp() { if (mode === '1p') showBanner('УСКОРЕНИЕ!', '', 0.8); },
+    onLand(g, cells) {
+      const c = cells[0];
+      if (c && c.y >= 0) {
+        const p = scene3d.bottle(idx).cellToLocal(c.x, c.y);
+        scene3d.bottle(idx).particles.emit(p.x, p.y - 0.3, 0.3, (Math.random() - 0.5) * 2, 0.5, 0.5, 0.25, 0.5, 0xffffff, 2, 1);
+      }
+    }
+  };
+}
+
+function startMatchFromMenu() {
+  audio.sfx('menuConfirm');
+  match = { level: [cfg.p1Level, cfg.p2Level], speed: [cfg.p1Speed, cfg.p2Speed], score: 0, crowns: [0, 0], round: 1 };
+  beginRound();
+}
+
+function beginRound() {
+  const two = mode !== '1p';
+  const seq = new PillSequence((Math.random() * 0xffffffff) >>> 0);
+  const g0 = new BottleGame(0, { level: match.level[0], speed: match.speed[0], is2P: two }, seq, makeCb(0));
+  games = [g0];
+  if (two) {
+    const g1 = new BottleGame(1, { level: match.level[1], speed: match.speed[1], is2P: true }, seq, makeCb(1));
+    g0.pan = -0.4; g1.pan = 0.4;
+    games.push(g1);
+  }
+  cpu = mode === 'cpu' ? new CpuPlayer(cfg.cpu) : null;
+
+  endTimer = 0; roundEnd = null; pendingResult = null; resultAction = null;
+  dispScore = match.score;
+  alertTimers[0] = alertTimers[1] = 0;
+  if (dangerOn) { dangerOn = false; document.body.classList.remove('danger'); }
+
+  scene3d.setMode(mode);
+  scene3d.resetViews();
+  elMenu.classList.remove('visible');
+  elPause.classList.remove('visible');
+  elResult.classList.remove('visible');
+  elHud1P.classList.toggle('visible', !two);
+  elHud2P.classList.toggle('visible', two);
+  $('btn-pause').style.display = '';
+  $('vs-p2-name').textContent = mode === 'cpu' ? 'CPU' : 'ИГРОК 2';
+  syncTouchClass();
+  scene3d.resize();
+
+  audio.stopTrack();
+  audio.setTempo(1);
+  appState = 'COUNTDOWN';
+  countdown = COUNT_FRAMES;
+  countdownStage = -1;
+}
+
+function tickCountdown() {
+  countdown--;
+  const stage = countdown > 110 ? 0 : countdown > 70 ? 1 : countdown > 30 ? 2 : 3;
+  if (stage !== countdownStage) {
+    countdownStage = stage;
+    const sub = mode === '1p' ? `УРОВЕНЬ ${pad2(match.level[0])} · ${SPEED_LABELS_FULL[match.speed[0]]}` : `РАУНД ${match.round} · ДО 3 ПОБЕД`;
+    showBanner(['3', '2', '1', 'GO!'][stage], stage < 3 ? sub : '', stage < 3 ? 0.6 : 0.7);
+    audio.sfx(stage < 3 ? 'count' : 'go');
+  }
+  if (countdown <= 0) {
+    appState = 'PLAYING';
+    if (cfg.music !== 'off') audio.playTrack(cfg.music);
+  }
+}
+
+function onGameEnd(idx, won) {
+  if (mode === '1p') {
+    if (endTimer > 0) return;
+    endTimer = 170;
+    pendingResult = { won };
+    if (won) { audio.playTrack('stageClear'); scene3d.bottle(0).celebrate(); showBanner('ЧИСТО!', 'ВСЕ ВИРУСЫ УНИЧТОЖЕНЫ', 1.6); }
+    else { audio.playTrack('gameOver'); scene3d.bottle(0).fail(); }
+    return;
+  }
+  if (roundEnd) return;
+  const winner = won ? idx : 1 - idx;
+  roundEnd = { winner, reason: won ? 'clear' : 'topout' };
+  endTimer = 190;
+  audio.playTrack(won ? 'stageClear' : 'gameOver');
+  scene3d.bottle(winner).celebrate();
+  if (!won) scene3d.bottle(idx).fail();
+  showBanner(`${nameOf(winner)} ВЫИГРАЛ`, won ? 'БУТЫЛКА ОЧИЩЕНА' : 'СОПЕРНИК ПЕРЕПОЛНИЛ БУТЫЛКУ', 2.2);
+}
+function nameOf(i) { return i === 0 ? 'ИГРОК 1' : (mode === 'cpu' ? 'CPU' : 'ИГРОК 2'); }
+
+function finishRound() {
+  if (mode === '1p') {
+    match.score = games[0].score;
+    if (match.score > topScore) { topScore = match.score; safeStorage.set('drvita_top_score', topScore); }
+    const g = games[0];
+    const stats = [
+      { label: 'СЧЁТ', value: padNum(match.score) },
+      { label: 'РЕКОРД', value: padNum(topScore), cls: 'gold' },
+      { label: 'УРОВЕНЬ', value: pad2(g.level), cls: 'cyan' },
+      { label: 'МАКС. ЦЕПЬ', value: '×' + g.bestChain, cls: 'red' },
+    ];
+    if (pendingResult && pendingResult.won) {
+      showResult({ title: 'УРОВЕНЬ ПРОЙДЕН!', color: 'var(--green)', sub: 'Все вирусы уничтожены', stats, primary: 'СЛЕДУЮЩИЙ УРОВЕНЬ', action: () => { match.level[0] = Math.min(20, match.level[0] + 1); beginRound(); } });
+    } else {
+      showResult({ title: 'ИГРА ОКОНЧЕНА', color: 'var(--red)', sub: 'Бутылка переполнена', stats, primary: 'ЗАНОВО', action: () => { match.score = 0; beginRound(); } });
+    }
+    return;
+  }
+  const w = roundEnd.winner;
+  match.crowns[w]++;
+  const stats = [
+    { label: 'ИГРОК 1', value: '★ ' + match.crowns[0], cls: 'cyan' },
+    { label: nameOf(1), value: '★ ' + match.crowns[1], cls: 'gold' },
+    { label: 'РАУНД', value: pad2(match.round) },
+    { label: 'УРОВЕНЬ', value: pad2(match.level[0]), cls: 'red' },
+  ];
+  if (match.crowns[w] >= 3) {
+    showResult({ title: `${nameOf(w)} — ЧЕМПИОН!`, color: 'var(--yellow)', sub: 'Победа в матче со счётом ' + match.crowns[0] + ':' + match.crowns[1], stats, primary: 'РЕВАНШ', action: () => { match = { level: [cfg.p1Level, cfg.p2Level], speed: [cfg.p1Speed, cfg.p2Speed], score: 0, crowns: [0, 0], round: 1 }; beginRound(); } });
+  } else {
+    showResult({ title: `${nameOf(w)} ВЫИГРАЛ РАУНД`, color: 'var(--cyan)', sub: roundEnd.reason === 'clear' ? 'Бутылка очищена раньше соперника' : 'Соперник переполнил бутылку', stats, primary: 'СЛЕДУЮЩИЙ РАУНД', action: () => { match.level = [Math.min(20, match.level[0] + 1), Math.min(20, match.level[1] + 1)]; match.round++; beginRound(); } });
+  }
+}
+
+function showResult(o) {
+  $('res-title').textContent = o.title;
+  $('res-title').style.color = o.color || '';
+  $('res-sub').textContent = o.sub;
+  $('res-stats').innerHTML = o.stats.map((s) => `<div class="result-box"><div class="hud-title">${s.label}</div><div class="hud-value sm ${s.cls || ''}">${s.value}</div></div>`).join('');
+  $('btn-res-primary').textContent = o.primary;
+  resultAction = o.action;
+  resultShownAt = performance.now();
+  elResult.classList.add('visible');
+  appState = 'RESULT';
+  if (dangerOn) { dangerOn = false; document.body.classList.remove('danger'); }
+}
+
+function toMenu() {
+  appState = 'MENU';
+  elMenu.classList.add('visible');
+  elPause.classList.remove('visible');
+  elResult.classList.remove('visible');
+  elHud1P.classList.remove('visible');
+  elHud2P.classList.remove('visible');
+  $('btn-pause').style.display = 'none';
+  if (dangerOn) { dangerOn = false; document.body.classList.remove('danger'); }
+  audio.setTempo(1);
+  audio.playTrack('title');
+  syncMenuUI(); syncTouchClass(); highlightMenu();
+  scene3d.setMode(mode);
+  startDemo();
+}
+
+function setPaused(p) {
+  if (p && (appState === 'PLAYING' || appState === 'COUNTDOWN')) {
+    pausedFrom = appState;
+    appState = 'PAUSED';
+    elPause.classList.add('visible');
+    audio.sfx('pause');
+    pausedTrack = audio.trackName;
+    audio.stopTrack();
+  } else if (!p && appState === 'PAUSED') {
+    appState = pausedFrom;
+    elPause.classList.remove('visible');
+    audio.sfx('menuConfirm');
+    if (pausedTrack && pausedTrack !== 'off') audio.playTrack(pausedTrack);
+  }
+}
+
+function toggleMute() {
+  audio.setMuted(!audio.muted);
+  $('btn-mute').textContent = audio.muted ? 'ЗВУК: ВЫКЛ' : 'ЗВУК: ВКЛ';
+  $('btn-mute').classList.toggle('off', audio.muted);
+}
+function toggleMusic() {
+  audio.setMusicEnabled(!audio.musicEnabled);
+  $('btn-music').textContent = audio.musicEnabled ? 'МУЗ: ВКЛ' : 'МУЗ: ВЫКЛ';
+  $('btn-music').classList.toggle('off', !audio.musicEnabled);
+  if (audio.musicEnabled && appState === 'MENU') audio.playTrack('title');
+  else if (audio.musicEnabled && appState === 'PLAYING' && cfg.music !== 'off') audio.playTrack(cfg.music);
+}
+function toggleGhost() {
+  cfg.showGhost = !cfg.showGhost; saveCfg();
+  $('btn-ghost').textContent = cfg.showGhost ? 'GHOST: ВКЛ' : 'GHOST: ВЫКЛ';
+  $('btn-ghost').classList.toggle('active', cfg.showGhost);
+}
+function toggleFx() {
+  cfg.fx = !cfg.fx; saveCfg();
+  scene3d.setFx(cfg.fx);
+  $('btn-fx').textContent = cfg.fx ? 'FX: ВКЛ' : 'FX: ВЫКЛ';
+  $('btn-fx').classList.toggle('off', !cfg.fx);
+}
+
+function handleSys(sys) {
+  if (sys.muteJust) toggleMute();
+  if (sys.ghostJust) toggleGhost();
+  switch (appState) {
+    case 'MENU': handleMenuSys(sys); break;
+    case 'PLAYING': case 'COUNTDOWN': if (sys.pauseJust) setPaused(true); break;
+    case 'PAUSED':
+      if (sys.pauseJust || sys.confirmJust) setPaused(false);
+      else if (sys.backJust) toMenu();
+      break;
+    case 'RESULT':
+      if (performance.now() - resultShownAt < 650) break;
+      if (sys.confirmJust && resultAction) { const a = resultAction; resultAction = null; a(); }
+      else if (sys.backJust) toMenu();
+      break;
+  }
+}
+
+function tickPlaying(s) {
+  if (games[1]) {
+    if (cpu) games[1].tick(cpu.update(games[1]));
+    else games[1].tick(s.p2);
+  }
+  games[0].tick(s.p1);
+  if (mode === '1p') match.score = games[0].score;
+
+  let top = 0, danger = false;
+  for (const g of games) {
+    top = Math.max(top, g.speedIndex - SPEED_BASE_INDEX[g.speedTier]);
+    if (g.state !== 'WON' && g.state !== 'LOST' && g.isDanger()) danger = true;
+  }
+  audio.setTempo(1 + Math.min(0.4, top * 0.013));
+  if (danger !== dangerOn) { dangerOn = danger; document.body.classList.toggle('danger', danger); }
+  if (endTimer > 0 && --endTimer === 0) finishRound();
+}
+
+function updateHud(dt) {
+  if (bannerTimer > 0) { bannerTimer -= dt; if (bannerTimer <= 0) elBanner.classList.remove('show'); }
+  if (appState === 'MENU' || !games.length) return;
+
+  if (mode === '1p') {
+    const g = games[0];
+    dispScore += (match.score - dispScore) * Math.min(1, dt * 12);
+    if (Math.abs(match.score - dispScore) < 1) dispScore = match.score;
+    setText('hud-top', padNum(Math.max(topScore, match.score)));
+    setText('hud-score', padNum(dispScore));
+    setText('hud-level', pad2(g.level));
+    const ups = g.speedIndex - SPEED_BASE_INDEX[g.speedTier];
+    setText('hud-speed', SPEED_LABELS[g.speedTier] + (ups > 0 ? ' +' + ups : ''));
+    setText('hud-virus', pad2(g.virusCount));
+    setText('vc-r', String(g.virusByColor[0]));
+    setText('vc-b', String(g.virusByColor[1]));
+    setText('vc-y', String(g.virusByColor[2]));
+    const left = 10 - (g.pillsDropped % 10);
+    E('hud-speedbar').style.width = ((g.pillsDropped % 10) * 10) + '%';
+    setText('hud-speedleft', String(left));
+    setBg('p1-n0', COLOR_HEX[g.nextPill[0]]);
+    setBg('p1-n1', COLOR_HEX[g.nextPill[1]]);
+  } else {
+    for (let i = 0; i < 2; i++) {
+      const g = games[i];
+      if (!g) continue;
+      const n = i + 1;
+      setText(`vs-p${n}-meta`, `${pad2(g.level)} · ${SPEED_LABELS[g.speedTier]}`);
+      setText(`vs-p${n}-virus`, pad2(g.virusCount));
+      setBg(`vs-p${n}-n0`, COLOR_HEX[g.nextPill[0]]);
+      setBg(`vs-p${n}-n1`, COLOR_HEX[g.nextPill[1]]);
+      const crowns = E(`vs-p${n}-crowns`).children;
+      for (let k = 0; k < crowns.length; k++) crowns[k].classList.toggle('won', k < match.crowns[i]);
+      if (alertTimers[i] > 0) alertTimers[i] -= dt;
+      E(`vs-p${n}-garbage`).classList.toggle('show', alertTimers[i] > 0);
+    }
+  }
+}
+
+// ---------- Main loop (fixed 60 Hz logic, free-rate rendering) ----------
+let lastT = performance.now(), acc = 0;
+function frame(now) {
+  requestAnimationFrame(frame);
+  let dt = (now - lastT) / 1000;
+  lastT = now;
+  if (dt > 0.1) dt = 0.1;
+  if (dt < 0) dt = 0;
+  acc += dt;
+
+  let ticks = 0;
+  while (acc >= STEP && ticks < 4) {
+    const s = input.sampleFrame(mode);
+    handleSys(s.sys);
+    if (appState === 'PLAYING') tickPlaying(s);
+    else if (appState === 'COUNTDOWN') tickCountdown();
+    else if (appState === 'MENU') tickDemo();
+    acc -= STEP; ticks++;
+  }
+  if (acc > STEP) acc = 0;
+  if (ticks === 0 && appState !== 'PLAYING' && appState !== 'COUNTDOWN' && appState !== 'MENU') {
+    const s = input.sampleFrame(mode);
+    handleSys(s.sys);
+  }
+
+  updateHud(dt);
+  scene3d.render(appState === 'MENU' ? demo.games : games, dt, audio.getBeatPhase(), cfg.showGhost && appState !== 'MENU');
+}
+
+// ---------- DOM wiring ----------
+const blurAfter = (fn) => (e) => { if (e.currentTarget && e.currentTarget.blur) e.currentTarget.blur(); fn(e); };
+
+document.querySelectorAll('.mode-btn').forEach((b) => b.addEventListener('click', blurAfter(() => { setMode(b.dataset.mode); menuFocus = 0; highlightMenu(); })));
+$('inp-p1-level').addEventListener('input', (e) => { cfg.p1Level = +e.target.value; saveCfg(); syncMenuUI(); });
+$('inp-p2-level').addEventListener('input', (e) => { cfg.p2Level = +e.target.value; saveCfg(); syncMenuUI(); });
+const bindSeg = (id, key, parse) => document.querySelectorAll(`#${id} .seg-btn`).forEach((b) => b.addEventListener('click', blurAfter(() => { cfg[key] = parse(b.dataset.val); saveCfg(); audio.sfx('menuMove'); syncMenuUI(); })));
+bindSeg('seg-p1-speed', 'p1Speed', Number);
+bindSeg('seg-p2-speed', 'p2Speed', Number);
+bindSeg('seg-cpu', 'cpu', Number);
+document.querySelectorAll('#seg-music .seg-btn').forEach((b) => b.addEventListener('click', blurAfter(() => { cfg.music = b.dataset.val; saveCfg(); audio.sfx('menuMove'); syncMenuUI(); if (appState === 'MENU') audio.playTrack(cfg.music === 'off' ? 'title' : cfg.music); })));
+
+$('btn-start').addEventListener('click', blurAfter(startMatchFromMenu));
+$('btn-resume').addEventListener('click', blurAfter(() => setPaused(false)));
+$('btn-restart').addEventListener('click', blurAfter(() => { audio.sfx('menuConfirm'); beginRound(); }));
+$('btn-to-menu').addEventListener('click', blurAfter(toMenu));
+$('btn-res-primary').addEventListener('click', blurAfter(() => { if (resultAction) { const a = resultAction; resultAction = null; a(); } }));
+$('btn-res-menu').addEventListener('click', blurAfter(toMenu));
+$('btn-pause').addEventListener('click', blurAfter(() => { if (appState === 'PAUSED') setPaused(false); else setPaused(true); }));
+$('btn-mute').addEventListener('click', blurAfter(toggleMute));
+$('btn-music').addEventListener('click', blurAfter(toggleMusic));
+$('btn-ghost').addEventListener('click', blurAfter(toggleGhost));
+$('btn-fx').addEventListener('click', blurAfter(toggleFx));
+$('btn-swap-gp').addEventListener('click', blurAfter(() => { input.padSwap = !input.padSwap; input.pollPadsMeta(); }));
+
+document.querySelectorAll('.t-btn').forEach((b) => {
+  const act = b.dataset.act;
+  const press = (e) => {
+    e.preventDefault();
+    b.classList.add('pressed');
+    if (act === 'cw') input.touchJust.cw = true;
+    else if (act === 'ccw') input.touchJust.ccw = true;
+    else input.touchHeld[act] = true;
+    try { b.setPointerCapture(e.pointerId); } catch { /* ignore */ }
+  };
+  const release = (e) => {
+    e.preventDefault();
+    b.classList.remove('pressed');
+    if (act in input.touchHeld) input.touchHeld[act] = false;
+  };
+  b.addEventListener('pointerdown', press);
+  b.addEventListener('pointerup', release);
+  b.addEventListener('pointercancel', release);
+  b.addEventListener('lostpointercapture', release);
+  b.addEventListener('contextmenu', (e) => e.preventDefault());
+});
+
+function kickAudio() {
+  audio.init();
+  if (appState === 'MENU' && audio.trackName !== 'title' && !document.hidden) audio.playTrack('title');
+}
+window.addEventListener('pointerdown', kickAudio);
+window.addEventListener('touchstart', () => {
+  document.body.classList.add('force-touch');
+  syncTouchClass();
+  scene3d.resize();
+}, { passive: true });
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) setPaused(true);
+  else if (appState === 'MENU') audio.playTrack('title');
+});
+
+// ---------- Boot ----------
+scene3d.initPost();
+scene3d.setFx(cfg.fx);
+$('btn-fx').textContent = cfg.fx ? 'FX: ВКЛ' : 'FX: ВЫКЛ';
+$('btn-fx').classList.toggle('off', !cfg.fx);
+$('btn-ghost').textContent = cfg.showGhost ? 'GHOST: ВКЛ' : 'GHOST: ВЫКЛ';
+$('btn-ghost').classList.toggle('active', cfg.showGhost);
+syncMenuUI();
+syncTouchClass();
+highlightMenu();
+startDemo();
+requestAnimationFrame(frame);
+</script>
+
+<script src="../shared/gamepad.js" defer></script>
+</body>
+</html>

@@ -1,0 +1,1201 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#e9f2c8">
+<title>Долины Рассвета</title>
+<style>
+:root{--ink:#1f3a2d;--muted:#5f7563;--paper:#fffbe9;--green:#3c8a4e;--orange:#e2663a;--gold:#f0b030;--line:rgba(31,58,45,.14)}
+*{box-sizing:border-box}
+html,body{margin:0;padding:0;width:100%;height:100%;min-height:100vh;min-height:100dvh;overflow:hidden;background:#8fd3e8;color:var(--ink);font-family:Arial,Helvetica,sans-serif;-webkit-user-select:none;user-select:none;overscroll-behavior:none}
+button{font:inherit;cursor:pointer;border:0;color:inherit;touch-action:manipulation}button:focus-visible{outline:3px solid var(--orange);outline-offset:4px}
+button:hover{filter:brightness(1.06)}button:active{transform:translateY(1px)}[hidden]{display:none!important}
+#world{position:fixed;left:0;top:0;right:0;bottom:0;width:100%;height:100%;display:block;touch-action:none;outline:none}
+.overlay{position:fixed;inset:0;z-index:20}
+.glass{background:rgba(255,251,233,.92);border:1px solid rgba(255,255,255,.7);box-shadow:0 8px 35px #1b3a2818;backdrop-filter:blur(14px)}
+.eyebrow{font-size:10px;font-weight:800;letter-spacing:2.5px;text-transform:uppercase}.muted{color:var(--muted)}
+.primary{background:var(--green);color:#fffbe9;padding:17px 27px;border-radius:13px;font-weight:700;box-shadow:0 5px 0 #25603a;font-size:15px}
+.primary span{margin-left:26px}.secondary{padding:13px 18px;border-radius:12px;background:#e9efd2;border:1px solid var(--line);font-weight:600}
+.text-btn{padding:12px;background:none;color:var(--green);font-size:13px}
+.key{display:inline-flex;align-items:center;justify-content:center;min-width:24px;height:25px;padding:0 5px;border:1px solid #b9c6a8;border-bottom-width:3px;border-radius:6px;background:#fffdf2;color:var(--ink);font-size:11px;font-weight:bold;font-style:normal}
+.sun-mark{display:inline-grid;place-items:center;width:40px;height:40px;border-radius:50%;background:#ffd978;color:#c8641e;font-size:29px}
+#vignette{position:fixed;inset:0;z-index:4;pointer-events:none;background:radial-gradient(ellipse at center,transparent 55%,rgba(20,50,44,.28))}
+#flash{position:fixed;inset:0;z-index:16;pointer-events:none;opacity:0;background:radial-gradient(ellipse at center,rgba(190,70,50,0) 38%,rgba(200,60,40,.65));transition:opacity .45s}
+#flash.show{opacity:1;transition:opacity .06s}
+#fade{position:fixed;inset:0;z-index:17;pointer-events:none;opacity:0;background:#0d1c26;transition:opacity .6s}
+#start{background:linear-gradient(90deg,rgba(252,247,220,.97),rgba(252,247,220,.88) 30%,rgba(252,247,220,.22) 65%,transparent)}
+.brand{position:absolute;top:30px;left:38px;display:flex;gap:12px;align-items:center}
+.brand small{display:block;margin-top:5px;color:#6f8566;font-size:10px;letter-spacing:2px}
+.hero{position:absolute;top:50%;left:7%;transform:translateY(-45%);width:min(530px,49vw)}
+.tag{display:inline-flex;align-items:center;gap:9px;padding:8px 11px;background:#dcebc0;border-radius:30px;font-size:10px;letter-spacing:1.8px;font-weight:bold}
+.tag:before{content:"";width:6px;height:6px;border-radius:50%;background:var(--green)}
+.hero h1{font:normal clamp(52px,6.7vw,102px)/.98 Georgia,'Times New Roman',serif;letter-spacing:-4px;margin:25px 0 23px}
+.hero h1 em{color:var(--green);font-weight:normal}.hero p{font-size:15px;line-height:1.85;max-width:370px;color:#556b53}
+.hero-actions{display:flex;align-items:center;gap:16px;margin-top:30px}.hero-note{font-size:11px;color:#7f8c70;margin-top:18px;letter-spacing:.3px}
+.postcard{position:absolute;right:35px;top:32px;padding:14px 19px;border-radius:14px;min-width:175px;transform:rotate(2deg)}
+.postcard strong{display:block;font:24px Georgia,serif;margin:6px 0}.postcard small{font-size:10px;letter-spacing:1px;color:#74846a}
+.start-bottom{position:absolute;left:38px;right:38px;bottom:24px;display:flex;justify-content:space-between;align-items:center;gap:20px;font-size:10px;letter-spacing:1.2px;color:#58705a}
+.start-controls{display:flex;gap:18px;align-items:center}.start-controls span{display:flex;gap:7px;align-items:center}
+#loader{z-index:100;display:flex;flex-direction:column;align-items:center;justify-content:center;background:#e9f2c8;transition:opacity .3s}
+.loader-sun{font-size:58px;color:#e59a2e;animation:turn 12s linear infinite}
+.loader-title{font:32px Georgia,serif;margin:18px 0 12px}
+.load-track{width:220px;height:4px;border-radius:5px;background:#cfe0b0;overflow:hidden;margin:20px}
+.load-track i{display:block;height:100%;width:0;background:var(--green);transition:width .15s}
+.loader-tip{font-size:12px;color:#6b7d62;max-width:300px;text-align:center;line-height:1.7}
+@keyframes turn{to{transform:rotate(360deg)}}
+#hud{position:fixed;inset:0;z-index:5;pointer-events:none}
+.hud-top{position:absolute;left:24px;right:24px;top:22px;display:flex;align-items:flex-start;justify-content:space-between;gap:15px}
+.territory{padding:13px 18px;border-radius:15px;min-width:190px}.territory .eyebrow{font-size:8px;letter-spacing:1.8px;color:#74886a}
+.territory strong{display:block;font:24px Georgia,serif;margin:4px 0 5px}.territory small{font-size:10px;color:#74846a}
+.hud-right{display:flex;gap:9px;align-items:stretch;pointer-events:auto}
+.counter{padding:12px 19px;border-radius:15px;display:flex;align-items:center;gap:12px}
+.lamp-icon{color:#e08a1e;font-size:28px;text-shadow:0 0 14px #ffc94d}.counter b{font-size:23px;font-weight:500}
+.counter small{display:block;font-size:8px;letter-spacing:1.5px;margin-top:3px;color:#74846a}
+.icon-btn{width:43px;height:43px;border-radius:12px;font-size:19px}
+.hud-tools{display:flex;gap:7px}.compass{position:absolute;left:50%;top:25px;transform:translateX(-50%);padding:9px 16px;border-radius:25px;display:flex;align-items:center;gap:10px;font-size:10px;letter-spacing:1px}
+.compass-arrow{display:inline-block;font-size:22px;color:var(--orange);line-height:1;transition:transform .12s linear}
+.reticle{position:absolute;left:50%;top:50%;width:5px;height:5px;border-radius:50%;background:#fffceb;box-shadow:0 0 0 2px #1f3a2d20;transform:translate(-50%,-50%);transition:.18s}
+.reticle.active{width:12px;height:12px;border:2px solid #fff4bb;background:#f0b030;box-shadow:0 0 15px #fff0a3}
+.objective{position:absolute;left:25px;bottom:27px;width:310px;padding:17px 20px;border-radius:16px}
+.objective .eyebrow{color:#7f9372;font-size:8px;margin-bottom:7px}
+.objective strong{font-size:14px;line-height:1.5;display:block;font-weight:600}
+.objective p{font-size:11px;line-height:1.6;color:#6f7f66;margin:6px 0 0}
+.objective-bottom{display:flex;justify-content:space-between;align-items:center;border-top:1px solid var(--line);margin-top:12px;padding-top:10px;font-size:10px;color:#6f8065}
+.hearts{letter-spacing:4px;color:#e2532f;font-size:14px}
+.stamina-track{height:5px;border-radius:6px;background:#e0e8cc;overflow:hidden;margin-top:9px}
+.stamina-track i{display:block;height:100%;width:100%;background:linear-gradient(90deg,#58b56a,#f0b030);transition:width .16s}
+.quick-controls{position:absolute;bottom:29px;right:25px;padding:13px 17px;border-radius:13px;display:flex;gap:15px;font-size:10px;align-items:center;color:#5a6f53}
+.quick-controls span{display:flex;gap:6px;align-items:center}
+#prompt{position:absolute;left:50%;top:59%;transform:translateX(-50%);max-width:90%;padding:10px 17px;border-radius:11px;font-size:12px;white-space:nowrap}
+#prompt .key{margin-right:8px}
+#toast{position:absolute;left:50%;top:20%;transform:translateX(-50%) translateY(-8px);background:#fffbe9f2;border:1px solid #ffffffb0;color:#2f5a3c;border-radius:12px;padding:12px 22px;opacity:0;transition:.25s;max-width:min(90%,560px);text-align:center;font-size:13px;line-height:1.55;box-shadow:0 6px 30px #1f3a2d20}
+#toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+#lock-hint{position:absolute;top:51%;left:50%;transform:translate(-50%,20px);font-size:10px;color:#fffbe7;text-shadow:0 1px 3px #1238;white-space:nowrap}
+#chapter{position:fixed;inset:0;z-index:15;pointer-events:none;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;color:#fffbe9;text-shadow:0 2px 22px #0d2f2c,0 0 60px #0d2f2c88;opacity:0;transition:opacity 1.1s;padding:20px}
+#chapter.show{opacity:1}
+#chapter .eyebrow{letter-spacing:6px;font-size:12px}
+#chapter h2{font:normal clamp(40px,6vw,84px) Georgia,serif;margin:14px 0}
+#chapter p{font:italic 18px Georgia,serif;max-width:520px;margin:0}
+.modal{position:fixed;inset:0;z-index:30;background:#1f3f3a66;backdrop-filter:blur(7px);display:flex;align-items:center;justify-content:center;padding:22px}
+.panel{background:var(--paper);border-radius:23px;box-shadow:0 25px 100px #14352c55;padding:30px;max-height:90vh;overflow:auto;position:relative}
+.panel h2{font:36px Georgia,serif;font-weight:normal;margin:9px 0 15px}.panel p{font-size:13px;line-height:1.8;color:#6a7a63}
+.close{position:absolute;right:17px;top:16px;width:32px;height:32px;border-radius:50%;background:#e9efd6;font-size:21px}
+.small-panel{max-width:430px;width:100%;text-align:center;padding:36px}.small-panel .sun-mark{width:65px;height:65px;font-size:40px}
+.stack{display:flex;flex-direction:column;gap:10px;margin-top:22px}
+.stats{display:flex;justify-content:center;gap:32px;margin:22px 0;padding:16px;border-block:1px solid var(--line)}
+.stats b{display:block;font:27px Georgia,serif}.stats small{font-size:9px;letter-spacing:1px;color:#7f8c72}
+.map-panel{width:min(890px,94vw)}.map-layout{display:grid;grid-template-columns:1.25fr 1fr;gap:25px}
+.map-wrap{background:#e3ecd0;border:1px solid #cfdcb4;border-radius:15px;overflow:hidden;position:relative}
+#map-canvas{display:block;width:100%;aspect-ratio:1/1}
+.map-legend{font-size:9px;text-align:center;padding:12px;background:#f1f3dc;color:#6f7f63;line-height:1.7}
+.inventory{padding:14px;background:#ecf1da;border-radius:12px;display:flex;justify-content:space-between;gap:8px;font-size:12px;margin-bottom:12px}
+.journal-title{font-size:9px;letter-spacing:2px;font-weight:bold;margin:16px 0 8px;display:flex;justify-content:space-between}
+.journal{font-size:12px;line-height:1.7;color:#6f7c66;max-height:230px;overflow:auto}.journal div{padding:10px 0;border-bottom:1px solid var(--line)}
+.journal b{color:var(--ink);font-weight:600}.journal .page{color:#2f5a8a}.journal .story{color:#8a4a2a}
+.seed-row{font-size:10px;color:#7f8c72;margin-top:14px;display:flex;justify-content:space-between;align-items:center}.seed-row button{font-size:10px}
+.dialog{position:fixed;z-index:25;left:50%;bottom:75px;transform:translateX(-50%);width:min(540px,91vw);border-radius:19px;padding:23px 26px}
+.dialog-head{display:flex;align-items:center;gap:12px}.avatar{width:43px;height:43px;border-radius:50%;display:grid;place-items:center;background:#f5dfa0;font-size:23px;color:#a8562a}
+.dialog h3{font:22px Georgia,serif;margin:0}.dialog small{font-size:9px;letter-spacing:1px;color:#74846a}
+.dialog p{font-size:14px;line-height:1.75;margin:15px 0;color:#55694f}
+.dialog-footer{display:flex;align-items:center;justify-content:space-between;font-size:10px;color:#7b8a6e;gap:10px}
+.help-panel{width:min(660px,94vw)}.help-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px 22px;margin:24px 0}
+.help-grid div{font-size:12px;line-height:2;color:#5f7257}.help-grid .key{margin-right:8px}
+.help-section{padding-top:14px;border-top:1px solid var(--line);margin-top:18px}.help-section h3{font:20px Georgia,serif;margin:3px 0}
+#prologue{background:radial-gradient(ellipse at center,#2b4470,#111a35);display:flex;align-items:center;justify-content:center;padding:24px;z-index:40}
+.book{max-width:580px;width:100%;background:var(--paper);border-radius:22px;padding:38px 40px;box-shadow:0 30px 120px #0009;text-align:center}
+.book .eyebrow{color:var(--orange)}.book h2{font:normal 38px Georgia,serif;margin:10px 0 0}
+.book p{font:19px/1.75 Georgia,serif;color:#34493a;min-height:168px;margin:24px 0 12px;display:flex;align-items:center;justify-content:center}
+.dots{display:flex;gap:8px;justify-content:center;margin:6px 0 18px}.dots i{width:8px;height:8px;border-radius:50%;background:#d3dcbd}.dots i.on{background:var(--orange)}
+.book-actions{display:flex;justify-content:space-between;align-items:center}
+#touch{position:fixed;inset:0;z-index:9;pointer-events:none}
+#stick{position:absolute;bottom:34px;left:28px;width:112px;height:112px;border:2px solid #fff9dc66;border-radius:50%;background:#f8f7d91a;pointer-events:auto;touch-action:none}
+#stick-knob{position:absolute;width:46px;height:46px;top:31px;left:31px;border-radius:50%;background:#fff9dc99;border:2px solid #fffbe9bb}
+.touch-actions{position:absolute;bottom:32px;right:23px;display:grid;grid-template-columns:55px 65px;gap:10px;pointer-events:auto}
+.touch-actions button{height:55px;border-radius:50%;background:#fffbe9c4;border:1px solid #fff9e9d0;box-shadow:0 4px 20px #1f3a2d20;font-size:17px;touch-action:none}
+.touch-actions #touch-use{background:#ffd978;grid-row:span 2;height:70px;align-self:center;font-size:13px;font-weight:bold}
+.touch-actions .on{background:#b4dba0}
+@media(max-width:700px){
+.brand{top:20px;left:22px}.brand .eyebrow{font-size:8px}.postcard{right:18px;top:20px;min-width:120px;padding:10px 13px}
+.postcard strong{font-size:18px}.postcard small{font-size:8px}.hero{left:7%;width:82vw;top:47%;transform:translateY(-40%)}
+.hero h1{font-size:66px;letter-spacing:-3px}.hero p{font-size:13px;max-width:290px}.hero-actions{gap:6px}.hero .tag{font-size:8px}.hero-note{font-size:10px}
+#start{background:linear-gradient(90deg,#fcf7dce6,#fcf7dcb0 55%,#fcf7dc20)}.start-bottom{left:22px;right:22px;bottom:22px}
+.start-controls{display:none}.start-bottom>span{font-size:8px;max-width:210px;line-height:1.8}
+.hud-top{left:12px;right:12px;top:12px;gap:7px}.territory{min-width:135px;padding:10px 12px}
+.territory strong{font-size:19px}.territory small{font-size:8px}.territory .eyebrow{font-size:7px}
+.counter{padding:9px 11px;gap:6px}.counter b{font-size:20px}.counter small{font-size:7px}.lamp-icon{font-size:22px}
+.hud-right{gap:5px}.hud-tools{flex-direction:column;gap:4px}.icon-btn{width:31px;height:31px;font-size:16px}.sound-tool{display:none}
+.compass{top:100px;font-size:8px;padding:6px 12px}.objective{left:12px;bottom:12px;width:220px;padding:11px 14px}
+.objective strong{font-size:12px}.objective p{font-size:9px}.objective .eyebrow{font-size:7px}
+.objective-bottom{margin-top:7px;padding-top:7px}.quick-controls{display:none}
+.touch-mode .objective{bottom:168px;width:210px;background:#fffbe9c9}.touch-mode .objective p{display:none}
+.touch-mode .objective-bottom{font-size:9px}.touch-mode #prompt{top:63%;font-size:11px}
+#toast{top:25%;font-size:11px}.map-layout{grid-template-columns:1fr;gap:15px}
+.map-panel{padding:22px}.map-wrap{max-width:380px;margin:auto;width:100%}.map-panel h2{font-size:28px}
+.journal{max-height:120px}.inventory{margin-bottom:8px}.journal-title{margin-top:10px}
+.panel{max-height:92vh}.help-grid{grid-template-columns:1fr}.help-panel{padding:24px}.dialog{bottom:160px;padding:18px 20px}
+.dialog p{font-size:12px}.dialog-footer span{font-size:8px}.dialog h3{font-size:20px}
+.book{padding:28px 24px}.book p{font-size:16px;min-height:210px}.book h2{font-size:30px}}
+@media(max-height:580px){.hero h1{font-size:54px;margin:15px 0}.hero p{font-size:12px;line-height:1.6}.hero-actions{margin-top:18px}
+.hero-note{display:none}.brand{top:16px}.start-bottom{bottom:13px}.objective{padding:10px 14px}.objective p{display:none}
+.dialog{bottom:25px}.touch-mode .objective{bottom:145px}.compass{top:15px}.hero{top:49%}.help-grid{grid-template-columns:1fr 1fr}
+.book p{min-height:120px;font-size:15px}.book{padding:22px}}
+</style>
+</head>
+<body>
+<canvas id="world"></canvas>
+<div id="vignette"></div>
+<div id="flash"></div>
+<div id="fade"></div>
+
+<div id="loader" class="overlay">
+ <div class="loader-sun">☼</div>
+ <div class="eyebrow">Долины Рассвета</div>
+ <div class="loader-title">Генерируем мир…</div>
+ <div class="loader-tip" id="load-stage">Просыпаются холмы, прорастает трава, прокладываются тропинки.</div>
+ <div class="load-track"><i id="load-progress"></i></div>
+ <div class="loader-tip">За каждым перевалом — новая история.</div>
+</div>
+
+<div id="start" class="overlay" hidden>
+ <div class="brand"><span class="sun-mark">☼</span><div><b class="eyebrow">Маленькое большое путешествие</b><small>БЕЗ СПЕШКИ. БЕЗ КРАЯ.</small></div></div>
+ <div class="postcard glass"><div class="eyebrow" style="font-size:8px">Ваша первая долина</div><strong id="start-biome">Тёплые луга</strong><small id="start-seed">SEED · —</small></div>
+ <main class="hero">
+  <div class="tag">Новый мир. Только ваш.</div>
+  <h1>Долины<br><em>Рассвета</em></h1>
+  <p>Рюкзак с картой потерялся. Но дорога — нет.<br>Шесть маяков погасли, шесть ворот закрыты. Ищите маленькие фонарики, собирайте блуждающие искры, знакомьтесь с жителями и возвращайте долинам свет.</p>
+  <div class="hero-actions"><button class="primary" id="start-btn">Начать путь <span>↗</span></button><button class="text-btn" id="start-help">Как играть</button></div>
+  <div class="hero-note">Сюжетное путешествие от первого лица</div>
+ </main>
+ <footer class="start-bottom"><div class="start-controls"><span><i class="key">WASD</i> идти</span><span><i class="key">Мышь</i> смотреть</span><span><i class="key">E</i> действие</span><span><i class="key">Shift</i> бег</span><span><i class="key">F</i> во весь экран</span></div><span>ПРОЦЕДУРНЫЕ ДОЛИНЫ · ЖИВЫЕ ИСТОРИИ</span><button class="text-btn" id="start-new">↻ Новый мир</button></footer>
+</div>
+
+<div id="prologue" class="overlay" hidden>
+ <div class="book">
+  <div class="eyebrow" id="book-kicker">Пролог</div>
+  <h2 id="book-title">Долины Рассвета</h2>
+  <p id="prologue-text"></p>
+  <div class="dots" id="prologue-dots"></div>
+  <div class="book-actions"><button class="text-btn" id="prologue-skip">Пропустить</button><button class="primary" id="prologue-next">Далее <span>→</span></button></div>
+ </div>
+</div>
+
+<div id="chapter"><div class="eyebrow" id="chapter-kicker">Глава I</div><h2 id="chapter-title"></h2><p id="chapter-sub"></p></div>
+
+<div id="hud" hidden>
+ <div class="hud-top">
+  <div class="territory glass"><div class="eyebrow" id="territory-num">ТЕРРИТОРИЯ 01</div><strong id="biome-title">Тёплые луга</strong><small><span id="day-time">☼ Утро</span> · <span id="day-num">день 1</span></small></div>
+  <div class="hud-right">
+   <div class="counter glass"><span class="lamp-icon">♧</span><div><b id="lamp-count">0 / 3</b><small>КЛЮЧИ-ФОНАРИКИ</small></div></div>
+   <div class="hud-tools"><button class="icon-btn glass" id="map-btn" title="Карта и сумка · Tab">⌘</button><button class="icon-btn glass sound-tool" id="sound-btn" title="Звук · M">♪</button><button class="icon-btn glass" id="full-btn" title="Во весь экран · F">⛶</button></div>
+   <button class="icon-btn glass" id="pause-btn" title="Пауза">Ⅱ</button>
+  </div>
+ </div>
+ <div class="compass glass" id="compass" hidden><span id="compass-arrow" class="compass-arrow">↑</span><span id="compass-label">МАЯК</span><span id="compass-dist">0 м</span></div>
+ <div class="reticle" id="reticle"></div>
+ <div id="lock-hint" hidden>Нажмите на мир для обзора · или тяните мышью</div>
+ <div id="prompt" class="glass" hidden></div>
+ <div id="toast"></div>
+ <div class="objective glass"><div class="eyebrow">Ваша маленькая большая цель</div><strong id="goal">Найдите три фонарика</strong><p id="goal-sub">Жители знают больше, чем кажется.</p><div class="stamina-track"><i id="stamina"></i></div><div class="objective-bottom"><span class="hearts" id="hearts">♥♥♥</span><span id="score">0 искр</span><span id="bread-hud">Хлеб: 0</span></div></div>
+ <div class="quick-controls glass"><span><i class="key">E</i> действие</span><span><i class="key">⇧</i> бег</span><span><i class="key">B</i> хлеб</span><span><i class="key">Tab</i> карта</span><span><i class="key">Space</i> прыжок</span></div>
+</div>
+
+<div id="touch" hidden>
+ <div id="stick"><div id="stick-knob"></div></div>
+ <div class="touch-actions"><button id="touch-jump" aria-label="Прыжок">↑</button><button id="touch-use">Действие</button><button id="touch-run" aria-label="Бег">⇧</button></div>
+</div>
+
+<div id="dialog" class="dialog glass" hidden>
+ <div class="dialog-head"><div class="avatar" id="dialog-avatar">☻</div><div><h3 id="dialog-name">Мира</h3><small id="dialog-role">ХРАНИТЕЛЬНИЦА САДА</small></div></div>
+ <p id="dialog-text"></p><div class="dialog-footer"><span>Важное останется в путевом дневнике</span><button class="secondary" id="dialog-close">Дальше · E</button></div>
+</div>
+
+<div id="map-modal" class="modal" hidden>
+ <div class="panel map-panel">
+  <button class="close" id="map-close" aria-label="Закрыть">×</button>
+  <div class="eyebrow muted">Нарисованная по дороге карта</div><h2 id="map-title">Тёплые луга</h2>
+  <div class="map-layout">
+   <div class="map-wrap"><canvas id="map-canvas" width="640" height="640"></canvas><div class="map-legend">▲ Вы &nbsp; ☼ Маяк &nbsp; ◇ Ворота &nbsp; ● Ориентиры &nbsp; ✦ искры &nbsp; ▤ страницы<br>Золотые кольца — места из подсказок. Север наверху.</div></div>
+   <div>
+    <div class="inventory"><span>♧ <b id="inv-lamps">0 / 3</b> фонарика</span><span>▰ <b id="inv-bread">0</b> хлеба</span></div>
+    <button class="secondary" id="drop-bread-btn" style="width:100%;font-size:12px">Оставить хлеб для зверей · B</button>
+    <div class="journal-title"><span>ПУТЕВОЙ ДНЕВНИК</span><span id="pages-count">0 / 18</span></div><div id="journal" class="journal"></div>
+    <p style="font-size:11px">Все найденные огоньки нужно принести к Маяку в центре. Только его свет открывает ворота в следующую долину. Страницы чужого дневника хранят историю Ночного Сторожа.</p>
+    <div class="seed-row"><span id="map-seed"></span><button class="text-btn" id="map-help">Как играть ↗</button></div>
+    <div class="seed-row"><span id="perf"></span><button class="text-btn" id="map-new">↻ Новый мир</button></div>
+   </div>
+  </div>
+ </div>
+</div>
+
+<div id="pause-modal" class="modal" hidden>
+ <div class="panel small-panel"><span class="sun-mark">☼</span><div class="eyebrow muted" style="margin-top:20px">Можно не торопиться</div><h2>Небольшой привал</h2><p>Долина подождёт. Все найденные огоньки по-прежнему с вами.</p><div class="stack"><button class="primary" id="resume-btn">Продолжить путь</button><button class="secondary" id="pause-help">Как играть</button><button class="text-btn" id="pause-full">⛶ Во весь экран</button><button class="text-btn" id="pause-sound">♪ Звук: включён</button><button class="text-btn" id="pause-new">↻ Новый мир</button></div></div>
+</div>
+
+<div id="end-modal" class="modal" hidden>
+ <div class="panel small-panel"><span class="sun-mark" id="end-icon">✧</span><div class="eyebrow muted" style="margin-top:20px" id="end-kicker">Свет вернулся</div><h2 id="end-title">Ещё одна долина</h2><p id="end-text"></p><div class="stats"><div><b id="end-score">0</b><small>ИСКР</small></div><div><b id="end-level">1</b><small>ДОЛИНА</small></div><div id="end-pages-box"><b id="end-pages">0/18</b><small>СТРАНИЦ</small></div></div><div class="stack"><button class="primary" id="end-next">За горизонт ↗</button><button class="text-btn" id="end-new">↻ Начать в новом мире</button></div></div>
+</div>
+
+<div id="help-modal" class="modal" hidden>
+ <div class="panel help-panel"><button class="close" id="help-close" aria-label="Закрыть">×</button><div class="eyebrow muted">Памятка потерявшему карту</div><h2>Дорога найдётся</h2>
+ <p>Вы — Путник. Соберите ключи-фонарики и блуждающие искры, принесите огоньки к центральному Маяку и пройдите через северные ворота. Шесть долин — шесть глав одной истории о человеке, который задул рассвет, потому что боялся его отпустить.</p>
+ <div class="help-grid"><div><span class="key">W A S D</span> движение</div><div><span class="key">Мышь</span> обзор; щелчок захватывает курсор</div><div><span class="key">Shift</span> бег (расходует выносливость)</div><div><span class="key">Пробел</span> прыжок</div><div><span class="key">E</span> говорить, брать, гладить, открывать</div><div><span class="key">Tab</span> карта, сумка и дневник</div><div><span class="key">B</span> бросить хлеб</div><div><span class="key">F</span> во весь экран · <span class="key">M</span> звук</div></div>
+ <div class="help-section"><h3>Лестницы и дома</h3><p>В каждый дом можно войти: откройте дверь (E). Лестница всегда справа от входа, у стены: встаньте перед нижней ступенькой и просто идите вперёд — подъём и спуск происходят сами. На следующем этаже сделайте шаг влево на соседний пролёт: он ведёт в обратную сторону. На верхнем этаже мельницы есть выход на балкон под крыльями — там ждёт один из фонариков. На столы, кровати и сундуки можно запрыгнуть.</p></div>
+ <div class="help-section"><h3>Жители, звери и немного гусей</h3><p>Житель с восклицательным знаком хочет что-то сказать. Первая беседа с хранителем долины откроет компас и отметит места на карте. Гуси охраняют некоторые огоньки: бросьте хлеб (его берут у фермы) в стороне — и путь свободен. Три щипка — и вы очнётесь у костра. Остальных зверей можно гладить и подкармливать. Ягоды с кустов возвращают силы и сердце, костёр у начала пути лечит и подгоняет время.</p></div>
+ <div class="help-section"><h3>История</h3><p>У каждого ориентира долина делится воспоминанием. Страницы чужого дневника спрятаны в домах и укромных местах. Травница у колодца отметит их на карте в обмен на хлеб. Когда Маяк зажжён, у ворот появляется Ночной Сторож. Не проходите мимо него.</p><p>На телефоне: левый круг — движение, правая часть экрана — обзор; кнопки справа — прыжок, бег и действие.</p></div>
+ </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.min.js" onerror="document.getElementById('load-stage').textContent='Не удалось загрузить 3D-движок. Проверьте соединение и обновите страницу.'"></script>
+<script>
+(() => {
+'use strict';
+if(!window.THREE) return;
+const $=id=>document.getElementById(id);
+const TAU=Math.PI*2,CHUNK=64,RADIUS=3,LIMIT=190,STEP=.55,PR=.3,EYE=1.62,DAY=300,WT=.34;
+const mobile=matchMedia('(pointer:coarse)').matches,Q=mobile?.55:1;
+document.body.classList.toggle('touch-mode',mobile);
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),mix=(a,b,t)=>a+(b-a)*t;
+const smooth=(a,b,v)=>{const t=clamp((v-a)/(b-a),0,1);return t*t*(3-2*t)};
+const angDiff=(a,b)=>{let d=(a-b)%TAU;if(d>Math.PI)d-=TAU;if(d<-Math.PI)d+=TAU;return d};
+function rng(seed){return function(){let t=seed+=0x6D2B79F5;t=Math.imul(t^t>>>15,t|1);t^=t+Math.imul(t^t>>>7,t|61);return((t^t>>>14)>>>0)/4294967296}}
+function randomSeed(){try{return crypto.getRandomValues(new Uint32Array(1))[0]}catch(e){return (Date.now()^Math.random()*4294967296)>>>0}}
+let worldSeed=randomSeed(),levelSeed=0,level=0,random=rng(1),biome=0;
+function hash(x,z,s=0){let n=Math.imul(x|0,374761393)^Math.imul(z|0,668265263)^levelSeed^Math.imul(s|0,974711);n=Math.imul(n^(n>>>13),1274126177);return((n^(n>>>16))>>>0)/4294967295}
+function noise(x,z){let ix=Math.floor(x),iz=Math.floor(z),fx=x-ix,fz=z-iz;fx=fx*fx*(3-2*fx);fz=fz*fz*(3-2*fz);return mix(mix(hash(ix,iz),hash(ix+1,iz),fx),mix(hash(ix,iz+1),hash(ix+1,iz+1),fx),fz)}
+function fbm(x,z){return noise(x,z)*.55+noise(x*2.13+31,z*2.13-12)*.27+noise(x*4.7-20,z*4.7+7)*.18}
+
+/* ======================= ДАННЫЕ ======================= */
+const BIOMES=[
+ {name:'Тёплые луга',ground:0x63b944,accent:0xa9d648,rock:0x8fa58a,soil:0x9a7440,amp:9,density:22,detail:80,grass:[0x58b83a,0x78cf48,0x459c38,0xa8dc58],reed:0x66b04e,sky:0xd4f0f4,gd:1,fl:.075,bf:1},
+ {name:'Шепчущий лес',ground:0x378f48,accent:0x62b458,rock:0x6f9080,soil:0x6a4f34,amp:12,density:38,detail:95,grass:[0x3a9a48,0x56b654,0x2c8446,0x7ccb60],reed:0x4a9a58,sky:0xd0ecd6,gd:.92,fl:.035,bf:.8},
+ {name:'Облачные вершины',ground:0x74b060,accent:0xcfcf74,rock:0x7f93a6,soil:0x857a60,amp:27,density:16,detail:50,grass:[0x7cb864,0x9fd078,0x68a45a,0xc6de8a],reed:0x84b678,sky:0xdcecf6,gd:.75,fl:.05,bf:.6},
+ {name:'Медовые пески',ground:0xeeae48,accent:0xfad676,rock:0xcf8a50,soil:0xd6984c,amp:11,density:12,detail:40,grass:[0xdab24c,0xc8b858,0xb49a42,0xa8b050],reed:0xd6b458,sky:0xfde8c4,gd:.22,fl:.012,bf:.3},
+ {name:'Снежная тишина',ground:0xe4f1f6,accent:0xffffff,rock:0x7fb0cc,soil:0xa8c6d8,amp:12,density:15,detail:38,grass:[0xd2ebf3,0xeaf6f9,0xb6dcea,0xc8e0d0],reed:0xb2d6e6,sky:0xe8f3fa,gd:.3,fl:.012,bf:.2},
+ {name:'Яблочная деревня',ground:0x70bd44,accent:0xc6d854,rock:0x93aa8c,soil:0xa07a44,amp:7,density:22,detail:80,grass:[0x6cbe3c,0x90d24c,0x58a838,0xb6e062],reed:0x76b652,sky:0xd6f0ee,gd:1,fl:.085,bf:1}
+];
+const ARCH={wall:[0xfff0c9,0xf7e3b5,0xf4ead2,0xf8d9a0,0xf6f2e6,0xffecbf],trim:[0x9a5a34,0x7a4a2e,0x6f523c,0xa8622f,0x6f8aa0,0xa8502f],roof:[0xe2532f,0x2f9d8f,0x4f79c9,0xe08a2a,0x5a8fc0,0xd9483f],shutter:[0x3f9a86,0xd9562f,0x4f79c9,0xd9902f,0x6f8fb8,0x4f9a4a]};
+const FLOWERS=[0xffd23f,0xff6f91,0xc77dff,0xfff3b0,0xff8a3d,0xffffff,0x6fa8ff];
+const CURTAINS=[0xe2532f,0x3fa7a0,0xf0b030,0xc77dff],RUGS=[0xd9483f,0x3f8fb8,0xe0a030,0x6a9a4a,0x9a5fb8],QUILTS=[0x4fa3c8,0xe2532f,0xf0b030,0x6ab86a,0xc77dff];
+const JARS=[0xe2532f,0xf0b030,0x3fa7a0,0xc77dff,0x6ab86a,0xff8a3d],BOOKS=[0xd9483f,0x3f8fb8,0xf0b030,0x6a9a4a,0x9a5fb8,0x2f9d8f,0xe07a3a,0x5a6fb8];
+const GROVES=['Старый дуб','Древняя берёза','Каменная арка','Пальмовая роща','Снежное иглу','Яблоневый сад'];
+const STORY=[
+ {kicker:'Глава I',sub:'Здесь начинался рассвет',hint:'Маяк — в сердце долины. Огоньки: балкон мельницы, старый колодец, старое дерево.',
+  keeper:{name:'Мира',role:'ХРАНИТЕЛЬНИЦА САДА',avatar:'✿',lines:['О, путник! Я уж думала, дорога совсем заросла. Я Мира, смотрю за садом. И за Маяком — который не горит.','Рюкзак потерял? Не беда. Маяк стоит в самом сердце долины, тропинки от него расходятся, как лучи. Я отмечу тебе путь.','Три фонарика разбросало по округе. Один — на мельнице, на балконе под крыльями: лестница там справа от входа. Другой — в старом колодце. Третий… что-то светилось у старого дерева, но гусь прогнал.','Соберёшь все — неси к Маяку. А как зажжётся, иди к северным воротам. Только не торопись: свет любят не спеша.'],after:['Маяк горит! Я и забыла, как это красиво… Спасибо тебе.','У ворот тебя ждёт человек в тёмном плаще. Он приходит всякий раз, когда зажигают свет. Не бойся его. Просто поговори.']},
+  night:['Ты зажёг первый. Я не сержусь. Просто… когда горит свет, время идёт. А я не хочу, чтобы оно шло.','Иди. За воротами — другие долины. Я буду смотреть, как ты уходишь. Это больно, но… красиво.'],
+  pages:['«Сегодня я видел рассвет. Он был похож на тёплый хлеб, который только что вынули из печи.»','«Мама говорила: солнце — это гость. Его надо встречать с открытыми ставнями.»','«На лугу у мельницы кто-то оставил фонарик. Я не стал его трогать. Пусть светит тому, кто придёт.»']},
+ {kicker:'Глава II',sub:'Лес, который помнит имена',hint:'Огоньки там, где тише всего: в дупле, за водопадом, на мельнице. Маяк — в центре.',
+  keeper:{name:'Тимофей',role:'ЛЕСНИК',avatar:'♣',lines:['Тише, путник. Лес сегодня особенно разговорчив. Я Тимофей, лесник. Слышишь? Деревья шепчут имена.','Они помнят всех, кто ушёл за ворота. И того, кто эти ворота закрыл, — тоже. Говорят, он был не злым. Просто очень уставшим.','Огоньки прячутся там, где тише всего: в дупле, в колодце, на балконе мельницы. Лес не отдаёт свет просто так — смотри по сторонам.','Маяк в центре, тропинки от него — как ветки. Иди по ним. А подсказки я запишу тебе в дневник.'],after:['Свет вернулся — и лес затих. Впервые за много дней он молчит не от тоски, а от покоя.','У ворот стоит человек в плаще. Скажи ему: деревья его помнят. И ждут.']},
+  night:['В лесу говорили: тот, кто зажжёт маяки, уйдёт дальше. Уйдёшь? А кто тогда будет помнить дорогу?','Я задул их не со зла. Я думал, что так рассвет останется со мной. Но он… потускнел.'],
+  pages:['«Деревья шепчутся. Они помнят имена всех, кто ушёл за ворота. Моё имя они тоже помнят.»','«Лесник сказал: не ходи ночью без огня. Но огонь теперь остался только в маленьких фонариках.»','«Я спрятал огонёк в дупле старого дерева. Тому, кто идёт по следу, он пригодится.»']},
+ {kicker:'Глава III',sub:'Выше туч, ближе к солнцу',hint:'Фонарики наверху: балкон мельницы, колодец, арка, водопад. Смотри под ноги.',
+  keeper:{name:'Гордей',role:'ХРАНИТЕЛЬ ДОРОГ',avatar:'▲',lines:['Стой, не спеши! Тут на каждом шагу обрыв. Гордей я, дороги эти знаю на ощупь.','Я их сам и мостил — от Маяка к мельнице, от мельницы к озеру. Думал, по ним солнце вернётся. А вышло вон как.','Тот, кто задул маяки, по моим дорогам тоже ходил. Всё искал, где кончается день. Не нашёл.','Фонарики ищи на балконе мельницы, в колодце, у каменной арки. Поднимайся по лестницам — и смотри под ноги.'],after:['Дорога на север открыта. Иди по ней смело: теперь она освещена.','Человек в плаще у ворот… он ведь не враг нам. Он просто не знает, что делать с утром.']},
+  night:['Я мостил эти дороги, чтобы искать солнце. Дороги остались. Солнце — нет.','Ты идёшь по ним легко, будто они тебя ждали. Может, так и было.'],
+  pages:['«Здесь, наверху, туман тоньше. Иногда мне кажется, что за ним — солнце. Но оно не двигается.»','«Я камень за камнем сложил дорогу. По ней можно дойти до края неба. Дальше — только облака.»','«Кто-то поднимается на мельницу каждую ночь и смотрит на север. Он говорит, что ждёт гостя.»']},
+ {kicker:'Глава IV',sub:'Пески, помнящие шаги',hint:'Огоньки: мельница, колодец, пальмовая роща, водопад. И не буди гуся.',
+  keeper:{name:'Ася',role:'КАРАВАНЩИЦА',avatar:'☼',lines:['Вода у тебя есть? Шучу. Я Ася, веду караваны. Точнее, вела — пока солнце не встало на месте.','Без рассвета нет теней. А без теней не понять, где день, где ночь. Мы бродим по кругу, путник.','Пески помнят шаги. Тот, кто закрыл ворота, шёл здесь — и плакал. Песок не врёт.','Огоньки ищи на мельнице, в колодце и в пальмовой роще. И не буди гуся — он в песках злее, чем кажется.'],after:['Маяк горит — и тени вернулись! Смотри, какие длинные. Я уж и забыла, как они выглядят.','У ворот кто-то стоит. Может, он тоже соскучился по теням.']},
+  night:['В песках всё, что забыто, лежит на виду. Я забыл, как выглядит утро. Напомни.','Я помню только, как оно кончалось. Каждый вечер. И каждый раз мне было страшно.'],
+  pages:['«Пески не забывают шагов. Они помнят и мои — я шёл здесь, когда ещё был день.»','«Караван ушёл без меня. Сказали: без солнца нам не найти дорогу. Я остался с фонариком.»','«В оазисе вода тёплая, как в детстве. Я пил и вспоминал, как мама учила меня плавать.»']},
+ {kicker:'Глава V',sub:'Тишина, где спит эхо',hint:'Фонарики: мельница, колодец, снежное иглу, водопад, уступ. Тропинки не заметаются.',
+  keeper:{name:'Ника',role:'СМОТРИТЕЛЬНИЦА СИЯНИЙ',avatar:'❄',lines:['Тихо… Слышишь? Это снег падает. Я Ника. Считаю огни на небе.','Северное сияние — это отблеск далёких маяков. Их было шесть. Шесть долин, шесть ворот. И один человек, который не смог отпустить солнце.','Он думал: если день не кончится, то и прощаться не придётся. Но время без света — это не вечность. Это сон.','Фонарики здесь: на мельнице, в колодце, у снежного иглу. Иди по тропинкам — я топчу их каждое утро.'],after:['Шесть… теперь снова шесть огней. И небо наконец-то двигается.','Он у ворот. Скажи ему, что сон — это не жизнь. Что пора просыпаться.']},
+  night:['Здесь тихо. Мне нравится тишина. Но в тишине я слышу только одно: как ты идёшь.','Ты уже близко. Я не знаю, что делать, когда ты дойдёшь.'],
+  pages:['«Снег падает тихо, будто боится разбудить. Кого он боится разбудить?»','«Северное сияние — это отблеск далёких маяков. Я считаю их по ночам. Их было шесть.»','«Я оставил огонёк в снежном иглу. Тот, кто найдёт, поймёт: тепло — это то, что мы бережём друг для друга.»']},
+ {kicker:'Глава VI',sub:'Дом, который ждёт',hint:'В деревне огоньков больше всего: мельница, колодец, сад, водопад, уступ.',
+  keeper:{name:'Савва',role:'СТАРОСТА',avatar:'⌂',lines:['Ну, наконец-то гость. Я Савва, староста. Деревня наша сидит с закрытыми ставнями — всё ждём, когда рассвет постучит.','Тот, кто задул маяки, вырос вон в том доме, у яблонь. Мать его сажала. Он был добрым мальчиком, который очень боялся, что солнце уйдёт.','Мы не сердимся на него. Мы просто не знаем, как его позвать. Ворота эти — последние. За ними его дом.','Собери огоньки, путник. В нашей деревне их больше всего — по одному на каждый дом, что ждёт.'],after:['Иди. Он у ворот. И не говори ему, что мы его простили, — он не поверит.','Скажи, что мы его ждали. Что яблони цветут, несмотря ни на что.']},
+  night:['Это мой дом. Яблони посадила мама. Я не выходил очень долго…','Зажги последний. И скажи мне: что там, за воротами? Что бывает, когда утро всё-таки приходит?'],
+  pages:['«В нашем доме ставни закрыты с тех пор, как погас последний маяк. Мы привыкли к полумраку.»','«Мальчик из дома напротив спросил: почему солнце не приходит? Я не нашёл, что ответить.»','«Кто-то должен открыть ворота. Не для себя. Для тех, кто за ними ждёт.»']}
+];
+const RUMORS=['Говорят, раньше здесь пели по утрам. Пока не погасли маяки.','Мой дед говорил: рассвет — это обещание. И каждое утро он его выполнял.','Я видел у ворот тень. Она стоит и смотрит на Маяк.','Не бросай хлеб где попало — гуси в этой долине главные.','Если найдёшь страницу из дневника — подбери. Кто-то очень хотел, чтобы её прочли.','Когда зажжётся Маяк, не спеши уходить. Побудь. Посмотри на небо.','Тот, кто закрыл ворота, не был злым. Он просто слишком любил утро.','Мне снится, будто солнце катится по холмам, как мяч. И никто не может его поймать.','Ягоды у тропинок — лучшее лекарство от гусиных щипков. Проверено.','У костра время идёт быстрее. Сядь, погрейся — и полегчает.'];
+const MEMO={mill:'Мельница скрипит, как в те дни, когда муку мололи к рассвету. На косяке вырезано детской рукой: «Жду».',well:'В колодце эхо отвечает с опозданием — будто вспоминает, чей это голос.',farm:'У фермы пахнет хлебом. Говорят, Сторож мальчишкой таскал отсюда горбушки для гусей.',grove:'Здесь кто-то подолгу сидел и смотрел на восток. Трава до сих пор примята.',lake:'Вода помнит отражения. В ней до сих пор дрожит одно — солнце, которое не садится.',shrine:'С уступа видно все шесть долин. Кто-то сложил тут камни в виде маленького маяка.',waterfall:'За шумом воды легко спрятать плач. Камни здесь тёплые, будто их недавно касались.',gate:'Ворота тёплые на ощупь. За ними кто-то дышит — ровно, как спящий.'};
+const ENDS=['Над лугами снова пахнет тёплым хлебом. Мира машет вам вслед.','Лес шепчет новое имя — ваше.','Дороги Гордея освещены до самого перевала.','У песков снова есть тени — и караван собирается в путь.','Шесть огней на небе. Ника перестала считать и просто смотрит.','Ставни в деревне открыты. В доме у яблонь горит свет.'];
+const PROLOGUE=['Рюкзак сорвался с обрыва, когда тропинка осыпалась под ногами. Карта, компас, хлеб — всё кануло в туман. Остались только дорога и ты.','Говорят, когда-то рассвет не кончался: солнце катилось по долинам, как мяч по лужайке. Но однажды Ночной Сторож — человек, который никогда не видел утра, — задул шесть маяков.','Он боялся, что солнце уйдёт навсегда. Он думал, что так рассвет останется с ним. Но без света и без ночи время остановилось: ни утра, ни вечера, ни новых историй.','Шесть долин. Шесть ворот. В каждой — маленькие фонарики, в которых ещё теплится свет. Собери их, зажги маяки и верни долинам рассвет. Не спеши. Дорога найдётся.'];
+const FINALE=['Шесть маяков горят. Туман отступает от холмов, и впервые за долгие годы над долинами поднимается настоящий рассвет.','Ночной Сторож снимает капюшон. Под ним не чудовище, а уставший человек с яблоневым венком в руках.','— Я боялся, что утро кончится, — говорит он. — Оно и не начиналось, — отвечаешь ты. — Пока ты его не впустил.','Он отступает в сторону и открывает ворота. За ними — дорога. И ты понимаешь: рассвет — это не то, что случается само. Это то, что мы приносим с собой.'];
+const FINALE_PAGES='На последней странице чужого дневника написано: «Если ты это читаешь — значит, я всё-таки решился. Спасибо, что дошёл.»';
+const LOOKS=[{shirt:0xe07a5a,pants:0x5a7a4a,hair:0x8a4a2a,hat:1,hatC:0xf0d080,apron:0xfff3d8},{shirt:0x4a7a4a,pants:0x5a4632,hair:0x5a4632,hat:2,hatC:0x3f6a3f,beard:0x8a6a4a},{shirt:0x6a7fa8,pants:0x4a4a52,hair:0x9a9a9a,hat:3,hatC:0x8a4a3a,beard:0xd8d8d8},{shirt:0xf0d9a0,pants:0xb86a3a,hair:0x2a1a12,hat:3,hatC:0xe2532f},{shirt:0x5a8fc0,pants:0x3a4a6a,hair:0xf0e0c0,hat:3,hatC:0xffffff},{shirt:0x8a5a3a,pants:0x4a4a3a,hair:0xd8d8d8,hat:1,hatC:0xd9b060,beard:0xe8e8e8}];
+const VNAMES=['Лукерья','Прохор','Агата','Ефим','Дуня','Матвей','Злата','Клим'];
+
+/* ======================= ДВИЖОК ======================= */
+const canvas=$('world');let renderer;
+try{renderer=new THREE.WebGLRenderer({canvas,antialias:!mobile,powerPreference:'high-performance'})}
+catch(e){$('load-stage').textContent='Для путешествия нужен WebGL. Включите аппаратное ускорение браузера и обновите страницу.';return}
+renderer.outputEncoding=THREE.sRGBEncoding;
+const scene=new THREE.Scene();scene.fog=new THREE.Fog(0xbfe8ea,70,232);
+const camera=new THREE.PerspectiveCamera(72,1,.08,650);camera.rotation.order='YXZ';
+const hemi=new THREE.HemisphereLight(0xffffff,0x8fa070,.8);scene.add(hemi);
+const sun=new THREE.DirectionalLight(0xfff0c8,.9);scene.add(sun);
+const lampLight=new THREE.PointLight(0xffc870,0,15,2);scene.add(lampLight);
+let vw=0,vh=0;
+function fit(){
+ const w=Math.max(1,Math.round(canvas.clientWidth||innerWidth)),h=Math.max(1,Math.round(canvas.clientHeight||innerHeight));
+ if(w===vw&&h===vh)return;vw=w;vh=h;
+ renderer.setPixelRatio(Math.min(devicePixelRatio||1,mobile?1.3:1.6));renderer.setSize(w,h,false);
+ camera.aspect=w/h;camera.updateProjectionMatrix();
+}
+fit();addEventListener('resize',fit);addEventListener('orientationchange',()=>setTimeout(fit,200));
+
+const linCache=new Map();
+function lin(h){let c=linCache.get(h);if(!c){c=new THREE.Color(h).convertSRGBToLinear();linCache.set(h,c)}return c}
+const uTime={value:0},uPlayer={value:new THREE.Vector3()};
+const mat=new THREE.MeshLambertMaterial({vertexColors:true});
+const swayMat=new THREE.MeshLambertMaterial({vertexColors:true});
+swayMat.onBeforeCompile=s=>{s.uniforms.uTime=uTime;s.vertexShader='uniform float uTime;\nattribute float sway;\n'+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nfloat sw=sway*.6;float ph=uTime*1.25+position.x*.21+position.z*.17;transformed.x+=(sin(ph)+sin(ph*2.3+1.7)*.3)*sw;transformed.z+=cos(ph*.83+position.y*.3)*sw*.7;')};
+function makeGroundTex(){
+ const c=document.createElement('canvas');c.width=c.height=256;const g=c.getContext('2d'),r=rng(7);
+ g.fillStyle='#ececec';g.fillRect(0,0,256,256);
+ for(let i=0;i<3000;i++){
+  const x=r()*256,y=r()*256,l=2+r()*7,a=r()*TAU;
+  g.strokeStyle=r()<.55?'rgba(0,0,0,'+(.04+r()*.13)+')':'rgba(255,255,255,'+(.1+r()*.35)+')';g.lineWidth=.6+r()*1.5;
+  for(const ox of [0,-256,256])for(const oy of [0,-256,256]){const X=x+ox,Y=y+oy;if(X<-12||X>268||Y<-12||Y>268)continue;g.beginPath();g.moveTo(X,Y);g.lineTo(X+Math.cos(a)*l,Y+Math.sin(a)*l);g.stroke()}
+ }
+ for(let i=0;i<1200;i++){g.fillStyle='rgba(0,0,0,'+r()*.16+')';g.fillRect(r()*256,r()*256,1+r()*2,1+r()*2)}
+ const t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.encoding=THREE.sRGBEncoding;t.anisotropy=4;return t;
+}
+const terrainMat=new THREE.MeshLambertMaterial({vertexColors:true,map:makeGroundTex()});
+const shadowMat=new THREE.MeshBasicMaterial({color:lin(0x163a2c),transparent:true,opacity:.2,depthWrite:false});
+const waterMat=new THREE.MeshPhongMaterial({color:lin(0x2fb0cc),transparent:true,opacity:.78,shininess:90,flatShading:true});
+waterMat.onBeforeCompile=s=>{s.uniforms.uTime=uTime;s.vertexShader='uniform float uTime;\n'+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\ntransformed.y+=sin(uTime*1.5+position.x*.32+position.z*.26)*.12+cos(uTime*1.1+position.z*.4)*.06;')};
+const iceMat=new THREE.MeshPhongMaterial({color:lin(0x9fdef0),transparent:true,opacity:.92,shininess:100});
+const windowMat=new THREE.MeshBasicMaterial({color:lin(0x8fd0e6)});
+const lampMat=new THREE.MeshBasicMaterial({color:lin(0xffd060)});
+const bulbMat=new THREE.MeshBasicMaterial({color:lin(0xd8dcc8)});
+const fireMat=new THREE.MeshBasicMaterial({color:lin(0xff8a2a)});
+const poolMat=new THREE.MeshBasicMaterial({color:lin(0xffc060),transparent:true,opacity:.16,depthWrite:false,blending:THREE.AdditiveBlending,fog:false});
+const beamMat=new THREE.MeshBasicMaterial({color:lin(0xffd060),transparent:true,opacity:.14,depthWrite:false,side:THREE.DoubleSide});
+const boundaryMat=new THREE.MeshBasicMaterial({color:lin(0xe3eed5),transparent:true,opacity:.1,depthWrite:false,side:THREE.DoubleSide});
+const cacheMat=new Map();
+function colorMat(c){if(!cacheMat.has(c))cacheMat.set(c,new THREE.MeshLambertMaterial({color:lin(c)}));return cacheMat.get(c)}
+const G={
+ box:new THREE.BoxGeometry(1,1,1),sphere:new THREE.IcosahedronGeometry(1,1),coarse:new THREE.IcosahedronGeometry(1,0),
+ cylinder:new THREE.CylinderGeometry(1,1,1,8),trunk:new THREE.CylinderGeometry(.8,1,1,6,1,true),stem:new THREE.CylinderGeometry(1,1,1,4,1,true),
+ cone:new THREE.ConeGeometry(1,1,7),leaf:new THREE.ConeGeometry(1,1,5,1,true),pyramid:new THREE.ConeGeometry(1,1,4).rotateY(Math.PI/4),
+ prism:new THREE.CylinderGeometry(1,1,1,3),disk:new THREE.CircleGeometry(1,14).rotateX(-Math.PI/2),torus:new THREE.TorusGeometry(1,.13,5,16),
+ hemisphere:new THREE.SphereGeometry(1,12,6,0,TAU,0,Math.PI/2),blade:new THREE.ConeGeometry(1,1,3,1,true)
+};
+const owned=new Set(),ownedMats=new Set(),textures=new Set();
+function part(g,c,x=0,y=0,z=0,sx=1,sy=sx,sz=sx,rx=0,ry=0,rz=0,sw=0){return{g:typeof g==='string'?G[g]:g,c:c==null?null:lin(c),x,y,z,sx,sy,sz,rx,ry,rz,sw}}
+const _m=new THREE.Matrix4(),_q=new THREE.Quaternion(),_v=new THREE.Vector3(),_s=new THREE.Vector3(),_e=new THREE.Euler();
+function bake(parts,track=true){
+ let total=0;for(const p of parts)total+=p.g.index?p.g.index.count:p.g.attributes.position.count;
+ const P=new Float32Array(total*3),N=new Int8Array(total*3),C=new Uint8Array(total*3),S=new Uint8Array(total);let o=0,any=false;
+ for(const p of parts){
+  const g=p.g;_q.setFromEuler(_e.set(p.rx,p.ry,p.rz));_m.compose(_v.set(p.x,p.y,p.z),_q,_s.set(p.sx,p.sy,p.sz));
+  const me=_m.elements,a=g.attributes.position.array,ca=g.attributes.color?g.attributes.color.array:null,cn=ca&&g.attributes.color.normalized?1/255:1,sa=g.attributes.sway?g.attributes.sway.array:null,idx=g.index?g.index.array:null,count=idx?idx.length:a.length/3;
+  const cr=p.c?p.c.r:1,cg=p.c?p.c.g:1,cb=p.c?p.c.b:1;
+  for(let k=0;k<count;k++){
+   const i=idx?idx[k]:k,x=a[i*3],y=a[i*3+1],z=a[i*3+2],j=o*3;
+   P[j]=me[0]*x+me[4]*y+me[8]*z+me[12];P[j+1]=me[1]*x+me[5]*y+me[9]*z+me[13];P[j+2]=me[2]*x+me[6]*y+me[10]*z+me[14];
+   let r=cr,gg=cg,b=cb;if(ca){r*=ca[i*3]*cn;gg*=ca[i*3+1]*cn;b*=ca[i*3+2]*cn}
+   C[j]=Math.min(255,r*255+.5);C[j+1]=Math.min(255,gg*255+.5);C[j+2]=Math.min(255,b*255+.5);
+   const s=sa?sa[i]*Math.abs(p.sy):p.sw*425;if(s>0){any=true;S[o]=s>255?255:s}
+   o++;
+  }
+ }
+ for(let i=0;i<P.length;i+=9){
+  const ax=P[i+3]-P[i],ay=P[i+4]-P[i+1],az=P[i+5]-P[i+2],bx=P[i+6]-P[i],by=P[i+7]-P[i+1],bz=P[i+8]-P[i+2];
+  let nx=ay*bz-az*by,ny=az*bx-ax*bz,nz=ax*by-ay*bx;const l=Math.hypot(nx,ny,nz);
+  if(l>1e-10){nx/=l;ny/=l;nz/=l}else{nx=0;ny=1;nz=0}
+  const ix=Math.round(nx*127),iy=Math.round(ny*127),iz=Math.round(nz*127);
+  for(let k=0;k<9;k+=3){N[i+k]=ix;N[i+k+1]=iy;N[i+k+2]=iz}
+ }
+ const g=new THREE.BufferGeometry();
+ g.setAttribute('position',new THREE.BufferAttribute(P,3));g.setAttribute('normal',new THREE.BufferAttribute(N,3,true));g.setAttribute('color',new THREE.BufferAttribute(C,3,true));
+ if(any)g.setAttribute('sway',new THREE.BufferAttribute(S,1,true));
+ g.computeBoundingSphere();if(track)owned.add(g);return g;
+}
+function gradY(g,f,ymin=-1e9){const p=g.attributes.position.array,c=g.attributes.color.array;for(let i=0;i<c.length;i+=3){const y=p[i+1];if(y<ymin)continue;const k=f(y);c[i]=Math.min(255,c[i]*k);c[i+1]=Math.min(255,c[i+1]*k);c[i+2]=Math.min(255,c[i+2]*k)}return g}
+function addSway(g,f){const p=g.attributes.position.array,n=p.length/3,S=new Uint8Array(n);for(let i=0;i<n;i++)S[i]=clamp(f(p[i*3+1])*425,0,255);g.setAttribute('sway',new THREE.BufferAttribute(S,1,true));return g}
+function bakedMesh(parts,parent,material=mat){const m=new THREE.Mesh(bake(parts),material);parent.add(m);return m}
+function mesh(g,material,parent,x=0,y=0,z=0,sx=1,sy=sx,sz=sx,rx=0,ry=0,rz=0){const o=new THREE.Mesh(typeof g==='string'?G[g]:g,material);o.position.set(x,y,z);o.scale.set(sx,sy,sz);o.rotation.set(rx,ry,rz);parent.add(o);return o}
+function shadow(parent,x,y,z,r=1,rz=1){return mesh('disk',shadowMat,parent,x,y+.05,z,r,1,r*rz)}
+function ownMat(m){ownedMats.add(m);return m}
+function label(text,color='#2f5a44',scale=4){
+ const c=document.createElement('canvas');c.width=512;c.height=128;const ctx=c.getContext('2d');
+ ctx.fillStyle='rgba(255,251,232,.95)';ctx.beginPath();if(ctx.roundRect)ctx.roundRect(8,8,496,106,38);else ctx.rect(8,8,496,106);ctx.fill();
+ ctx.fillStyle=color;ctx.textAlign='center';ctx.textBaseline='middle';let size=38;ctx.font='bold '+size+'px Arial';
+ while(ctx.measureText(text).width>460&&size>16){size-=2;ctx.font='bold '+size+'px Arial'}
+ ctx.fillText(text,256,64);
+ const t=new THREE.CanvasTexture(c);t.encoding=THREE.sRGBEncoding;textures.add(t);
+ const o=new THREE.Sprite(ownMat(new THREE.SpriteMaterial({map:t,transparent:true,depthWrite:false})));o.scale.set(scale,scale/4,1);return o;
+}
+let glowTex=null,markTex=null;
+function glowSprite(color,size){
+ if(!glowTex){const c=document.createElement('canvas');c.width=c.height=128;const ctx=c.getContext('2d'),g=ctx.createRadialGradient(64,64,0,64,64,64);g.addColorStop(0,'rgba(255,255,255,1)');g.addColorStop(.25,'rgba(255,255,255,.55)');g.addColorStop(1,'rgba(255,255,255,0)');ctx.fillStyle=g;ctx.fillRect(0,0,128,128);glowTex=new THREE.CanvasTexture(c)}
+ const s=new THREE.Sprite(ownMat(new THREE.SpriteMaterial({map:glowTex,color:new THREE.Color(color),transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,fog:false})));s.scale.set(size,size,1);return s;
+}
+function markSprite(){
+ if(!markTex){const c=document.createElement('canvas');c.width=c.height=64;const g=c.getContext('2d');g.fillStyle='#f0b030';g.beginPath();g.arc(32,32,26,0,TAU);g.fill();g.strokeStyle='#fff7d8';g.lineWidth=5;g.stroke();g.fillStyle='#5a3410';g.font='bold 40px Arial';g.textAlign='center';g.textBaseline='middle';g.fillText('!',32,35);markTex=new THREE.CanvasTexture(c);markTex.encoding=THREE.sRGBEncoding}
+ const s=new THREE.Sprite(ownMat(new THREE.SpriteMaterial({map:markTex,transparent:true,depthWrite:false})));s.scale.set(.55,.55,1);return s;
+}
+
+/* ---------- небо ---------- */
+const skyU={top:{value:new THREE.Color(0x35a7f2)},bottom:{value:new THREE.Color(0xffe6a6)},glow:{value:new THREE.Color(0xfff0c0)},sunDir:{value:new THREE.Vector3(0,1,0)}};
+const sky=new THREE.Mesh(new THREE.SphereGeometry(500,24,14),new THREE.ShaderMaterial({uniforms:skyU,side:THREE.BackSide,depthWrite:false,fog:false,
+ vertexShader:'varying vec3 vP;void main(){vP=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0);}',
+ fragmentShader:'uniform vec3 top;uniform vec3 bottom;uniform vec3 glow;uniform vec3 sunDir;varying vec3 vP;void main(){vec3 d=normalize(vP);float t=pow(clamp(d.y*.85+.1,0.0,1.0),.6);vec3 c=mix(bottom,top,t);float s=max(dot(d,sunDir),0.0);c+=glow*(pow(s,48.0)*.55+pow(s,6.0)*.16);gl_FragColor=vec4(c,1.0);}'}));
+sky.frustumCulled=false;scene.add(sky);
+const sunOrb=mesh('sphere',new THREE.MeshBasicMaterial({color:0xfff2b8,fog:false}),scene,0,0,0,13);
+const moonOrb=mesh('sphere',new THREE.MeshBasicMaterial({color:0xeaf2ff,fog:false}),scene,0,0,0,8);
+const starPos=[];for(let i=0;i<520;i++){const a=Math.random()*TAU,b=Math.acos(Math.random()),r=440;starPos.push(Math.sin(b)*Math.cos(a)*r,Math.cos(b)*r+10,Math.sin(b)*Math.sin(a)*r)}
+const starGeo=new THREE.BufferGeometry();starGeo.setAttribute('position',new THREE.Float32BufferAttribute(starPos,3));
+const stars=new THREE.Points(starGeo,new THREE.PointsMaterial({color:0xfff6d8,size:2.2,transparent:true,opacity:0,depthWrite:false,fog:false,sizeAttenuation:false}));stars.frustumCulled=false;scene.add(stars);
+const cloudMat=new THREE.MeshLambertMaterial({color:0xffffff});
+const cloudGeo=bake([part('sphere',0xffffff,0,0,0,9,2.3,4),part('sphere',0xffffff,-6,.5,0,5,2,3),part('sphere',0xffffff,6,1,0,6,2.7,3.7),part('sphere',0xffffff,0,1.5,-1,5,3,4),part('sphere',0xffffff,-2,.9,2.4,4,2.2,3)],false);
+const clouds=[];for(let i=0;i<26;i++){const o=new THREE.Mesh(cloudGeo,cloudMat);o.position.set((i*97)%480-240,58+(i%5)*10,(i*137)%480-240);o.scale.setScalar(.8+(i%4)*.3);scene.add(o);clouds.push(o)}
+function makeWeather(n,size,color,op){const base=new Float32Array(n*3);for(let i=0;i<n*3;i++)base[i]=Math.random();
+ const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(new Float32Array(n*3),3));
+ const p=new THREE.Points(g,new THREE.PointsMaterial({color,size,transparent:true,opacity:op,depthWrite:false}));p.frustumCulled=false;scene.add(p);return{p,base,n}}
+const motes=makeWeather(Math.round(220*Q),.08,0xfff2c8,.55),snow=makeWeather(Math.round(900*Q),.13,0xffffff,.9),glows=makeWeather(Math.round(90*Q),.22,0xd8ff70,.95);
+function updateWeather(w,fall,drift,H){
+ if(!w.p.visible)return;const a=w.p.geometry.attributes.position.array,b=w.base,R=46,cy=camera.position.y;
+ for(let i=0;i<w.n;i++){const j=i*3,x=b[j]*R+Math.sin(time*.4+i)*drift,y=b[j+1]*H-time*fall+Math.sin(time*.7+i*2.1)*drift*.4,z=b[j+2]*R+Math.cos(time*.33+i*1.7)*drift;
+  a[j]=player.x+(((x-player.x)%R+R)%R)-R/2;a[j+1]=cy+(((y-cy)%H+H)%H)-H*.35;a[j+2]=player.z+(((z-player.z)%R+R)%R)-R/2}
+ w.p.geometry.attributes.position.needsUpdate=true}
+
+/* ======================= РАСТИТЕЛЬНОСТЬ ======================= */
+swayMat.side=THREE.DoubleSide;
+function rawGeo(P,C,S){const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(P,3));g.setAttribute('color',new THREE.Float32BufferAttribute(C,3));g.setAttribute('sway',new THREE.BufferAttribute(new Uint8Array(S),1));return g}
+function tuftGeo(seed,n,hh,spread){const r=rng(seed),P=[],C=[],S=[];
+ for(let i=0;i<n;i++){const a=r()*TAU,d=r()*spread,bx=Math.cos(a)*d,bz=Math.sin(a)*d,h=hh*(.55+r()*.75),wd=.05+r()*.04,o=r()*TAU,lean=.12+r()*.3,ca=Math.cos(o),sa=Math.sin(o),k=.8+r()*.4;
+  P.push(bx-sa*wd,0,bz+ca*wd,bx+sa*wd,0,bz-ca*wd,bx+ca*lean*h,h,bz+sa*lean*h);C.push(.45*k,.45*k,.45*k,.52*k,.52*k,.52*k,1.2*k,1.2*k,1.2*k);S.push(0,0,Math.min(255,h*110))}
+ return rawGeo(P,C,S)}
+const tuftGeos=[tuftGeo(1,8,.55,.22),tuftGeo(2,10,.75,.3),tuftGeo(3,7,.4,.18),tuftGeo(4,12,.95,.34),tuftGeo(5,9,.6,.45)];
+function treeGeo(kind,r){const ps=[],j=()=>r()-.5;
+ if(kind==='oak'||kind==='apple'||kind==='birch'){
+  const birch=kind==='birch',th=birch?4.6:3.4+r(),tw=birch?.22:.42;
+  ps.push(part('trunk',birch?0xf1eedd:0x7a5234,0,th/2,0,tw,th,tw));
+  if(birch)for(let i=0;i<5;i++)ps.push(part('box',0x3a3f38,j()*.1,.6+i*.8,tw*.8,.2,.07,.06));
+  else for(let i=0;i<3;i++){const a=r()*TAU;ps.push(part('trunk',0x6f4a30,Math.cos(a)*.7,th*.8,Math.sin(a)*.7,.13,1.9,.13,Math.sin(a)*.8,0,-Math.cos(a)*.8))}
+  const pal=birch?[0x86c84a,0x9fd65a,0x6fb440]:kind==='apple'?[0x4fa63c,0x66bc48,0x3f9238]:[0x3f9a3a,0x58b246,0x2f8434,0x74c452],n=birch?4:6;
+  for(let i=0;i<n;i++){const a=i*TAU/n+r(),d=i?(.9+r()*.9):0,s=(birch?1.25:1.75)*(.75+r()*.5);
+   ps.push(part(i?'coarse':'sphere',pal[i%pal.length],Math.cos(a)*d,th+.6+j()*1.1+(i?0:.9),Math.sin(a)*d,s,s*.82,s,r(),r()*3,0))}
+  if(kind==='apple')for(let i=0;i<10;i++){const a=r()*TAU;ps.push(part('coarse',0xe23a2a,Math.cos(a)*2.1,th+j()*1.6+.3,Math.sin(a)*2.1,.17))}
+ }else if(kind==='pine'||kind==='snowpine'){
+  const th=1.6+r();ps.push(part('trunk',0x6a4630,0,th/2+.6,0,.3,th+1.6,.3));
+  const pal=kind==='pine'?[0x2a7a4a,0x338a52,0x3f9a5c]:[0x3a8068,0x4a9478,0x5aa688];
+  for(let i=0;i<4;i++){const s=2.3-i*.48;ps.push(part('cone',pal[i%3],0,th+i*1.25+.9,0,s,2.3,s,0,r()*3,0));
+   if(kind==='snowpine')ps.push(part('cone',0xf4fbff,0,th+i*1.25+1.5,0,s*.6,1.2,s*.6,0,r()*3,0))}
+ }else if(kind==='palm'){
+  let x=0;for(let i=0;i<6;i++){x+=i*.045;ps.push(part('trunk',i%2?0x9a7040:0x8a6236,x,.5+i*.95,0,.3-i*.02,1.05,.3-i*.02,0,0,-i*.04))}
+  for(let i=0;i<8;i++){const a=i*TAU/8+r()*.3;ps.push(part('sphere',i%2?0x4f9e3e:0x62b048,x+Math.cos(a)*1.7,5.95-.25*(i%2),Math.sin(a)*1.7,1.9,.16,.5,0,-a,-.35))}
+  ps.push(part('coarse',0x7a5230,x,5.8,0,.4));
+ }else if(kind==='cactus'){const c=0x4a9a4a;
+  ps.push(part('cylinder',c,0,1.3,0,.36,2.6,.36),part('sphere',0x58aa52,0,2.6,0,.36),part('cylinder',c,.7,1.9,0,.18,1.1,.18),part('box',c,.4,1.45,0,.6,.26,.26),part('cylinder',c,-.65,1.5,0,.16,.9,.16),part('box',c,-.38,1.15,0,.55,.24,.24),part('coarse',0xff6f91,0,2.98,0,.14));
+ }else{ps.push(part('trunk',0x6f6258,0,2.2,0,.3,4.4,.3));
+  for(let i=0;i<6;i++){const a=i*2.4,h=2+i*.45;ps.push(part('trunk',0x6f6258,Math.cos(a)*.8,h+.6,Math.sin(a)*.8,.09,2,.09,Math.sin(a)*.9,0,-Math.cos(a)*.9),part('coarse',0xf6fbff,Math.cos(a)*1.4,h+1.25,Math.sin(a)*1.4,.5,.2,.5))}}
+ const g=gradY(bake(ps,false),y=>.7+Math.min(.5,y*.06));
+ return kind==='cactus'?g:addSway(g,y=>Math.max(0,y-1.6)*.035)}
+const TREEKINDS=[['oak','oak','birch','oak','apple'],['pine','oak','pine','birch','pine','oak'],['pine','pine','snowpine','birch'],['palm','cactus','palm','cactus'],['snowpine','snowpine','bare','snowpine'],['apple','oak','apple','birch','apple']];
+const trees=TREEKINDS.map((ks,b)=>ks.map((k,i)=>({g:treeGeo(k,rng(b*31+i*7+5)),r:k==='oak'||k==='apple'?.5:.38,sh:k==='cactus'?.8:k==='palm'?1.8:2.6})));
+const bushGeo=gradY(addSway(bake([part('coarse',null,0,.5,0,1,.8,1),part('coarse',null,.7,.42,.3,.7,.6,.7),part('coarse',null,-.6,.4,-.25,.65,.55,.65),part('coarse',null,.1,.85,-.35,.6,.5,.6)],false),y=>y*.06),y=>.62+y*.5);
+const fernGeo=addSway(bake([0,1,2,3,4].map(i=>part('leaf',null,Math.cos(i*1.26)*.3,.3,Math.sin(i*1.26)*.3,.16,.9,.4,Math.sin(i*1.26)*.9,0,-Math.cos(i*1.26)*.9)),false),y=>y*.12);
+const rockGeos=[gradY(bake([part('coarse',null,0,.38,0,1,.7,.85)],false),y=>.75+y*.4),gradY(bake([part('coarse',null,0,.32,0,.9,.6,.75,.3,.5,0),part('coarse',null,.6,.2,.3,.5,.4,.5)],false),y=>.75+y*.4)];
+const pebbleGeo=bake([part('coarse',null,0,.07,0,.24,.12,.2)],false);
+const mushGeo=bake([part('stem',0xfff0d8,0,.2,0,.07,.4,.07),part('coarse',0xe2452f,0,.42,0,.3,.15,.3),part('coarse',0xffffff,.12,.5,.08,.05),part('coarse',0xffffff,-.1,.5,-.1,.05)],false);
+const flowerGeos=[];
+for(let t=0;t<3;t++)for(const c of FLOWERS){const ps=[part('blade',0x3f8a3a,0,.24,0,.035,.5,.035)];
+ if(t===0)ps.push(part('coarse',c,0,.5,0,.16,.05,.16),part('blade',0xffc830,0,.55,0,.06,.09,.06));
+ else if(t===1)ps.push(part('coarse',c,0,.56,0,.1,.15,.1));
+ else ps.push(part('coarse',c,0,.42,0,.075),part('coarse',c,.03,.56,0,.06));
+ flowerGeos.push(addSway(bake(ps,false),y=>y*.14))}
+const reedGeo=addSway(bake([part('stem',null,0,.8,0,.04,1.6,.04),part('stem',null,.16,.62,.1,.035,1.24,.035,0,0,.1),part('coarse',0x7a5230,0,1.62,0,.07,.2,.07)],false),y=>y*.09);
+const logGeo=bake([part('cylinder',0x8a5f3c,0,.3,0,.3,2.2,.3,0,0,Math.PI/2),part('cylinder',0xd8b888,1.1,.3,0,.26,.03,.26,0,0,Math.PI/2),part('coarse',0x5fa84a,-.3,.56,0,.3,.08,.2)],false);
+const stumpGeo=bake([part('cylinder',0x8a5f3c,0,.28,0,.5,.56,.5),part('cylinder',0xd8b888,0,.57,0,.44,.03,.44)],false);
+const breadGeo=bake([part('sphere',0xe8b05a,0,0,0,.6,.22,.3),part('box',0xb77a34,0,.2,0,.06,.03,.36)],false);
+const wingGeo=new THREE.CircleGeometry(1,6).rotateX(-Math.PI/2).translate(1,0,0);
+const wingMats=[0xffd23f,0xff8a3d,0xffffff,0x6fa8ff,0xff6f91,0xc77dff].map(c=>new THREE.MeshBasicMaterial({color:lin(c),side:THREE.DoubleSide}));
+const smokeMat=new THREE.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:.3,depthWrite:false});
+function npcGeo(L){const ps=[part('box',L.pants,-.13,.4,0,.2,.8,.24),part('box',L.pants,.13,.4,0,.2,.8,.24),part('box',L.shirt,0,1.12,0,.56,.7,.34),part('box',L.shirt,-.36,1.1,0,.15,.62,.2),part('box',L.shirt,.36,1.1,0,.15,.62,.2),part('sphere',0xf2c9a0,0,1.7,0,.24,.26,.24),part('sphere',L.hair,0,1.78,-.05,.26,.22,.26),part('sphere',0x2a2a2a,-.09,1.72,.22,.03),part('sphere',0x2a2a2a,.09,1.72,.22,.03)];
+ if(L.apron)ps.push(part('box',L.apron,0,.95,.18,.42,.7,.04));
+ if(L.beard)ps.push(part('sphere',L.beard,0,1.58,.14,.17,.16,.12));
+ if(L.hat===1)ps.push(part('cylinder',L.hatC,0,1.92,0,.42,.04,.42),part('cylinder',L.hatC,0,2,0,.22,.16,.22));
+ else if(L.hat===2)ps.push(part('cone',L.hatC,0,2.08,0,.27,.4,.27));
+ else if(L.hat===3)ps.push(part('sphere',L.hatC,0,1.9,0,.27,.16,.27));
+ return ps}
+const ANIMAL=['овечку','оленёнка','козочку','верблюжонка','песца','овечку'],ANIMC=[[0xf6f2e6,0x3a3430],[0xb07a48,0x9a6a40],[0xe8e2d4,0x8a8478],[0xd8a868,0xc49858],[0xf8fbff,0xe0e8f0],[0xf6f2e6,0x3a3430]];
+function quadGeo(b){const c=ANIMC[b][0],h=ANIMC[b][1],ps=[part('sphere',c,0,.62,0,.38,.36,.58),part('sphere',h,0,.86,.58,.2,.2,.24),part('coarse',h,-.14,1.04,.52,.06,.12,.05),part('coarse',h,.14,1.04,.52,.06,.12,.05),part('sphere',0x1a1a1a,-.09,.9,.78,.03),part('sphere',0x1a1a1a,.09,.9,.78,.03),part('sphere',c,0,.7,-.58,.1)];
+ for(const sx of[-1,1])for(const sz of[-1,1])ps.push(part('box',h,sx*.2,.2,sz*.32,.1,.42,.1));return ps}
+const gooseParts=()=>[part('sphere',0xfdfdf6,0,.42,0,.26,.24,.4),part('cylinder',0xfdfdf6,0,.74,.3,.07,.5,.07,.35),part('sphere',0xfdfdf6,0,1,.4,.11),part('cone',0xf08a2a,0,.99,.56,.05,.16,.05,Math.PI/2),part('sphere',0x1a1a1a,-.07,1.03,.46,.022),part('sphere',0x1a1a1a,.07,1.03,.46,.022),part('box',0xf08a2a,-.1,.1,0,.05,.2,.05),part('box',0xf08a2a,.1,.1,0,.05,.2,.05),part('coarse',0xfdfdf6,0,.5,-.4,.12,.1,.16)];
+
+/* ======================= СОСТОЯНИЕ ======================= */
+const pads=[],roads=[],pois=[],houses=[],colliders=[],surfs=[],interactables=[],npcs=[],animals=[],birds=[],flies=[],lanterns=[],orbs=[],pages=[],crumbs=[],lamps=[],windmills=[],doors=[],smokes=[],berries=[],fx=[];
+let world=null,chunks=new Map(),chunkQueue=[],lastChunk='',loadTotal=1,state='loading',loadTarget='menu';
+let windowParts=[],detailParts=[],glowParts=[],fireParts=[],poolParts=[];
+let beacon=null,gate=null,lakeP=null,riverWater=0,fire=null,keeper=null,watch=null,mapBg=null,nearby=null,dialogQ=null,bookQ=null,helpBack='menu';
+let score=0,collected=0,required=3,gateOpen=false,compassKnown=false,pagesRevealed=false,journal=[],dayElapsed=DAY*.08,time=0,last=0,damageCd=0,toastT=0,chapterT=0,ambT=3,stepD=0,camY=0,bob=0,soundOn=true,prologueSeen=false,finaleShown=false,night=0,hudT=0,fpsT=0,fpsN=0,resting=false;
+const pagesFound=new Set(),memSeen=new Set(),nearCols=[];
+const keys={},joy={x:0,y:0};let touchRun=false,jumpQ=false,dragging=false,lookId=null,lookX=0,lookY=0,hadLock=false,stickId=null;
+const player={x:0,y:0,z:78,vx:0,vz:0,vy:0,yaw:0,pitch:0,onGround:true,health:3,bread:0,stamina:100,tired:false};
+
+/* ======================= ЗВУК ======================= */
+let AC=null,master=null,noiseBuf=null;
+function audio(){if(AC)return;try{AC=new (window.AudioContext||window.webkitAudioContext)();master=AC.createGain();master.gain.value=soundOn?.5:0;master.connect(AC.destination)}catch(e){AC=null}}
+function tone(f,d=.2,type='sine',v=.15,slide=0,delay=0){if(!AC||!soundOn)return;const t=AC.currentTime+delay,o=AC.createOscillator(),g=AC.createGain();o.type=type;o.frequency.setValueAtTime(f,t);if(slide)o.frequency.exponentialRampToValueAtTime(Math.max(30,f+slide),t+d);g.gain.setValueAtTime(.0001,t);g.gain.linearRampToValueAtTime(v,t+.015);g.gain.exponentialRampToValueAtTime(.0001,t+d);o.connect(g);g.connect(master);o.start(t);o.stop(t+d+.05)}
+function hiss(d=.1,v=.1,freq=900,delay=0){if(!AC||!soundOn)return;if(!noiseBuf){noiseBuf=AC.createBuffer(1,AC.sampleRate*.5,AC.sampleRate);const a=noiseBuf.getChannelData(0);for(let i=0;i<a.length;i++)a[i]=Math.random()*2-1}
+ const t=AC.currentTime+delay,s=AC.createBufferSource(),f=AC.createBiquadFilter(),g=AC.createGain();s.buffer=noiseBuf;f.type='bandpass';f.frequency.value=freq;g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.0001,t+d);s.connect(f);f.connect(g);g.connect(master);s.start(t);s.stop(t+d+.02)}
+const sfx={step:()=>hiss(.07,.045,900+Math.random()*700),pick:()=>[523,659,784,1047].forEach((f,i)=>tone(f,.25,'triangle',.12,0,i*.07)),spark:()=>tone(1200+Math.random()*300,.14,'sine',.07,400),honk:()=>{tone(330,.16,'square',.07,-90);tone(300,.2,'square',.06,-80,.17)},hurt:()=>tone(170,.3,'sawtooth',.12,-90),door:()=>{hiss(.2,.08,300);tone(140,.12,'triangle',.07,-30)},page:()=>{hiss(.18,.07,2600);tone(880,.3,'sine',.06,0,.1)},pet:()=>{tone(660,.1,'sine',.08,120);tone(880,.14,'sine',.07,100,.1)},beacon:()=>[262,330,392,523,659,784,1047].forEach((f,i)=>tone(f,.9,'triangle',.1,0,i*.13)),talk:()=>tone(380+Math.random()*160,.07,'triangle',.05),eat:()=>{hiss(.08,.08,1800);hiss(.08,.08,1500,.12)},jump:()=>tone(300,.12,'sine',.04,160),chirp:()=>{const f=2200+Math.random()*1400;for(let i=0;i<3;i++)tone(f+i*120,.07,'sine',.025,300,i*.09)},cricket:()=>{for(let i=0;i<4;i++)tone(4200,.03,'square',.008,0,i*.06)}};
+
+/* ======================= РЕЛЬЕФ ======================= */
+function edgeK(x,z){return smooth(150,215,Math.max(Math.abs(x),Math.abs(z)))}
+function rawHeight(x,z){const B=BIOMES[biome],a=noise(x*.0105,z*.0105),b=noise(x*.029+80,z*.029+35),c=noise(x*.068-20,z*.068+90),d=noise(x*.17+5,z*.17-9);
+ let h=1.5+B.amp*(a*.74+b*.24)+c*1.25+d*.34;
+ if(biome===2)h=mix(h,Math.floor(h/4)*4+smooth(.62,.95,(h/4)%1)*4,.4);
+ if(biome===3)h+=Math.sin(x*.05+z*.022)*1.4;
+ return h+edgeK(x,z)*14}
+function nearestRoad(x,z){let d=1e9,y=0,w=4;
+ for(const r of roads){const dx=r.b.x-r.a.x,dz=r.b.z-r.a.z,t=clamp(((x-r.a.x)*dx+(z-r.a.z)*dz)/(dx*dx+dz*dz||1),0,1),dd=Math.hypot(x-r.a.x-dx*t,z-r.a.z-dz*t);if(dd<d){d=dd;y=mix(r.a.y,r.b.y,t);w=r.w}}
+ return{d,y,w}}
+function riverZ(x){return -116+Math.sin(x*.025)*8}
+function height(x,z){
+ let h=rawHeight(x,z);
+ const rd=nearestRoad(x,z);if(rd.d<rd.w/2+6)h=mix(h,rd.y,1-smooth(rd.w/2,rd.w/2+6,rd.d));
+ for(const p of pads){const dx=x-p.x,dz=z-p.z,r=p.radius+8;if(dx>r||dx<-r||dz>r||dz<-r)continue;const d=Math.hypot(dx,dz);if(d<r)h=mix(h,p.y,1-smooth(p.radius,r,d))}
+ const rv=Math.abs(z-riverZ(x));if(Math.abs(x)<177&&rv<13)h=mix(h,riverWater-1.4,1-smooth(3.8,13,rv));
+ if(lakeP){const d=Math.hypot(x-lakeP.x,(z-lakeP.z)*1.15);if(d<15.5)h=mix(h,lakeP.y-2.5,1-smooth(10,15.5,d))}
+ return h}
+function waterD(x,z){let d=Math.abs(x)<180?Math.abs(z-riverZ(x))-4.5:99;if(lakeP)d=Math.min(d,Math.hypot(x-lakeP.x,(z-lakeP.z)*1.15)-11.5);return d}
+function waterLevel(x,z){if(biome===4)return -1e9;if(Math.abs(x)<178&&Math.abs(z-riverZ(x))<7)return riverWater;if(lakeP&&Math.hypot(x-lakeP.x,(z-lakeP.z)*1.15)<13)return lakeP.y-.5;return -1e9}
+function addPad(type,x,z,radius,name){const p={type,x,z,radius,name,y:rawHeight(x,z)};pads.push(p);pois.push(p);return p}
+function road(a,b,w){roads.push({a:{x:a.x,z:a.z,y:a.y},b:{x:b.x,z:b.z,y:b.y},w})}
+function mainY(z){for(const r of roads)if(r.w===5.7&&z<=Math.max(r.a.z,r.b.z)&&z>=Math.min(r.a.z,r.b.z))return mix(r.a.y,r.b.y,(z-r.a.z)/(r.b.z-r.a.z));return rawHeight(0,z)}
+function setupLayout(){
+ const j=()=>random()*8-4;
+ const center=addPad('beacon',0,0,13,'Маяк'),mill=addPad('mill',49+j(),-31+j(),14,'Мельница'),well=addPad('well',-43+j(),-39+j(),9,'Колодец'),farm=addPad('farm',-46+j(),47+j(),22,'Ферма'),grove=addPad('grove',46+j(),57+j(),10,GROVES[biome]);
+ lakeP=addPad('lake',86+j(),106+j(),13,biome===4?'Застывшее озеро':biome===3?'Оазис':'Тихое озеро');
+ const shrine=addPad('shrine',-68+j(),-88+j(),10,'Смотровой уступ'),fall=addPad('waterfall',93+j(),-76+j(),11,'Водопад'),exit=addPad('gate',0,-182,11,'Северные ворота'),sp=addPad('spawn',0,75,9,'Начало пути');
+ const nodes=[{x:0,z:171,y:rawHeight(0,171)},sp,center,{x:0,z:-82,y:rawHeight(0,-82)},exit];
+ for(let i=0;i<nodes.length-1;i++)road(nodes[i],nodes[i+1],5.7);
+ for(const p of[mill,well,farm,grove,lakeP,shrine,fall]){const z=p.z+(p.type==='mill'?9:p.type==='farm'?8:p.type==='shrine'?7:4);p.rz=z;road({x:0,z,y:mainY(z)},{x:p.x,z,y:p.y},p.type==='lake'?3:3.4)}
+ const hp=biome===5?[[-19,24],[20,-57],[-20,-60],[21,96]]:[[-19,22],[20,-57]];
+ hp.forEach((c,i)=>{const p=addPad('house',c[0]+j()*.3,c[1]+j()*.3,9,'Дом '+(i+1));p.rz=p.z+8;road({x:0,z:p.rz,y:mainY(p.rz)},{x:p.x,z:p.rz,y:p.y},3)});
+ riverWater=mainY(-116)-2.2}
+const ROADC=[0xd6b676,0xb4966a,0xbdb49c,0xf4d490,0xc2d4dc,0xd8bc80],_c=new THREE.Color();
+function soilK(x,z){return smooth(.58,.78,noise(x*.055+13,z*.055-21))}
+function terrainColor(x,z,slope,out){const B=BIOMES[biome];
+ out.copy(lin(B.ground)).lerp(lin(B.accent),smooth(.35,.75,fbm(x*.02,z*.02))*.8);
+ out.lerp(lin(B.soil),soilK(x,z)*.8);
+ const wd=waterD(x,z);if(wd<6)out.lerp(lin(biome===4?0xcfe4ee:0xe8d49a),(1-smooth(0,6,wd))*.9);
+ for(const p of pads){if(p.type==='lake')continue;const d=Math.hypot(x-p.x,z-p.z);if(d<p.radius)out.lerp(lin(B.soil),(1-smooth(p.radius*.45,p.radius,d))*.55)}
+ const nr=nearestRoad(x,z);if(nr.d<nr.w/2+2.2)out.lerp(lin(ROADC[biome]),(1-smooth(nr.w/2-.6,nr.w/2+2.2,nr.d))*.95);
+ out.lerp(lin(B.rock),smooth(.5,1.2,slope)*.9);
+ return out.multiplyScalar(.84+hash(Math.round(x*2),Math.round(z*2),12)*.3)}
+function createChunk(cx,cz){
+ const key=cx+','+cz;if(chunks.has(key))return;
+ const B=BIOMES[biome],group=new THREE.Group();world.add(group);
+ const n=32,st=CHUNK/n,N=n+1,M=N+1,X0=cx*CHUNK,Z0=cz*CHUNK,pos=new Float32Array(N*N*3),colr=new Float32Array(N*N*3),uv=new Float32Array(N*N*2),hs=new Float32Array(M*M),idx=[];
+ for(let iz=0;iz<M;iz++)for(let ix=0;ix<M;ix++)hs[iz*M+ix]=height(X0+ix*st,Z0+iz*st);
+ for(let iz=0;iz<N;iz++)for(let ix=0;ix<N;ix++){const i=iz*N+ix,x=X0+ix*st,z=Z0+iz*st,y=hs[iz*M+ix],slope=Math.hypot(hs[iz*M+ix+1]-y,hs[(iz+1)*M+ix]-y)/st;
+  pos[i*3]=x;pos[i*3+1]=y;pos[i*3+2]=z;uv[i*2]=x/7;uv[i*2+1]=z/7;terrainColor(x,z,slope,_c);colr[i*3]=_c.r;colr[i*3+1]=_c.g;colr[i*3+2]=_c.b}
+ for(let z=0;z<n;z++)for(let x=0;x<n;x++){const a=z*N+x,b=a+1,c=a+N,d=c+1;idx.push(a,c,b,b,c,d)}
+ const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(pos,3));g.setAttribute('color',new THREE.BufferAttribute(colr,3));g.setAttribute('uv',new THREE.BufferAttribute(uv,2));g.setIndex(idx);g.computeVertexNormals();owned.add(g);
+ group.add(new THREE.Mesh(g,terrainMat));
+ const dec=[],sh=[],cols=[],r=rng((levelSeed^Math.imul(cx,73856093)^Math.imul(cz,19349663))>>>0);
+ const free=(x,z,k)=>{for(const p of pads)if(Math.hypot(x-p.x,z-p.z)<p.radius+k)return false;return nearestRoad(x,z).d>k+2.7};
+ for(let i=0,c=Math.round(B.density*Q);i<c;i++){const x=X0+r()*64,z=Z0+r()*64;if(!free(x,z,2.5)||waterD(x,z)<3)continue;
+  const y=height(x,z),s=.8+r()*.7,T=trees[biome][Math.floor(r()*trees[biome].length)];
+  dec.push(part(T.g,null,x,y-.1,z,s,s*(.9+r()*.25),s,0,r()*TAU));sh.push(part('disk',null,x,y+.07,z,T.sh*s));cols.push({type:'circle',x,z,r:T.r*s,y:y-1,top:y+5*s,active:true})}
+ for(let i=0,c=Math.round((biome===1?40:biome===3?10:biome===4?12:26)*Q);i<c;i++){const x=X0+r()*64,z=Z0+r()*64;if(!free(x,z,.8)||waterD(x,z)<1.2)continue;
+  const y=height(x,z),s=.6+r(),fern=biome===1&&r()<.5;
+  dec.push(part(fern?fernGeo:bushGeo,fern?0x3f9a4a:[0x4a9c40,0x3c8a44,0x6aa858,0x9aa84a,0xdcebe6,0x52a440][biome],x,y-.05,z,s,s*(.8+r()*.4),s,0,r()*TAU));if(!fern)sh.push(part('disk',null,x,y+.06,z,1.2*s))}
+ for(let i=0,c=Math.round(B.detail*8*B.gd*Q);i<c;i++){const x=X0+r()*64,z=Z0+r()*64;if(!free(x,z,-1.6)||waterD(x,z)<.3||r()<soilK(x,z)*.9)continue;
+  const y=height(x,z),s=.7+r()*.9;dec.push(part(tuftGeos[Math.floor(r()*5)],B.grass[Math.floor(r()*4)],x,y-.03,z,s,s*(.7+r()*.7),s,0,r()*TAU))}
+ for(let i=0,c=Math.round(4096*B.fl*.6*Q);i<c;i++){const x=X0+r()*64,z=Z0+r()*64;if(!free(x,z,-1.2)||waterD(x,z)<.5||noise(x*.07+50,z*.07+9)<.42)continue;
+  const y=height(x,z),s=.8+r()*.7,ci=Math.floor(noise(x*.03,z*.03+70)*7+r()*2)%7;dec.push(part(flowerGeos[Math.floor(r()*3)*7+ci],null,x,y,z,s,s,s,0,r()*TAU))}
+ for(let i=0,c=Math.round(36*Q);i<c;i++){const x=X0+r()*64,z=Z0+r()*64;if(!free(x,z,.5))continue;const y=height(x,z),k=r();
+  if(k<.3){const s=.5+r()*1.2;dec.push(part(rockGeos[i%2],B.rock,x,y,z,s,s*(.7+r()*.5),s,0,r()*TAU));if(s>1){sh.push(part('disk',null,x,y+.06,z,1.15*s));cols.push({type:'circle',x,z,r:.6*s,y:y-1,top:y+.75*s,active:true})}}
+  else if(k<.75){for(let q=0;q<3;q++)dec.push(part(pebbleGeo,q%2?B.rock:B.soil,x+(r()-.5)*1.6,y,z+(r()-.5)*1.6,.5+r(),.5+r(),.5+r(),0,r()*TAU))}
+  else if(k<.88&&biome!==3&&biome!==4){const s=.7+r()*.8;dec.push(part(mushGeo,null,x,y,z,s,s,s,0,r()*TAU))}
+  else if(waterD(x,z)>2){const s=.8+r()*.5;dec.push(part(r()<.5?logGeo:stumpGeo,null,x,y,z,s,s,s,0,r()*TAU))}}
+ for(let i=0,c=Math.round(70*Q);i<c;i++){const x=X0+r()*64,z=Z0+r()*64,wd=waterD(x,z);if(wd<-.8||wd>2.4)continue;const y=height(x,z),s=.8+r()*.7;dec.push(part(reedGeo,B.reed,x,y-.1,z,s,s*(1+r()*.5),s,0,r()*TAU))}
+ if(dec.length)bakedMesh(dec,group,swayMat);if(sh.length)bakedMesh(sh,group,shadowMat);
+ chunks.set(key,{group,cols,cx,cz})}
+function removeChunk(k,c){c.group.traverse(o=>{if(o.geometry&&owned.has(o.geometry)){o.geometry.dispose();owned.delete(o.geometry)}});world.remove(c.group);chunks.delete(k)}
+function queueChunks(force){
+ const cx=Math.floor(player.x/64),cz=Math.floor(player.z/64),key=cx+','+cz;if(lastChunk===key&&!force)return;lastChunk=key;
+ for(const [k,c] of chunks)if(Math.abs(c.cx-cx)>RADIUS||Math.abs(c.cz-cz)>RADIUS)removeChunk(k,c);
+ chunkQueue=[];for(let z=-RADIUS;z<=RADIUS;z++)for(let x=-RADIUS;x<=RADIUS;x++)if(!chunks.has((cx+x)+','+(cz+z)))chunkQueue.push({x:cx+x,z:cz+z,d:x*x+z*z});
+ chunkQueue.sort((a,b)=>a.d-b.d)}
+
+/* ======================= ФИЗИКА ======================= */
+function col(x,z,w,d,y,h,stand=false){const c={type:'box',x,z,w,d,y,top:y+h,active:true,stand};colliders.push(c);return c}
+function ccol(x,z,r,y,h){const c={type:'circle',x,z,r,y,top:y+h,active:true};colliders.push(c);return c}
+function flat(x0,x1,z0,z1,y){surfs.push({x0,x1,z0,z1,f:()=>y})}
+function disc(x,z,r,y){surfs.push({x0:x-r,x1:x+r,z0:z-r,z1:z+r,f:(X,Z)=>Math.hypot(X-x,Z-z)<r?y:-1e9})}
+function act(x,y,z,r,label,use){const it={x,y,z,r,label,use,off:false};interactables.push(it);return it}
+function groundAt(x,z,feet){let g=height(x,z);const lim=feet+STEP;
+ for(const s of surfs){if(x<s.x0||x>s.x1||z<s.z0||z>s.z1)continue;const y=s.f(x,z);if(y<=lim&&y>g)g=y}
+ for(const c of nearCols)if(c.stand&&c.active&&Math.abs(x-c.x)<c.w/2&&Math.abs(z-c.z)<c.d/2&&c.top<=lim&&c.top>g)g=c.top;
+ return g}
+function gatherCols(){nearCols.length=0;const px=player.x,pz=player.z;
+ for(const c of colliders){const hx=c.type==='box'?c.w/2:c.r,hz=c.type==='box'?c.d/2:c.r;if(Math.abs(c.x-px)<hx+1.5&&Math.abs(c.z-pz)<hz+1.5)nearCols.push(c)}
+ for(const ch of chunks.values()){if(Math.abs(ch.cx*64+32-px)>40||Math.abs(ch.cz*64+32-pz)>40)continue;for(const c of ch.cols)if(Math.abs(c.x-px)<c.r+1.5&&Math.abs(c.z-pz)<c.r+1.5)nearCols.push(c)}}
+function collide(){for(let it=0;it<2;it++)for(const c of nearCols){
+ if(!c.active||player.y+STEP>=c.top||player.y+1.7<=c.y)continue;
+ if(c.type==='circle'){const dx=player.x-c.x,dz=player.z-c.z,d=Math.hypot(dx,dz),m=c.r+PR;if(d<m&&d>1e-4){player.x=c.x+dx/d*m;player.z=c.z+dz/d*m}}
+ else{const nx=clamp(player.x,c.x-c.w/2,c.x+c.w/2),nz=clamp(player.z,c.z-c.d/2,c.z+c.d/2),dx=player.x-nx,dz=player.z-nz,d=Math.hypot(dx,dz);
+  if(d<PR){if(d>1e-4){player.x=nx+dx/d*PR;player.z=nz+dz/d*PR}
+   else{const px=c.w/2-Math.abs(player.x-c.x),pz=c.d/2-Math.abs(player.z-c.z);if(px<pz)player.x=c.x+(player.x>=c.x?1:-1)*(c.w/2+PR);else player.z=c.z+(player.z>=c.z?1:-1)*(c.d/2+PR)}}}}}
+function updatePlayer(dt){
+ let ix=(keys.KeyD||keys.ArrowRight?1:0)-(keys.KeyA||keys.ArrowLeft?1:0)+joy.x,iz=(keys.KeyW||keys.ArrowUp?1:0)-(keys.KeyS||keys.ArrowDown?1:0)-joy.y;
+ const l=Math.hypot(ix,iz);if(l>1){ix/=l;iz/=l}
+ const wet=player.y<waterLevel(player.x,player.z)-.35,run=(keys.ShiftLeft||keys.ShiftRight||touchRun)&&l>.2&&!player.tired;
+ if(run){player.stamina=Math.max(0,player.stamina-dt*20);if(player.stamina<=0)player.tired=true}else{player.stamina=Math.min(100,player.stamina+dt*(l>.2?9:16));if(player.stamina>30)player.tired=false}
+ const sp=(run?8.4:4.7)*(wet?.55:1),s=Math.sin(player.yaw),c=Math.cos(player.yaw),k=1-Math.exp(-dt*(player.onGround?12:3));
+ player.vx=mix(player.vx,(-s*iz+c*ix)*sp,k);player.vz=mix(player.vz,(-c*iz-s*ix)*sp,k);
+ if(jumpQ&&player.onGround){player.vy=6.5;player.onGround=false;sfx.jump()}jumpQ=false;
+ gatherCols();
+ const mx=player.vx*dt,mz=player.vz*dt,dist=Math.hypot(mx,mz),n=Math.max(1,Math.ceil(dist/.16));
+ for(let i=0;i<n;i++){player.x+=mx/n;player.z+=mz/n;collide();
+  if(player.onGround){const g=groundAt(player.x,player.z,player.y);if(g>=player.y-.62)player.y=g;else{player.onGround=false;player.vy=0}}}
+ if(!player.onGround){player.vy-=19*dt;player.y+=player.vy*dt;const g=groundAt(player.x,player.z,player.y);if(player.y<=g){player.y=g;player.vy=0;player.onGround=true;sfx.step()}}
+ player.x=clamp(player.x,-LIMIT,LIMIT);player.z=clamp(player.z,-LIMIT,LIMIT);
+ if(player.onGround&&dist>.001){stepD+=dist;bob+=dist*3.3;if(stepD>(run?2.3:1.7)){stepD=0;sfx.step();if(wet)hiss(.2,.07,500)}}
+ damageCd-=dt;
+ if(gateOpen&&player.z<-186.5&&Math.abs(player.x)<3.6)finishLevel()}
+
+/* ======================= АРХИТЕКТУРА ======================= */
+function buildHouse(p,floors,kind){
+ const x=p.x,z=p.z,y=p.y,mill=kind==='mill',farm=kind==='farm',w=mill?9:10,d=mill?11:9,fh=3.6,H=floors*fh,t=WT;
+ const wallC=ARCH.wall[biome],trim=ARCH.trim[biome],roofC=farm?0xc8482c:ARCH.roof[biome],shut=ARCH.shutter[biome],wood=0xc98f58,woodD=0x9a6238,stone=0xbdb7a0;
+ const zr=d/2-1.6,xa=w/2-t,div=xa-1.2,ban=div-1.2,hi=houses.length;
+ const h={x,z,y,w,d,floors,fh,kind};houses.push(h);
+ const ps=[],box=(c,px,py,pz,sx,sy,sz,rx=0,ry=0,rz=0)=>ps.push(part('box',c,x+px,y+py,z+pz,sx,sy,sz,rx,ry,rz));
+ const wall=(px,pz,sx,sz,y0,hh)=>{box(wallC,px,y0+hh/2,pz,sx,hh,sz);col(x+px,z+pz,sx,sz,y+y0,hh)};
+ const furn=(c,px,pz,sx,sy,sz,by)=>{box(c,px,by+sy/2,pz,sx,sy,sz);col(x+px,z+pz,sx,sz,y+by,sy,true)};
+ box(stone,0,-.45,0,w+.6,1.1,d+.6);box(0xd9a566,0,.11,0,w-.3,.08,d-.3);flat(x-w/2,x+w/2,z-d/2,z+d/2,y+.15);
+ box(0xc9c2a8,0,.05,d/2+.7,3,.2,1.4);flat(x-1.5,x+1.5,z+d/2,z+d/2+1.4,y+.15);
+ wall(-w/2+t/2,0,t,d,0,H);wall(w/2-t/2,0,t,d,0,H);wall(0,-d/2+t/2,w,t,0,H);
+ for(let f=0;f<floors;f++){const base=f*fh,dw=f===0?1.2:(mill&&f===floors-1?.95:0);
+  if(dw){const seg=w/2-dw;wall(-(w/2+dw)/2,d/2-t/2,seg,t,base,fh);wall((w/2+dw)/2,d/2-t/2,seg,t,base,fh);wall(0,d/2-t/2,dw*2,t,base+2.6,fh-2.6);
+   for(const s of[-1,1])box(trim,s*(dw+.08),base+1.35,d/2-t/2,.2,2.7,t+.12);box(trim,0,base+2.68,d/2-t/2,dw*2+.36,.2,t+.12)}
+  else wall(0,d/2-t/2,w,t,base,fh)}
+ for(const sx of[-1,1])for(const sz of[-1,1])box(trim,sx*(w/2-.02),H/2,sz*(d/2-.02),.3,H,.3);
+ for(let f=1;f<=floors;f++){for(const s of[-1,1]){box(trim,0,f*fh,s*(d/2+.02),w+.2,.22,.12);box(trim,s*(w/2+.02),f*fh,0,.12,.22,d+.2)}}
+ const win=(px,py,pz,ax,o)=>{box(trim,px,py,pz,ax?1.7:t+.1,1.8,ax?t+.1:1.7);windowParts.push(part('box',null,x+px,y+py,z+pz,ax?1.35:t+.16,1.45,ax?t+.16:1.35));
+  box(0xfff7e0,px,py,pz,ax?.07:t+.2,1.45,ax?t+.2:.07);box(0xfff7e0,px,py,pz,ax?1.35:t+.2,.07,ax?t+.2:1.35);
+  for(const s of[-1,1])box(shut,px+(ax?s*1.07:o*(t/2+.04)),py,pz+(ax?o*(t/2+.04):s*1.07),ax?.42:.07,1.6,ax?.07:.42);
+  box(woodD,px+(ax?0:o*.3),py-1.02,pz+(ax?o*.3:0),ax?1.7:.34,.22,ax?.34:1.7);
+  for(let i=0;i<4;i++)ps.push(part('coarse',FLOWERS[(i+hi+Math.round(py))%7],x+px+(ax?-.6+i*.4:o*.32),y+py-.84,z+pz+(ax?o*.32:-.6+i*.4),.15))};
+ for(let f=0;f<floors;f++){const py=f*fh+2.05;win(-w/2+t/2,py,-d/4,0,-1);win(-w/2+t/2,py,d/4,0,-1);win(-w/4,py,-d/2+t/2,1,-1);win(w/2-t/2,py,0,0,1);for(const s of[-1,1])win(s*w*.32,py,d/2-t/2,1,1)}
+ /* перекрытия с проёмами под лестницы */
+ for(let k=1;k<floors;k++){const A=(k-1)%2===0,hx0=A?div:ban,hx1=A?w/2:div,fy=y+k*fh,sc=0xcdb27e;
+  flat(x-w/2,x+hx0,z-d/2,z+d/2,fy);box(sc,(-w/2+hx0)/2,k*fh-.09,0,hx0+w/2-.1,.18,d-.2);
+  if(!A){flat(x+div,x+w/2,z-d/2,z+d/2,fy);box(sc,(div+w/2)/2,k*fh-.09,0,w/2-div-.1,.18,d-.2)}
+  flat(x+hx0,x+hx1,z+zr,z+d/2,fy);flat(x+hx0,x+hx1,z-d/2,z-zr,fy);
+  for(const s of[-1,1])box(sc,(hx0+hx1)/2,k*fh-.09,s*(zr+d/2)/2,hx1-hx0,.18,d/2-zr-.1)}
+ /* лестницы: наклонная поверхность + видимые ступени */
+ for(let f=0;f<floors-1;f++){const A=f%2===0,lx0=A?div:ban,lx1=A?xa:div,z0=A?zr:-zr,z1=-z0,base=f*fh,by=y+(f?base:.15),ty=y+base+fh,cx=(lx0+lx1)/2,lw=lx1-lx0,n=14,sg=z0>0?1:-1;
+  surfs.push({x0:x+lx0,x1:x+lx1,z0:z-zr,z1:z+zr,f:(X,Z)=>mix(by,ty,clamp((Z-(z+z0))/(z1-z0),0,1))});
+  for(let s=0;s<n;s++){const rise=(s+1)*fh/n,zz=mix(z0,z1,(s+.5)/n);box(s%2?wood:woodD,cx,base+rise/2,zz,lw-.1,rise,2*zr/n+.02);box(0xe6b676,cx,base+rise-.02,zz,lw-.06,.05,2*zr/n+.06)}
+  col(x+cx,z+z1-sg*.08,lw,.14,y+base,fh-.05);
+  col(x+cx,z+z0+sg*.08,lw,.14,ty,1.2);box(trim,cx,base+fh+1,z0+sg*.08,lw,.09,.09);for(const s of[-1,1])box(trim,cx+s*lw*.45,base+fh+.5,z0+sg*.08,.08,1,.08);
+  const ang=Math.atan2(fh,2*zr)*(z1>z0?-1:1);box(trim,A?div:ban,base+fh/2+1.05,0,.09,.1,Math.hypot(2*zr,fh),ang,0,0)}
+ if(floors>1)for(const rx of[div,ban]){col(x+rx,z,.1,2*zr,y,H);
+  for(let k=0;k<floors;k++){const o=k?0:.15;box(trim,rx,k*fh+1+o,0,.08,.09,2*zr);for(let s=0;s<=4;s++)box(trim,rx,k*fh+.5+o,-zr+s*zr/2,.07,1,.07)}}
+ /* мебель */
+ for(let k=0;k<floors;k++){const by=k?k*fh:.15,lx=-w/2+t,bz=-d/2+t;
+  box(RUGS[(k+hi)%5],-1.4,by+.02,.2,3,.03,2.2);
+  if(farm){furn(0xf0c040,lx+.9,-2,1.6,.8,1.9,by);furn(0xe8b838,lx+.9,.2,1.6,.8,1.9,by);box(0xe0b030,lx+.9,by+1.2,-.9,1.5,.8,1.8);furn(0xb57a48,-1.5,bz+.6,1,1,1,by)}
+  else if(k===0){furn(0xb7ab94,-1.7,bz+.45,2.3,1.5,.9,by);box(0x2a211c,-1.7,by+.6,bz+.92,1.4,.9,.06);fireParts.push(part('sphere',null,x-1.7,y+by+.42,z+bz+.98,.45,.36,.08));
+   furn(wood,-2,.3,1.9,.85,1.1,by);furn(woodD,-2,1.35,.5,.45,.5,by);furn(woodD,-2,-.75,.5,.45,.5,by);
+   ps.push(part('cylinder',0xfff7e0,x-2.3,y+by+.88,z+.3,.24,.03,.24),part('sphere',0xe0a858,x-2.3,y+by+.96,z+.3,.2,.11,.14),part('sphere',0x3fa7a0,x-1.5,y+by+1,z+.2,.15));
+   furn(woodD,lx+.28,-2.6,.5,2.2,1.8,by);for(let i=0;i<8;i++)ps.push(part('sphere',JARS[i%6],x+lx+.56,y+by+.75+(i>>2)*.65,z-3.3+(i%4)*.45,.11,.14,.11));
+   furn(0xb57a48,lx+.6,d/2-t-.6,.9,1,.9,by)}
+  else{furn(woodD,lx+.95,-1.4,1.7,.5,2.5,by);box(0xfff4e0,lx+.95,by+.58,-1.4,1.6,.16,2.4);box(QUILTS[(k+hi)%5],lx+.95,by+.68,-1.1,1.62,.1,1.7);box(0xffffff,lx+.95,by+.72,-2.3,1,.14,.5);
+   furn(woodD,-1.2,bz+.25,1.6,2.1,.45,by);for(let i=0;i<14;i++)ps.push(part('box',BOOKS[i%8],x-1.85+(i%7)*.2,y+by+.75+(i>6?.6:0),z+bz+.5,.14,.36,.1));
+   furn(wood,lx+.8,d/2-t-.7,1.4,.7,.9,by);box(0xf0b030,lx+.8,by+.74,d/2-t-.7,.3,.08,.2)}
+  box(0x4a3a2a,-1.2,by+fh-.6,0,.04,.9,.04);glowParts.push(part('sphere',null,x-1.2,y+by+fh-1.1,z,.2,.24,.2));poolParts.push(part('disk',null,x-1.2,y+by+.04,z,2.6))}
+ /* крыша */
+ if(mill){const ph=6;ps.push(part('pyramid',roofC,x,y+H+ph/2,z,(w/2+.7)/.707,ph,(d/2+.7)/.707));box(0xf0b030,0,H+ph+.3,0,.2,.8,.2);box(trim,0,H+1.5,d/2+1.2,.4,.4,2.6);
+  const by=(floors-1)*fh,hw=w/2-1,bz=d/2;
+  flat(x-hw,x+hw,z+bz-t,z+bz+1.7,y+by);box(wood,0,by-.09,bz+.85,hw*2,.18,1.7);for(const s of[-1,1])box(woodD,s*(hw-.5),by-.6,bz+.5,.16,1.2,.16,-.6,0,0);
+  box(trim,0,by+1,bz+1.66,hw*2,.1,.1);for(let i=0;i<=6;i++)box(trim,-hw+i*hw/3,by+.5,bz+1.66,.09,1,.09);col(x,z+bz+1.68,hw*2,.14,y+by,1.4);
+  for(const s of[-1,1]){box(trim,s*hw,by+1,bz+.85,.1,.1,1.7);box(trim,s*hw,by+.5,bz+.85,.09,1,.09);col(x+s*hw,z+bz+.85,.14,1.7,y+by,1.4)}
+  const rot=new THREE.Group();rot.position.set(x,y+H+1.5,z+d/2+2.4);world.add(rot);const bl=[];
+  for(let i=0;i<4;i++){const a=i*Math.PI/2,s=Math.sin(a),c=Math.cos(a);bl.push(part('box',0x9a6238,s*2.9,c*2.9,0,.14,5.8,.16,0,0,-a),part('box',0xfff3d0,s*3.1+c*.55,c*3.1-s*.55,.02,1,4.4,.06,0,0,-a))}
+  bl.push(part('sphere',0x8c7757,0,0,.15,.6,.6,.4));bakedMesh(bl,rot);windmills.push(rot);
+  const s=label('МЕЛЬНИЦА',undefined,5);s.position.set(x,y+3.4,z+d/2+.4);world.add(s)}
+ else{const ov=farm?1:.8,pitch=farm?.55:.72,hw=w/2+ov,rh=hw*Math.tan(pitch),L=hw/Math.cos(pitch)+.15,gsx=(w/2)/.866,gsz=(w/2*Math.tan(pitch))/1.5;
+  box(roofC,-hw/2,H+.1+rh/2,0,L,.24,d+2*ov,0,0,pitch);box(roofC,hw/2,H+.1+rh/2,0,L,.24,d+2*ov,0,0,-pitch);box(trim,0,H+.16+rh,0,.34,.22,d+2*ov+.1);
+  for(const s of[-1,1])ps.push(part('prism',wallC,x,y+H+gsz*.5,z+s*(d/2-t/2),gsx,t,gsz,-Math.PI/2));
+  windowParts.push(part('cylinder',null,x,y+H+gsz*.6,z+d/2,.5,.1,.5,Math.PI/2));
+  box(stone,-1.7,H+(rh+1)/2,-d/2+1.2,1,rh+1,1);box(0x8f8b78,-1.7,H+rh+1.05,-d/2+1.2,1.3,.2,1.3);
+  const sm=[];for(let i=0;i<3;i++)sm.push(mesh('coarse',smokeMat,world,0,0,0,.4));smokes.push({x:x-1.7,y:y+H+rh+1.4,z:z-d/2+1.2,sm});
+  if(farm){const s=label('ФЕРМА',undefined,5);s.position.set(x,y+3.4,z+d/2+.4);world.add(s)}
+  else{for(const s of[-1,1]){box(trim,s*1.7,1.45,d/2+1.5,.16,2.9,.16);ccol(x+s*1.7,z+d/2+1.5,.12,y,2.9)}box(roofC,0,3.1,d/2+.9,4,.14,2.1,.3,0,0)}}
+ for(const s of[-1,1]){box(0x8a5f3c,s*3,.22,d/2+.6,1.5,.3,.6);for(let i=0;i<5;i++)ps.push(part('coarse',FLOWERS[(i+hi+(s>0?2:0))%7],x+s*3-.55+i*.27,y+.5,z+d/2+.6,.15))}
+ box(0x6a4a32,3.4,1.2,d/2+1.4,.1,2.4,.1);windowParts.push(part('sphere',null,x+3.4,y+2.5,z+d/2+1.4,.16,.2,.16));
+ const lg=glowSprite(0xffc860,2.6);lg.position.set(x+3.4,y+2.5,z+d/2+1.4);world.add(lg);lamps.push(lg);
+ bakedMesh(ps,world);shadow(world,x,y,z,w*.78,d/w);
+ const pivot=new THREE.Group();pivot.position.set(x-1.2,y+.15,z+d/2-t/2);world.add(pivot);
+ bakedMesh([part('box',farm?0xb5462f:shut,1.2,1.22,0,2.36,2.44,.12),part('box',trim,1.2,1.22,.07,.1,2.3,.04),part('box',trim,1.2,1.9,.07,2.2,.1,.04),part('sphere',0xf0b030,2.1,1.2,.12,.08),part('sphere',0xf0b030,2.1,1.2,-.12,.08)],pivot);
+ const dc=col(x,z+d/2-t/2,2.4,t,y,2.75),door={pivot,open:false,k:0,locked:farm};doors.push(door);
+ act(x,y+1.2,z+d/2,2.6,()=>door.locked&&collected<1?'Заперто: дверь ждёт первого фонарика':door.open?'Закрыть дверь':'Открыть дверь',()=>{if(door.locked&&collected<1){toast('Дверь фермы отзывается только на свет. Найдите хотя бы один фонарик.');return}door.open=!door.open;dc.active=!door.open;sfx.door()});
+ return h}
+function buildBeacon(p){
+ const ps=[],g=new THREE.Group();g.position.set(p.x,p.y,p.z);world.add(g);
+ ps.push(part('cylinder',0xc9c7a8,0,.25,0,3.2,.5,3.2),part('cylinder',0xb7b89a,0,.65,0,2.3,.35,2.3));
+ for(let i=0;i<6;i++)ps.push(part('cylinder',i%2?0xe2532f:0xfff4dc,0,1.35+i*1.05,0,1.05-i*.07,1.05,1.05-i*.07));
+ ps.push(part('cylinder',0x2f9d8f,0,7.25,0,1.6,.22,1.6),part('cone',0x2f9d8f,0,9.6,0,1.8,1.1,1.8),part('sphere',0xf0b030,0,10.3,0,.24));
+ for(let a=0;a<6;a++)ps.push(part('box',0x2f9d8f,Math.sin(a*TAU/6)*1.4,8.15,Math.cos(a*TAU/6)*1.4,.1,1.8,.1));
+ for(let i=0;i<8;i++){const a=i*TAU/8;ps.push(part('box',0xe6dcae,Math.sin(a)*5.4,.08,Math.cos(a)*5.4,.7,.15,1.3,0,a))}
+ bakedMesh(ps,g);
+ const bulb=mesh('sphere',ownMat(new THREE.MeshBasicMaterial({color:lin(0x98a090)})),g,0,8.15,0,.8,.95,.8);
+ const glow=glowSprite(0xffd060,10);glow.position.y=8.15;glow.visible=false;g.add(glow);
+ const beam=mesh('cylinder',beamMat,g,0,36,0,1,56,1);beam.visible=false;
+ const s=label('МАЯК',undefined,4.5);s.position.set(0,11.6,0);g.add(s);
+ beacon={x:p.x,z:p.z,y:p.y,bulb,glow,beam};ccol(p.x,p.z,1.3,p.y,9);disc(p.x,p.z,3.2,p.y+.5);
+ act(p.x,p.y+1.2,p.z,4.8,()=>gateOpen?null:collected>=required?'Зажечь Маяк':'Маяк ждёт огоньков: '+collected+' / '+required,()=>{if(collected>=required)lightBeacon();else toast('Маяку нужно ещё '+(required-collected)+' огонька. Загляните в карту (Tab).')})}
+function buildGate(p){
+ const g=new THREE.Group();g.position.set(p.x,p.y,p.z);world.add(g);const ps=[],cream=0xfff0c9,teal=0x2f9d8f;
+ for(const s of[-1,1]){ps.push(part('box',0xbdb7a0,s*4,.4,0,1.8,.8,2.1),part('box',cream,s*4,4.3,0,1.2,7.2,1.5),part('box',teal,s*4,8.1,0,1.5,.3,1.8),part('pyramid',teal,s*4,9,0,1.25,1.5,1.25),part('sphere',0xf0b030,s*4,9.9,0,.2));
+  col(p.x+s*4,p.z,1.4,1.7,p.y-2,10);col(p.x+s*98,p.z,187,.5,p.y-30,90)}
+ ps.push(part('box',cream,0,7.6,0,8,1,1.4),part('box',teal,0,8.25,0,8.4,.24,1.7));bakedMesh(ps,g);
+ const barrier=mesh('box',ownMat(new THREE.MeshBasicMaterial({color:lin(0x9fe0d0),transparent:true,opacity:.45,side:THREE.DoubleSide,depthWrite:false})),g,0,3.6,0,6.8,7.2,.12);
+ const s1=label('ВОРОТА · СПЯТ','#2f7a68',6);s1.position.set(0,9.9,0);g.add(s1);const s2=label('ПУТЬ ОТКРЫТ ↑','#c8641e',6);s2.position.set(0,9.9,0);s2.visible=false;g.add(s2);
+ gate={x:p.x,z:p.z,y:p.y,barrier,s1,s2,c:col(p.x,p.z,6.8,.4,p.y-2,10)};
+ act(p.x,p.y+1.2,p.z+1,3.6,()=>gateOpen?null:'Ворота спят',()=>toast('Ворота откроет только свет Маяка. Соберите огоньки и зажгите его.'))}
+function buildWell(p){const ps=[],x=p.x,y=p.y,z=p.z;
+ for(let i=0;i<14;i++){const a=i*TAU/14;ps.push(part('box',i%2?0xcfc6ac:0xe6dcc2,x+Math.sin(a)*1.6,y+.55,z+Math.cos(a)*1.6,.8,1.1,.5,0,a))}
+ ps.push(part('disk',0x1f5a6a,x,y+.06,z,1.45));for(const s of[-1,1])ps.push(part('box',0x9a6238,x+s*1.85,y+1.9,z,.22,3.8,.22));
+ ps.push(part('prism',0xd9542f,x,y+3.75+.43,z,2.2,3.2,.87,-Math.PI/2),part('cylinder',0xb09569,x,y+2.7,z,.12,3.8,.12,0,0,Math.PI/2),part('cylinder',0x9a6238,x+.5,y+1.3,z+1.9,.28,.4,.28),part('box',0xb57a48,x-3.2,y+.45,z+2.6,1.8,.12,.5),part('box',0x9a6238,x-3.9,y+.2,z+2.6,.12,.4,.4),part('box',0x9a6238,x-2.5,y+.2,z+2.6,.12,.4,.4));
+ bakedMesh(ps,world);ccol(x,z,1.75,y,1.2);shadow(world,x,y,z,2.6)}
+function buildGrove(p){const ps=[],x=p.x,y=p.y,z=p.z;
+ if(biome===3){ps.push(part(trees[3][0].g,null,x-3,y,z,1.4),part(trees[3][2].g,null,x+3,y,z-1,1.2),part(trees[3][0].g,null,x,y,z-3.5,1.1));for(const c of[[-3,0],[3,-1],[0,-3.5]])ccol(x+c[0],z+c[1],.5,y,6)}
+ else if(biome===4){ps.push(part('hemisphere',0xf4fbff,x,y,z-2,4,3.4,4),part('box',0x35506a,x,y+.8,z+1.9,1.5,1.6,.3));for(let i=0;i<10;i++)ps.push(part('box',0xdcecf4,x+Math.sin(i*.63)*4,y+.3,z-2+Math.cos(i*.63)*4,.9,.6,.5,0,i*.63));ccol(x,z-2,3.9,y,3.4)}
+ else if(biome===2){ps.push(part('coarse',0x7f97ac,x-2.6,y+2,z,1.5,3.2,1.6),part('coarse',0x9fb4c4,x+2.6,y+2,z,1.6,3.2,1.6),part('coarse',0xb4c6d2,x,y+4.4,z,3.8,1.1,1.6));ccol(x-2.6,z,1.3,y,4);ccol(x+2.6,z,1.3,y,4)}
+ else{ps.push(part('trunk',0x7a5234,x,y+2.2,z,1.5,4.6,1.5),part('sphere',0x1f1a14,x,y+1.2,z+1.28,.6,.85,.2));
+  for(let i=0;i<7;i++){const a=i*.9;ps.push(part(i%2?'coarse':'sphere',[0x3f9a3a,0x58b246,0x2f8434][i%3],x+Math.cos(a)*(i?3:0),y+6.4+Math.sin(i*2)*.9,z+Math.sin(a)*(i?3:0),3-(i%3)*.4,2.4,3-(i%3)*.4))}
+  if(biome===5)for(let i=0;i<14;i++)ps.push(part('coarse',0xe23a2a,x+Math.cos(i*1.9)*3.6,y+5+(i%4)*.6,z+Math.sin(i*1.9)*3.6,.2));
+  for(let i=0;i<5;i++){const a=i*TAU/5;ps.push(part('trunk',0x6f4a30,x+Math.cos(a)*1.5,y+.25,z+Math.sin(a)*1.5,.3,1.6,.3,Math.sin(a)*1.2,0,-Math.cos(a)*1.2))}
+  ccol(x,z,1.5,y,5)}
+ bakedMesh(ps,world);shadow(world,x,y,z,biome===3?3:5)}
+function buildFarm(p){const y=p.y,fx=p.x-14,z=p.z;
+ for(let i=0;i<7;i++){detailParts.push(part('box',0x8a643a,fx+i*1.2-3.6,y+.06,z,.8,.12,13));for(let k=0;k<8;k++)detailParts.push(part('coarse',biome===4?0xb8dca0:k%3?0x7cc24a:0xe8923a,fx+i*1.2-3.6,y+.3,z-5.6+k*1.6,.32,.45,.32))}
+ for(const s of[-1,1]){for(let i=0;i<=4;i++)detailParts.push(part('box',0xe6c98f,fx-5+i*2.5,y+.7,z+s*7.4,.14,1.4,.14));for(const hh of[.45,1])detailParts.push(part('box',0xd9b878,fx,y+hh,z+s*7.4,10.2,.12,.1))}
+ for(let i=0;i<3;i++)detailParts.push(part('cylinder',0xf0c040,p.x+7+i*2.2,y+.95,p.z-6,1.05,1.8,1.05,0,0,Math.PI/2));
+ const bx=p.x+7.5,bz=p.z+5.4;detailParts.push(part('box',0xc98f58,bx,y+.4,bz,2,.8,1.4));col(bx,bz,2,1.4,y,.8,true);
+ for(let i=0;i<3;i++)mesh(breadGeo,mat,world,bx-.6+i*.6,y+.95,bz,.75,.75,.75,0,i*.5);
+ const s=label('ХЛЕБ',undefined,2.6);s.position.set(bx,y+2.3,bz);world.add(s);
+ act(bx,y+1,bz,2.8,()=>'Взять хлеб',()=>{if(player.bread>=4){toast('Сумка полна: больше четырёх буханок не унести.');return}player.bread=Math.min(4,player.bread+2);sfx.pick();toast('Хлеб в сумке. Клавиша B — оставить его для гусей и зверей.');hud()})}
+function buildWater(){
+ const lake=lakeP,wy=lake.y-.5,rock=BIOMES[biome].rock,wm=biome===4?iceMat:waterMat;
+ mesh('disk',wm,world,lake.x,wy,lake.z,14.5,1,12.6);
+ const P=[],I=[];for(let i=0;i<=90;i++){const x=-178+i*356/90,z=riverZ(x);P.push(x,riverWater,z-7,x,riverWater,z+7);if(i<90){const a=i*2;I.push(a,a+1,a+2,a+1,a+3,a+2)}}
+ const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(P,3));g.setIndex(I);g.computeVertexNormals();owned.add(g);world.add(new THREE.Mesh(g,wm));
+ if(biome===4){surfs.push({x0:-178,x1:178,z0:-136,z1:-96,f:(X,Z)=>Math.abs(Z-riverZ(X))<7?riverWater:-1e9});surfs.push({x0:lake.x-15,x1:lake.x+15,z0:lake.z-13,z1:lake.z+13,f:(X,Z)=>Math.hypot(X-lake.x,(Z-lake.z)*1.15)<14?wy:-1e9})}
+ else for(let i=0;i<14;i++){const a=random()*TAU,rr=3+random()*8;detailParts.push(part('disk',0x3fae5a,lake.x+Math.sin(a)*rr,wy+.05,lake.z+Math.cos(a)*rr*.8,.5+random()*.5));if(i%3===0)detailParts.push(part('coarse',0xff9ec0,lake.x+Math.sin(a)*rr,wy+.14,lake.z+Math.cos(a)*rr*.8,.16,.1,.16))}
+ const boat=new THREE.Group();boat.position.set(lake.x-7,wy+.2,lake.z+3);boat.rotation.y=.7;world.add(boat);
+ bakedMesh([part('sphere',0xb56a3a,0,0,0,1.1,.48,2.3),part('sphere',0x7a4a2e,0,.22,0,.8,.15,1.9),part('box',0xe0b070,0,.32,0,1.9,.12,.45)],boat);
+ /* мост */
+ const za=-131,zb=-101,ya=height(0,za)+.12,yb=height(0,zb)+.12,bh=Z=>{const t=clamp((Z-za)/(zb-za),0,1);return mix(ya,yb,t)+Math.sin(t*Math.PI)*.7};
+ surfs.push({x0:-3,x1:3,z0:za,z1:zb,f:(X,Z)=>bh(Z)});const ps=[];
+ for(let i=0;i<=30;i++){const zz=mix(za,zb,i/30),yy=bh(zz);ps.push(part('box',i%2?0xd9a05a:0xe8b56a,0,yy-.13,zz,6.2,.26,1.02));
+  if(i%3===0)for(const s of[-1,1])ps.push(part('box',0x9a6238,s*3,yy+.55,zz,.17,1.3,.17),part('box',0xc98f58,s*3,yy+1.1,zz,.12,.12,3.1),part('sphere',0xf0b030,s*3,yy+1.28,zz,.12))}
+ for(const s of[-1,1]){col(s*3.05,-116,.2,30,Math.min(ya,yb)-1.5,5);for(const e of[[za,ya],[zb,yb]])ps.push(part('box',0xbdb7a0,s*3.3,e[1]-1.2,e[0],1.2,2.8,2.2))}
+ bakedMesh(ps,world);
+ /* водопад */
+ const f=pois.find(p=>p.type==='waterfall');
+ detailParts.push(part('coarse',rock,f.x-3.4,f.y+2.6,f.z,2.2,5.4,2.6),part('coarse',rock,f.x+3.4,f.y+2.5,f.z,2.2,5.2,2.6),part('coarse',rock,f.x-5.2,f.y+1.2,f.z+1,1.6,2.6,1.8),part('coarse',rock,f.x+5.2,f.y+1.3,f.z+1,1.6,2.8,1.8),part('box',rock,f.x,f.y+6.6,f.z-.3,7.4,1.8,4.4),part('coarse',0xa8c0b0,f.x-2.2,f.y+.3,f.z+3.4,1.1,.6,.9),part('coarse',0xa8c0b0,f.x+2.4,f.y+.3,f.z+3.2,1,.5,.9));
+ ccol(f.x-3.4,f.z,2,f.y,6);ccol(f.x+3.4,f.z,2,f.y,6);
+ mesh('box',waterMat,world,f.x,f.y+3.2,f.z+.6,3.2,6.4,.2);mesh('disk',waterMat,world,f.x,f.y+.12,f.z+1.8,3.4,1,2.6)}
+function buildShrine(p){const x=p.x,y=p.y,z=p.z,top=1.9;
+ for(let i=0;i<8;i++){const hh=(i+1)*top/8;detailParts.push(part('box',i%2?0xcfc8a8:0xdad4b6,x,y+hh/2,z+5.2-(i+.5)*3.9/8,4.4,hh,.5))}
+ surfs.push({x0:x-2.2,x1:x+2.2,z0:z+1.3,z1:z+5.2,f:(X,Z)=>mix(y,y+top,clamp((z+5.2-Z)/3.9,0,1))});
+ detailParts.push(part('cylinder',0xd9d2b0,x,y+top/2,z-2,3.3,top,3.3));disc(x,z-2,3.3,y+top);ccol(x,z-2,3.3,y-1,top+.95);
+ for(let a=0;a<4;a++){const an=a*Math.PI/2+Math.PI/4,cx=x+Math.sin(an)*2.6,cz=z-2+Math.cos(an)*2.6;detailParts.push(part('cylinder',0xe6dcc0,cx,y+top+1,cz,.24,2,.24),part('box',0xe6dcc0,cx,y+top+2.1,cz,.7,.2,.7));ccol(cx,cz,.3,y+top,2.2)}
+ for(let i=0;i<4;i++)detailParts.push(part('coarse',0xcfc8a8,x+2.2,y+top+.14+i*.24,z-3.6,.34-i*.06,.14,.34-i*.06))}
+function buildLandmarks(){
+ detailParts=[];windowParts=[];glowParts=[];fireParts=[];poolParts=[];const P=t=>pois.find(p=>p.type===t);
+ buildBeacon(P('beacon'));buildGate(P('gate'));
+ const mill=buildHouse(P('mill'),3,'mill');buildHouse(P('farm'),2,'farm');
+ pois.filter(p=>p.type==='house').forEach((p,i)=>buildHouse(p,i%3===2?3:2,'house'));
+ buildWell(P('well'));buildGrove(P('grove'));buildFarm(P('farm'));buildWater();buildShrine(P('shrine'));
+ [60,40,18,-22,-50,-78,-150,-168].forEach((z,i)=>{const x=i%2?4.4:-4.4,y=height(x,z);
+  detailParts.push(part('trunk',0x4f7a6a,x,y+2,z,.1,4,.1),part('box',0x3f6a5c,x,y+4.15,z,.85,.16,.85),part('cone',0x2f9d8f,x,y+4.75,z,.65,.6,.65));windowParts.push(part('sphere',null,x,y+4.4,z,.3,.4,.3));
+  const sp=glowSprite(0xffc860,3.4);sp.position.set(x,y+4.4,z);world.add(sp);lamps.push(sp)});
+ for(const p of pois){if(p.rz===undefined||p.type==='house')continue;const sx=p.x>0?4.6:-4.6,sz=p.rz-2.6,sy=height(sx,sz);
+  detailParts.push(part('box',0x9a6238,sx,sy+1.1,sz,.14,2.2,.14),part('box',0xc98f58,sx,sy+2,sz,1.8,.5,.1));
+  const s=label(p.x>0?p.name+' →':'← '+p.name,undefined,3.4);s.position.set(sx,sy+3,sz);world.add(s)}
+ bakedMesh(detailParts,world);bakedMesh(windowParts,world,windowMat);bakedMesh(glowParts,world,lampMat);if(fireParts.length)bakedMesh(fireParts,world,fireMat);bakedMesh(poolParts,world,poolMat);
+ setupLanterns(mill)}
+function setupLanterns(mill){
+ const P=t=>pois.find(p=>p.type===t),well=P('well'),grove=P('grove'),fall=P('waterfall'),shrine=P('shrine'),farm=P('farm'),lake=lakeP;
+ const T=[
+  {x:mill.x,z:mill.z+mill.d/2+.95,y:mill.y+(mill.floors-1)*mill.fh+.75,name:'Балкон мельницы',clue:'На мельнице ветрено. Войди, найди лестницу справа у стены и просто иди по ступеням вверх. На втором этаже шагни влево на соседний пролёт. Наверху есть дверь на балкон.',beam:true},
+  {x:well.x,z:well.z,y:well.y+.75,name:'Старый колодец',clue:'К западу от Маяка стоит колодец. Загляни под крышу: не всё золотое лежит на поверхности.'},
+  {x:grove.x,z:grove.z+3.2,y:grove.y+.8,name:grove.name,clue:'К востоку от начала пути — '+grove.name.toLowerCase()+'. Там прячется свет, но его сторожит гусь. Возьми хлеб у фермы и брось в сторонке.',beam:true,guard:true},
+  {x:fall.x,z:fall.z-1.7,y:fall.y+.8,name:'За водопадом',clue:'На северо-востоке вода падает с камней. Шагни сквозь завесу — за ней сухо и светло.'},
+  {x:shrine.x,z:shrine.z-2,y:shrine.y+2.7,name:'Смотровой уступ',clue:'На северо-западе есть каменный уступ с лестницей. Поднимись — огонёк между колоннами.',beam:true},
+  {x:lake.x-16,z:lake.z+2,y:0,name:'Берег озера',clue:'На юго-востоке лежит озеро. Пройди вдоль западного берега.',guard:true},
+  {x:farm.x+7,z:farm.z-8,y:0,name:'За фермой',clue:'Ферма скрывает больше, чем хлеб. Загляни за дом.'}];
+ for(let i=0;i<required&&i<T.length;i++){const t=T[i];if(!t.y)t.y=height(t.x,t.z)+.8;
+  const g=new THREE.Group();g.position.set(t.x,t.y,t.z);world.add(g);
+  const ps=[part('cylinder',0xb8862b,0,-.27,0,.3,.1,.3),part('cone',0xe0a030,0,.46,0,.38,.24,.38),part('torus',0xd9a441,0,.68,0,.15)];
+  for(let k=0;k<4;k++){const a=k*Math.PI/2+.4;ps.push(part('box',0xc9952f,Math.sin(a)*.25,.1,Math.cos(a)*.25,.05,.66,.05))}
+  bakedMesh(ps,g);mesh('sphere',lampMat,g,0,.08,0,.2,.3,.2);const gl=glowSprite(0xffd060,2.4);gl.position.y=.08;g.add(gl);
+  if(t.beam)mesh('cylinder',beamMat,g,0,13,0,.45,26,.45);
+  const l={x:t.x,y:t.y,z:t.z,g,gl,name:t.name,clue:t.clue,guard:t.guard,collected:false,known:false,told:false};lanterns.push(l);
+  l.it=act(t.x,t.y,t.z,i===1?3.1:2.5,()=>'Взять фонарик',()=>collectLantern(l))}}
+
+/* ======================= ЖИТЕЛИ И ЗВЕРИ ======================= */
+function makeNPC(x,z,parts,name,role,avatar,getLines,onDone){
+ const g=new THREE.Group(),y=height(x,z);g.position.set(x,y,z);world.add(g);bakedMesh(parts,g);shadow(g,0,0,0,.55);
+ const mark=markSprite();mark.position.y=2.6;g.add(mark);
+ const n={g,x,y,z,mark,name,ph:random()*9,fresh:true};npcs.push(n);ccol(x,z,.35,y,1.9);
+ n.it=act(x,y+1,z,3,()=>'Поговорить: '+name,()=>{const L=getLines(n);n.fresh=false;openDialog(name,role,avatar,L,()=>{if(onDone)onDone(n)})});return n}
+function makeAnimal(x,z,goose){const g=new THREE.Group();world.add(g);bakedMesh(goose?gooseParts():quadGeo(biome),g);shadow(g,0,0,0,goose?.4:.6);
+ const a={g,x,z,y:0,hx:x,hz:z,tx:x,tz:z,goose,ph:random()*9,wt:0,calm:0,hop:0,hk:0,angry:false,petted:false};animals.push(a);
+ a.it=act(x,0,z,2.2,()=>goose?(a.calm>0?'Погладить гуся':null):'Погладить '+ANIMAL[biome],()=>{a.hop=1;sfx.pet();burst(a.x,a.y+1,a.z,0xff8fa8,6);if(!a.petted){a.petted=true;score++;toast(goose?'Гусь снисходительно позволил себя погладить. +1 искра':'Зверёк радостно подпрыгнул. +1 искра');hud()}});return a}
+function makeBird(x,z,perch){const g=new THREE.Group(),c=colorMat([0x4a4a52,0x7a5a3a,0xf2f2f2,0x3a5a8a,0xc8482c][Math.floor(random()*5)]),wl=new THREE.Group(),wr=new THREE.Group();
+ mesh('coarse',c,g,0,0,0,.1,.09,.2);mesh('coarse',c,g,0,.06,.17,.07);mesh('cone',colorMat(0xf0a030),g,0,.05,.26,.025,.08,.025,Math.PI/2);mesh('box',c,g,0,.01,-.24,.1,.02,.16);
+ g.add(wl,wr);mesh('box',c,wl,-.2,0,0,.4,.02,.17);mesh('box',c,wr,.2,0,0,.4,.02,.17);g.scale.setScalar(perch?1.2:1.7);world.add(g);
+ const b={g,wl,wr,cx:x,cz:z,perch,ph:random()*TAU,a:random()*TAU,r:perch?0:14+random()*10,rT:16+random()*14,h:0,hT:15+random()*12,sp:.35+random()*.25,gy:height(x,z)};if(!perch)b.h=b.hT;birds.push(b)}
+function flyHome(f,first){const a=Math.random()*TAU,r=(first?4:22)+Math.random()*22;f.hx=player.x+Math.cos(a)*r;f.hz=player.z+Math.sin(a)*r}
+function makeFly(){const g=new THREE.Group(),m=wingMats[Math.floor(Math.random()*wingMats.length)],wl=new THREE.Group(),wr=new THREE.Group();g.add(wl,wr);
+ mesh(wingGeo,m,wl,0,0,0,.13,1,.1);mesh(wingGeo,m,wr,0,0,0,-.13,1,.1);mesh('box',colorMat(0x2a2a2a),g,0,0,0,.02,.02,.12);world.add(g);
+ const f={g,wl,wr,hx:0,hz:0,ph:Math.random()*20,sp:.5+Math.random()*.6};flyHome(f,true);flies.push(f)}
+function burst(x,y,z,color,n){for(let i=0;i<n;i++){const s=glowSprite(color,.45);s.position.set(x,y,z);world.add(s);fx.push({s,vx:(Math.random()-.5)*3,vy:1.5+Math.random()*2.5,vz:(Math.random()-.5)*3,life:1})}}
+function populate(){
+ const ch=STORY[level%6],P=t=>pois.find(p=>p.type===t),sp=P('spawn'),well=P('well'),farm=P('farm'),rumor=()=>RUMORS[Math.floor(Math.random()*RUMORS.length)];
+ keeper=makeNPC(4.4,sp.z-8,npcGeo(LOOKS[level%6]),ch.keeper.name,ch.keeper.role,ch.keeper.avatar,n=>gateOpen?ch.keeper.after:n.met?[ch.hint,rumor()]:ch.keeper.lines,n=>{if(!n.met){n.met=true;compassKnown=true;lanterns.forEach(l=>l.known=true);note('<b>'+ch.keeper.name+':</b> '+ch.hint);toast('Компас настроен. Места огоньков отмечены на карте (Tab).',5);score+=2;hud()}});
+ houses.forEach((h,i)=>{const nm=VNAMES[(level*3+i)%8];makeNPC(h.x-3.6,h.z+h.d/2+3,npcGeo(LOOKS[(level+1+i)%6]),nm,h.kind==='mill'?'МЕЛЬНИК':h.kind==='farm'?'ФЕРМЕР':'ЖИТЕЛЬ ДОЛИНЫ','☻',()=>{const l=lanterns.find(l=>!l.told&&!l.collected);if(l){l.told=l.known=true;note('<b>'+nm+':</b> '+l.clue);return[l.clue,'Я отметил это место на твоей карте.']}return[rumor()]})});
+ makeNPC(well.x+3.6,well.z+2.6,npcGeo({shirt:0x7a9a5a,pants:0x6a5a3a,hair:0xc8c8c8,hat:2,hatC:0x7a5a9a,apron:0xe8dcc0}),'Ульяна','ТРАВНИЦА','❀',()=>{if(pagesRevealed)return['Страницы отмечены на твоей карте синими значками. Ветер любит заносить их в дома — на вторые этажи.'];if(player.bread>0){player.bread--;pagesRevealed=true;note('<b>Ульяна:</b> страницы дневника отмечены на карте.');hud();return['О, свежий хлеб! Спасибо, путник.','Ветер носит по долине страницы чужого дневника. Я знаю, куда он их прячет, — смотри, отмечаю на твоей карте.']}return['Я собираю травы и слушаю ветер. Он носит по долине страницы чужого дневника…','Принеси мне хлеба с фермы — и я отмечу на карте, где их искать.']});
+ for(const l of lanterns)if(l.guard)l.goose=makeAnimal(l.x+1.5,l.z+1.5,true);
+ for(let i=0;i<7;i++){const a=random()*TAU,rr=3+random()*5;if(i<3)makeAnimal(farm.x+Math.cos(a)*rr,farm.z+15+Math.sin(a)*rr,false);else makeAnimal(-30+random()*60,100+random()*50,false)}
+ for(let f=0;f<3;f++){const cx=random()*240-120,cz=random()*240-120;for(let i=0;i<5;i++)makeBird(cx+random()*8,cz+random()*8,false)}
+ for(let i=0;i<Math.round(14*Q)+4;i++){const z=150-random()*300,x=(random()<.5?-1:1)*(4+random()*9);if(Math.abs(z-riverZ(x))>12)makeBird(x,z,true)}
+ for(let i=0,n=Math.round(46*BIOMES[biome].bf*Q)+4;i<n;i++)makeFly();
+ const addOrb=(x,z)=>{const y=height(x,z)+1.1,s=glowSprite(0xffe070,1.3);s.position.set(x,y,z);world.add(s);const m=mesh('coarse',lampMat,world,x,y,z,.13);orbs.push({x,y,z,s,m,ph:random()*9})};
+ for(let z=160;z>-170;z-=17)addOrb((random()-.5)*16,z+random()*8);
+ for(const p of pois)for(let i=0;i<2;i++){const a=random()*TAU;addOrb(p.x+Math.cos(a)*(p.radius+2),p.z+Math.sin(a)*(p.radius+2))}
+ for(let i=0;i<10;i++)addOrb(random()*320-160,random()*320-160);
+ const addPage=(i,x,y,z)=>{const id=(level%6)*3+i;if(pagesFound.has(id))return;const g=new THREE.Group();g.position.set(x,y,z);world.add(g);mesh('box',colorMat(0xfff6dc),g,0,0,0,.34,.02,.46,.5,0,.2);g.add(glowSprite(0x9fd0ff,1.1));
+  const pg={id,x,z,g,y,text:ch.pages[i]};pages.push(pg);pg.it=act(x,y,z,2.4,()=>'Поднять страницу дневника',()=>collectPage(pg))};
+ const hs=houses.filter(h=>h.kind==='house')[0],mh=houses[0],fa=houses[1];
+ addPage(0,hs.x-2.6,hs.y+hs.fh+.9,hs.z+1.2);addPage(1,fa.x-1,fa.y+fa.fh+.9,fa.z+1.5);addPage(2,mh.x-2.5,mh.y+mh.fh+.9,mh.z-1.5);
+ for(let i=0;i<8;i++){const z=150-i*40+random()*10,x=(i%2?1:-1)*(6.5+random()*3);if(Math.abs(z-riverZ(x))<12)continue;const y=height(x,z);
+  bakedMesh([part(bushGeo,0x3f8a3e,x,y,z,1.1)],world);const bp=[];for(let k=0;k<9;k++)bp.push(part('coarse',0xd8304a,x+Math.cos(k*2.1)*.75,y+.45+(k%3)*.25,z+Math.sin(k*2.1)*.75,.09));
+  const b={m:bakedMesh(bp,world),ready:true,t:0};berries.push(b);
+  act(x,y+.6,z,2.3,()=>b.ready?'Съесть ягоды':null,()=>{b.ready=false;b.m.visible=false;b.t=55;sfx.eat();player.stamina=100;player.tired=false;if(player.health<3){player.health++;toast('Ягоды сладкие. Сердце вернулось!')}else toast('Ягоды сладкие. Силы восстановлены.');hud()})}
+ const fx0=sp.x-4.5,fz0=sp.z+1.5,fy=height(fx0,fz0),cp=[];for(let i=0;i<5;i++){const a=i*TAU/5;cp.push(part('cylinder',0x7a5236,fx0+Math.cos(a)*.3,fy+.2,fz0+Math.sin(a)*.3,.09,1,.09,Math.sin(a)*1.1,0,-Math.cos(a)*1.1),part('coarse',0x9a9484,fx0+Math.cos(a+.6)*.75,fy+.1,fz0+Math.sin(a+.6)*.75,.2,.14,.2))}
+ cp.push(part(logGeo,null,fx0-1.8,fy,fz0,1,1,1,0,1.4));bakedMesh(cp,world);
+ const fm=mesh('cone',fireMat,world,fx0,fy+.5,fz0,.3,.8,.3),fs=glowSprite(0xff9a40,3.2);fs.position.set(fx0,fy+.6,fz0);world.add(fs);fire={x:fx0,z:fz0,m:fm,s:fs};ccol(fx0,fz0,.6,fy,1);
+ act(fx0,fy+.6,fz0,2.8,()=>'Отдохнуть у костра',()=>rest(true))}
+
+/* ======================= ИГРОВЫЕ СОБЫТИЯ ======================= */
+function toast(t,d=3.6){const e=$('toast');e.textContent=t;e.classList.add('show');toastT=d}
+function note(h,c=''){journal.unshift({h,c});if(journal.length>60)journal.pop()}
+function showChapter(k,t,s){$('chapter-kicker').textContent=k;$('chapter-title').textContent=t;$('chapter-sub').textContent=s;$('chapter').classList.add('show');chapterT=4.5}
+function collectLantern(l){if(l.collected)return;l.collected=true;l.g.visible=false;l.it.off=true;collected++;score+=3;sfx.pick();burst(l.x,l.y,l.z,0xffd060,10);if(l.goose)l.goose.calm=1e9;
+ note('<b>Фонарик найден:</b> '+l.name+'.');toast(collected>=required?'Все огоньки собраны! Несите их к Маяку в центре долины.':'Фонарик найден: '+l.name+'. '+(collected===1?'Дверь фермы теперь откроется.':'Осталось '+(required-collected)+'.'),5);hud()}
+function collectPage(pg){pagesFound.add(pg.id);pg.g.visible=false;pg.it.off=true;score+=2;sfx.page();note('<span class="page">▤ Страница '+(pg.id+1)+'.</span> '+pg.text,'page');toast(pg.text,8);if(pagesFound.size===18)note('<span class="story">Дневник собран целиком.</span> Последняя страница откроется в конце пути.','story');hud()}
+function lightBeacon(){gateOpen=true;beacon.bulb.material.color.copy(lin(0xffe9a0));beacon.glow.visible=true;beacon.beam.visible=true;gate.barrier.visible=false;gate.c.active=false;gate.s1.visible=false;gate.s2.visible=true;
+ score+=5;sfx.beacon();burst(beacon.x,beacon.y+8,beacon.z,0xffd060,24);showChapter('Свет вернулся','Маяк горит','Северные ворота открыты. У них кто-то ждёт.');note('<span class="story">Маяк зажжён.</span> '+ENDS[level%6],'story');
+ const ch=STORY[level%6];if(keeper)keeper.fresh=true;
+ const wp=[part('cone',0x1c2238,0,1.05,0,.62,2.1,.62),part('sphere',0x1c2238,0,2,0,.34),part('sphere',0x0a0c16,0,1.98,.2,.22,.24,.16),part('box',0x6a4a32,.5,1.1,.2,.06,2.2,.06)];
+ watch=makeNPC(2.8,-175.5,wp,'Ночной Сторож','ТОТ, КТО ЗАДУЛ МАЯКИ','☾',()=>ch.night,n=>{if(!n.done){n.done=true;score+=3;note('<span class="story">Ночной Сторож:</span> '+ch.night.join(' '),'story');hud()}});
+ const le=glowSprite(0xffe9a0,1.6);le.position.set(.5,2.3,.2);watch.g.add(le);hud()}
+function peck(a){player.health--;damageCd=1.5;sfx.hurt();sfx.honk();$('flash').classList.add('show');setTimeout(()=>$('flash').classList.remove('show'),120);
+ const dx=player.x-a.x,dz=player.z-a.z,d=Math.hypot(dx,dz)||1;player.vx+=dx/d*9;player.vz+=dz/d*9;
+ if(player.health<=0)rest(false);else toast('Гусь ущипнул! Бросьте хлеб (B) в стороне, чтобы отвлечь его.');hud()}
+function rest(choice){if(resting)return;resting=true;$('fade').style.opacity=1;setTimeout(()=>{player.health=3;player.stamina=100;player.tired=false;dayElapsed+=DAY*(choice?.18:.1);
+ if(!choice&&fire){player.x=fire.x+2;player.z=fire.z+1.5;player.y=height(player.x,player.z);player.vx=player.vz=player.vy=0;player.onGround=true}
+ $('fade').style.opacity=0;resting=false;toast(choice?'Вы отдохнули у костра. Сердца и силы восстановлены, время прошло.':'Три щипка — и вы очнулись у костра. Огоньки по-прежнему с вами.',5);hud()},700)}
+function dropBread(){if(state!=='play')return;if(player.bread<1){toast('Хлеба нет. Он лежит в ящике у фермы.');return}player.bread--;
+ const x=player.x-Math.sin(player.yaw)*2.6,z=player.z-Math.cos(player.yaw)*2.6,y=groundAt(x,z,player.y+1);
+ crumbs.push({x,z,m:mesh(breadGeo,mat,world,x,y+.12,z,.6),life:10,t:70});sfx.eat();toast('Хлеб оставлен. Гуси и звери уже принюхиваются.');hud()}
+function nearCrumb(x,z,r){let b=null,bd=r;for(const c of crumbs){const d=Math.hypot(c.x-x,c.z-z);if(d<bd){bd=d;b=c}}return b}
+function compassTarget(){if(gateOpen)return{x:gate.x,z:gate.z,n:'ВОРОТА'};if(collected>=required)return{x:0,z:0,n:'МАЯК'};
+ let b=null,bd=1e9;for(const l of lanterns)if(l.known&&!l.collected){const d=Math.hypot(l.x-player.x,l.z-player.z);if(d<bd){bd=d;b=l}}return b?{x:b.x,z:b.z,n:b.name.toUpperCase()}:{x:0,z:0,n:'МАЯК'}}
+function findNear(){let best=null,bd=1e9;const fx_=-Math.sin(player.yaw),fz_=-Math.cos(player.yaw);
+ for(const it of interactables){if(it.off)continue;const dx=it.x-player.x,dz=it.z-player.z,d=Math.hypot(dx,dz);if(d>it.r||Math.abs(it.y-(player.y+1))>2.6)continue;
+  const t=it.label();if(!t)continue;const sc=d-(d>.01?(dx*fx_+dz*fz_)/d:1)*1.2;if(sc<bd){bd=sc;best=it;it.t=t}}return best}
+function hud(){
+ $('lamp-count').textContent=collected+' / '+required;$('hearts').textContent='♥'.repeat(Math.max(0,player.health))+'♡'.repeat(3-Math.max(0,player.health));
+ $('score').textContent=score+' искр';$('bread-hud').textContent='Хлеб: '+player.bread;
+ let g,s;const ch=STORY[level%6];
+ if(!compassKnown&&collected===0){g='Поговорите с хранителем долины';s='Он ждёт у начала пути — ищите золотой восклицательный знак.'}
+ else if(collected<required){g='Найдите фонарики: осталось '+(required-collected);s=ch.hint}
+ else if(!gateOpen){g='Отнесите огоньки к Маяку';s='Он в самом сердце долины. Подойдите и нажмите E.'}
+ else{g='Идите к северным воротам';s=watch&&!watch.done?'У ворот ждёт Ночной Сторож. Поговорите с ним.':'Путь за горизонт открыт.'}
+ $('goal').textContent=g;$('goal-sub').textContent=s;
+ const ph=(dayElapsed%DAY)/DAY;$('day-time').textContent=ph<.15?'☼ Утро':ph<.45?'☼ День':ph<.66?'☼ Вечер':'☾ Ночь';$('day-num').textContent='день '+(Math.floor(dayElapsed/DAY)+1)}
+function updateWorld(dt){
+ const play=state==='play';
+ for(const d of doors){d.k=mix(d.k,d.open?1:0,1-Math.exp(-dt*7));d.pivot.rotation.y=-1.85*d.k}
+ for(const w of windmills)w.rotation.z+=dt*.7;
+ for(const n of npcs){const dx=player.x-n.x,dz=player.z-n.z;if(Math.hypot(dx,dz)<9)n.g.rotation.y+=angDiff(Math.atan2(dx,dz),n.g.rotation.y)*Math.min(1,dt*5);n.g.position.y=n.y+Math.abs(Math.sin(time*1.6+n.ph))*.03;n.mark.visible=n.fresh;n.mark.position.y=2.6+Math.sin(time*3+n.ph)*.08}
+ for(const a of animals){
+  let tx=a.x,tz=a.z,sp=0;const cr=nearCrumb(a.x,a.z,a.goose?18:12),dp=Math.hypot(player.x-a.x,player.z-a.z);a.calm-=dt;a.angry=false;
+  if(cr){tx=cr.x;tz=cr.z;sp=a.goose?4.4:2.4;if(Math.hypot(tx-a.x,tz-a.z)<.8){sp=0;cr.life-=dt;if(a.goose&&a.calm<30)a.calm=30}}
+  else if(a.goose&&a.calm<=0&&play&&!resting&&Math.hypot(player.x-a.hx,player.z-a.hz)<8.5&&Math.abs(player.y-a.y)<2.5){tx=player.x;tz=player.z;sp=5.3;a.angry=true;if(dp<1.1&&damageCd<=0)peck(a)}
+  else{a.wt-=dt;if(a.wt<0){a.wt=2+Math.random()*6;const an=Math.random()*TAU,rr=Math.random()*(a.goose?3:9);a.tx=a.hx+Math.cos(an)*rr;a.tz=a.hz+Math.sin(an)*rr}tx=a.tx;tz=a.tz;sp=a.goose?1.4:1.1}
+  const dx=tx-a.x,dz=tz-a.z,d=Math.hypot(dx,dz);let mv=false;
+  if(d>.5&&sp>0&&!(dp<1.2&&!a.angry)){a.x+=dx/d*sp*dt;a.z+=dz/d*sp*dt;a.g.rotation.y+=angDiff(Math.atan2(dx,dz),a.g.rotation.y)*Math.min(1,dt*8);mv=true}
+  a.y=height(a.x,a.z);a.hop=Math.max(0,a.hop-dt*2.2);a.g.position.set(a.x,a.y+(mv?Math.abs(Math.sin(time*(a.angry?16:8)+a.ph))*.09:0)+Math.sin(a.hop*Math.PI)*.5,a.z);a.it.x=a.x;a.it.z=a.z;a.it.y=a.y+.6;
+  if(a.angry&&(a.hk-=dt)<0){a.hk=1.1;sfx.honk()}}
+ for(const b of birds){
+  if(b.perch){if(Math.hypot(player.x-b.cx,player.z-b.cz)<6.5&&play){b.perch=false;b.g.scale.setScalar(1.7);sfx.chirp()}
+   b.g.position.set(b.cx,b.gy+.12,b.cz);b.g.rotation.set(Math.sin(time*2.5+b.ph)>.55?.6:0,b.ph,0);b.wl.rotation.z=1.25;b.wr.rotation.z=-1.25;continue}
+  b.r=mix(b.r,b.rT,Math.min(1,dt*.6));b.h=mix(b.h,b.hT,Math.min(1,dt*.7));b.a+=dt*b.sp*(18/Math.max(4,b.r));
+  b.g.position.set(b.cx+Math.cos(b.a)*b.r,b.gy+b.h+Math.sin(time+b.ph)*1.2,b.cz+Math.sin(b.a)*b.r);b.g.rotation.set(0,Math.atan2(-Math.sin(b.a),Math.cos(b.a)),.25);
+  const fl=Math.sin(time*11+b.ph)*.75;b.wl.rotation.z=-fl;b.wr.rotation.z=fl}
+ for(const f of flies){const t=time*f.sp+f.ph,x=f.hx+Math.sin(t)*3+Math.sin(t*2.3)*1.2,z=f.hz+Math.cos(t*.8)*3+Math.cos(t*1.9)*1.2;
+  if(Math.hypot(f.hx-player.x,f.hz-player.z)>48)flyHome(f);
+  f.g.position.set(x,height(x,z)+.7+Math.sin(t*3)*.35+Math.sin(t*.7)*.3,z);f.g.rotation.y=Math.atan2(Math.cos(t)*3+Math.cos(t*2.3)*2.76,-Math.sin(t*.8)*2.4-Math.sin(t*1.9)*2.28);
+  const fl=Math.sin(time*22+f.ph)*.9;f.wl.rotation.z=fl;f.wr.rotation.z=-fl;f.g.visible=night<.6}
+ for(let i=orbs.length-1;i>=0;i--){const o=orbs[i],y=o.y+Math.sin(time*2+o.ph)*.2;o.s.position.y=y;o.m.position.y=y;o.m.rotation.y=time*2;
+  if(play&&Math.hypot(o.x-player.x,o.z-player.z)<1.7&&Math.abs(y-player.y-1)<2.4){world.remove(o.s);world.remove(o.m);orbs.splice(i,1);score++;sfx.spark();burst(o.x,y,o.z,0xffe070,4);hud()}}
+ for(const l of lanterns)if(!l.collected){l.g.rotation.y=time*.8;l.g.position.y=l.y+Math.sin(time*1.7+l.x)*.07;const s=2.4+Math.sin(time*3+l.z)*.3;l.gl.scale.set(s,s,1)}
+ for(const p of pages)if(p.g.visible){p.g.rotation.y=time;p.g.position.y=p.y+Math.sin(time*2+p.x)*.1}
+ for(let i=crumbs.length-1;i>=0;i--){const c=crumbs[i];c.t-=dt;if(c.life<=0||c.t<=0){world.remove(c.m);crumbs.splice(i,1)}}
+ for(const b of berries)if(!b.ready&&(b.t-=dt)<=0){b.ready=true;b.m.visible=true}
+ for(let i=fx.length-1;i>=0;i--){const p=fx[i];p.life-=dt*1.2;p.vy-=dt*3;p.s.position.x+=p.vx*dt;p.s.position.y+=p.vy*dt;p.s.position.z+=p.vz*dt;p.s.material.opacity=Math.max(0,p.life);if(p.life<=0){world.remove(p.s);fx.splice(i,1)}}
+ for(const s of smokes)s.sm.forEach((m,i)=>{const k=(time*.22+i/3+s.x*.13)%1,sc=(.3+k*.9)*(k>.8?(1-k)/.2:1);m.position.set(s.x+k*1.6,s.y+k*4.2,s.z+Math.sin(k*5+i)*.3);m.scale.setScalar(Math.max(.01,sc))});
+ if(fire){const k=1+Math.sin(time*13)*.12+Math.sin(time*7.3)*.1;fire.m.scale.set(.3*k,.8*k,.3*k);fire.s.scale.set(3.2*k,3.2*k,1)}
+ if(beacon&&gateOpen){const s=10+Math.sin(time*2)*1.2;beacon.glow.scale.set(s,s,1);beacon.beam.rotation.y=time*.3}
+ fireMat.color.setRGB(1,.25+Math.sin(time*11)*.06,.03);
+ snow.p.visible=biome===4;motes.p.visible=biome!==4&&night<.7;glows.p.visible=night>.45&&biome!==4;
+ updateWeather(snow,1.6,.8,20);updateWeather(motes,.05,.6,12);updateWeather(glows,0,1.5,4);
+ for(const c of clouds){c.position.x+=dt*1.3;if(c.position.x>300)c.position.x=-300}
+ if((ambT-=dt)<0){ambT=2.5+Math.random()*6;if(play){if(night>.6)sfx.cricket();else if(biome!==4||Math.random()<.3)sfx.chirp()}}
+ if(!play){$('prompt').hidden=true;return}
+ nearby=findNear();const pr=$('prompt');if(nearby){pr.hidden=false;const h=(mobile?'':'<i class="key">E</i>')+nearby.t;if(pr.innerHTML!==h)pr.innerHTML=h}else pr.hidden=true;
+ $('reticle').classList.toggle('active',!!nearby);$('stamina').style.width=player.stamina+'%';
+ const cp=$('compass');cp.hidden=!compassKnown;if(compassKnown){const t=compassTarget(),dx=t.x-player.x,dz=t.z-player.z;$('compass-arrow').style.transform='rotate('+(Math.atan2(dx,-dz)+player.yaw)+'rad)';$('compass-label').textContent=t.n;$('compass-dist').textContent=Math.round(Math.hypot(dx,dz))+' м'}
+ if((hudT-=dt)<0){hudT=.4;hud();
+  for(const p of pois){if(!MEMO[p.type]||memSeen.has(p.type)||Math.hypot(player.x-p.x,player.z-p.z)>p.radius+1)continue;memSeen.add(p.type);score+=2;note('<span class="story">'+p.name+'.</span> '+MEMO[p.type],'story');if(toastT<=0)toast(MEMO[p.type],6)}}}
+
+/* ======================= НЕБО ======================= */
+const C_NT=new THREE.Color(0x0b1433),C_NB=new THREE.Color(0x27365f),C_DT=new THREE.Color(0x3d9ff0),C_DUSK=new THREE.Color(0xff9f5e),_a=new THREE.Color(),_d1=new THREE.Vector3(),_d2=new THREE.Vector3();
+function updateSky(){
+ const ph=(dayElapsed%DAY)/DAY,a=ph<.66?ph/.66*Math.PI:Math.PI+(ph-.66)/.34*Math.PI,sh=Math.sin(a),d=smooth(-.1,.22,sh),dusk=(1-smooth(0,.42,Math.abs(sh)))*smooth(-.35,0,sh),day=sh>-.1;night=1-d;
+ _d1.set(Math.cos(a)*.82,sh,-.45).normalize();_d2.copy(_d1).negate();
+ sunOrb.position.copy(camera.position).addScaledVector(_d1,440);moonOrb.position.copy(camera.position).addScaledVector(_d2,440);sunOrb.visible=sh>-.15;moonOrb.visible=sh<.1;
+ skyU.sunDir.value.copy(day?_d1:_d2);skyU.top.value.copy(C_NT).lerp(C_DT,d);
+ skyU.bottom.value.copy(C_NB).lerp(_a.set(BIOMES[biome].sky),d).lerp(C_DUSK,dusk*.8);
+ skyU.glow.value.set(day?0xffe2a0:0x8fa8d8).multiplyScalar(day?.4+dusk*.6:.25);
+ scene.fog.color.copy(skyU.bottom.value).convertSRGBToLinear();
+ sky.position.copy(camera.position);stars.position.copy(camera.position);stars.material.opacity=night*.9;
+ hemi.intensity=mix(.3,.9,d);hemi.color.set(0xffffff).lerp(_a.set(0x8fa4e0),night*.7);
+ sun.intensity=mix(.14,.95,d)*(1-dusk*.35);sun.color.set(0xfff0d0).lerp(_a.set(0xff9a50),dusk).lerp(_a.set(0x9fb4ff),night);sun.position.copy(day?_d1:_d2).multiplyScalar(100);
+ windowMat.color.copy(lin(0x8fd0e6)).lerp(lin(0xffd070),night);cloudMat.color.setScalar(mix(.3,1,d));
+ for(const s of lamps){s.visible=night>.08;s.material.opacity=night*.85}
+ lampLight.intensity=night*1.1;lampLight.position.copy(camera.position)}
+
+/* ======================= ИНТЕРФЕЙС ======================= */
+function openDialog(name,role,avatar,lines,done){state='dialog';dialogQ={lines,i:0,done};$('dialog-name').textContent=name;$('dialog-role').textContent=role;$('dialog-avatar').textContent=avatar;$('dialog').hidden=false;$('prompt').hidden=true;dialogShow()}
+function dialogShow(){const q=dialogQ;$('dialog-text').textContent=q.lines[q.i];$('dialog-close').textContent=(q.i===q.lines.length-1?'Спасибо':'Дальше')+(mobile?'':' · E');sfx.talk()}
+function advanceDialog(){const q=dialogQ;if(!q)return;if(++q.i<q.lines.length){dialogShow();return}$('dialog').hidden=true;dialogQ=null;state='play';q.done();hud()}
+function openBook(k,t,lines,done){state='book';bookQ={lines,i:0,done};$('book-kicker').textContent=k;$('book-title').textContent=t;$('prologue').hidden=false;if(document.pointerLockElement)document.exitPointerLock();bookShow()}
+function bookShow(){const q=bookQ;$('prologue-text').textContent=q.lines[q.i];$('prologue-dots').innerHTML=q.lines.map((_,i)=>'<i class="'+(i===q.i?'on':'')+'"></i>').join('');$('prologue-next').innerHTML=q.i===q.lines.length-1?'В путь <span>↗</span>':'Далее <span>→</span>'}
+function bookNext(skip){const q=bookQ;if(!q)return;if(!skip&&++q.i<q.lines.length){bookShow();return}$('prologue').hidden=true;bookQ=null;q.done()}
+function lock(){if(mobile)return;try{const p=canvas.requestPointerLock();if(p&&p.catch)p.catch(()=>{})}catch(e){}}
+function openPause(){if(state!=='play')return;state='pause';$('pause-modal').hidden=false;if(document.pointerLockElement)document.exitPointerLock()}
+function resume(){if(state!=='pause')return;$('pause-modal').hidden=true;state='play';lock()}
+function openHelp(){if(state==='help')return;helpBack=state;state='help';$('help-modal').hidden=false;if(document.pointerLockElement)document.exitPointerLock()}
+function closeHelp(){if(state!=='help')return;$('help-modal').hidden=true;state=helpBack}
+function makeMapBg(){const c=document.createElement('canvas');c.width=c.height=160;const g=c.getContext('2d'),im=g.createImageData(160,160);
+ for(let j=0;j<160;j++)for(let i=0;i<160;i++){const x=-200+i*2.5+1.25,z=-200+j*2.5+1.25,h=height(x,z);terrainColor(x,z,0,_c);const k=clamp(.95+(h-height(x-2,z-2))*.1,.6,1.3),o=(j*160+i)*4;
+  let r=Math.sqrt(_c.r)*k,gg=Math.sqrt(_c.g)*k,b=Math.sqrt(_c.b)*k;if(waterD(x,z)<0&&h<(Math.abs(z-riverZ(x))<8?riverWater:lakeP.y-.5)){r=.36;gg=.68;b=.82}
+  im.data[o]=clamp(r,0,1)*255;im.data[o+1]=clamp(gg,0,1)*255;im.data[o+2]=clamp(b,0,1)*255;im.data[o+3]=255}
+ g.putImageData(im,0,0);mapBg=c}
+function drawMap(){const c=$('map-canvas'),g=c.getContext('2d'),M=v=>(v+200)*1.6;g.imageSmoothingEnabled=true;if(mapBg)g.drawImage(mapBg,0,0,640,640);
+ g.fillStyle='rgba(255,251,233,.18)';g.fillRect(0,0,640,640);g.textAlign='center';g.textBaseline='middle';
+ g.fillStyle='#fff7c0';for(const o of orbs){g.beginPath();g.arc(M(o.x),M(o.z),2.2,0,TAU);g.fill()}
+ for(const p of pois){if(p.type==='spawn')continue;const x=M(p.x),y=M(p.z);g.font='bold 20px Arial';
+  if(p.type==='beacon'){g.fillStyle=gateOpen?'#e2663a':'#8a5a2a';g.fillText('☼',x,y)}else if(p.type==='gate'){g.fillStyle=gateOpen?'#e2663a':'#2f7a68';g.fillText('◇',x,y)}
+  else{g.fillStyle='#1f3a2d';g.beginPath();g.arc(x,y,4,0,TAU);g.fill()}
+  if(p.type!=='house'){g.font='bold 11px Arial';g.lineWidth=3;g.strokeStyle='rgba(255,251,233,.85)';g.strokeText(p.name,x,y+15);g.fillStyle='#1f3a2d';g.fillText(p.name,x,y+15)}}
+ g.strokeStyle='#f0a020';g.lineWidth=3;for(const l of lanterns)if(l.known&&!l.collected){g.beginPath();g.arc(M(l.x),M(l.z),11+Math.sin(time*3)*2,0,TAU);g.stroke()}
+ if(pagesRevealed){g.fillStyle='#2f5a9a';g.font='bold 16px Arial';for(const p of pages)if(p.g.visible)g.fillText('▤',M(p.x),M(p.z))}
+ g.save();g.translate(M(player.x),M(player.z));g.rotate(-player.yaw);g.fillStyle='#e2663a';g.strokeStyle='#fffbe9';g.lineWidth=2;g.beginPath();g.moveTo(0,-11);g.lineTo(7,8);g.lineTo(0,4);g.lineTo(-7,8);g.closePath();g.fill();g.stroke();g.restore()}
+function openMap(){if(state!=='play')return;state='map';if(document.pointerLockElement)document.exitPointerLock();drawMap();
+ $('inv-lamps').textContent=collected+' / '+required;$('inv-bread').textContent=player.bread;$('pages-count').textContent=pagesFound.size+' / 18';
+ $('journal').innerHTML=journal.length?journal.map(j=>'<div class="'+j.c+'">'+j.h+'</div>').join(''):'<div>Пока пусто. Поговорите с жителями — их подсказки появятся здесь.</div>';$('map-modal').hidden=false}
+function closeMap(){if(state!=='map')return;$('map-modal').hidden=true;state='play';lock()}
+function toggleSound(){soundOn=!soundOn;if(master)master.gain.value=soundOn?.5:0;$('pause-sound').textContent='♪ Звук: '+(soundOn?'включён':'выключен');$('sound-btn').style.opacity=soundOn?1:.45}
+function toggleFull(){try{const d=document,e=d.documentElement;if(d.fullscreenElement||d.webkitFullscreenElement)(d.exitFullscreen||d.webkitExitFullscreen).call(d);else{const r=(e.requestFullscreen||e.webkitRequestFullscreen).call(e);if(r&&r.catch)r.catch(()=>toast('Полноэкранный режим недоступен в этом окне.'))}}catch(e){toast('Полноэкранный режим недоступен в этом окне.')}setTimeout(fit,300)}
+function useNear(){if(nearby&&!nearby.off)nearby.use()}
+
+/* ======================= УРОВНИ ======================= */
+function clearWorld(){
+ if(world){scene.remove(world);world.traverse(o=>{if(o.geometry&&owned.has(o.geometry))o.geometry.dispose()})}
+ owned.clear();for(const t of textures)t.dispose();textures.clear();for(const m of ownedMats)m.dispose();ownedMats.clear();
+ for(const a of[pads,roads,pois,houses,colliders,surfs,interactables,npcs,animals,birds,flies,lanterns,orbs,pages,crumbs,lamps,windmills,doors,smokes,berries,fx])a.length=0;
+ chunks=new Map();chunkQueue=[];lastChunk='';world=new THREE.Group();scene.add(world);beacon=gate=lakeP=fire=keeper=watch=null;mapBg=null;nearby=null}
+function startLevel(target){
+ state='loading';loadTarget=target;const L=$('loader');L.hidden=false;L.style.opacity=1;['hud','start','touch','end-modal','map-modal','pause-modal','dialog','help-modal','prologue'].forEach(i=>$(i).hidden=true);
+ clearWorld();levelSeed=(worldSeed^Math.imul(level+1,0x9E3779B1))>>>0;random=rng(levelSeed);biome=level%6;required=[3,3,4,4,5,5][level]||6;
+ collected=0;gateOpen=false;compassKnown=false;pagesRevealed=false;memSeen.clear();dayElapsed=DAY*.08;
+ setupLayout();const sp=pois.find(p=>p.type==='spawn');
+ Object.assign(player,{x:sp.x,z:sp.z+3,vx:0,vz:0,vy:0,yaw:0,pitch:0,onGround:true,health:3,stamina:100,tired:false});
+ buildLandmarks();player.y=height(player.x,player.z);camY=player.y+EYE;populate();
+ queueChunks(true);loadTotal=chunkQueue.length||1;
+ const nm=BIOMES[biome].name,sd='SEED · '+worldSeed.toString(16).toUpperCase();
+ $('start-biome').textContent=nm;$('start-seed').textContent=sd;$('biome-title').textContent=nm;$('map-title').textContent=nm;$('map-seed').textContent=sd;$('territory-num').textContent='ТЕРРИТОРИЯ '+String(level+1).padStart(2,'0');
+ $('load-progress').style.width='0%';$('load-stage').textContent='Просыпаются холмы, прорастает трава, прокладываются тропинки.';hud()}
+function loaded(){
+ makeMapBg();const L=$('loader');L.style.opacity=0;setTimeout(()=>{if(state!=='loading')L.hidden=true},320);
+ if(loadTarget==='menu'){state='menu';$('start').hidden=false}else enterPlay()}
+function enterPlay(){
+ state='play';$('start').hidden=true;$('hud').hidden=false;$('touch').hidden=!mobile;
+ const ch=STORY[level%6];showChapter(ch.kicker+(level>5?' · круг '+(Math.floor(level/6)+1):''),BIOMES[biome].name,ch.sub);
+ toast(mobile?'Хранитель долины ждёт впереди, справа от тропы. Подойдите и нажмите «Действие».':'Хранитель долины ждёт впереди, справа от тропы. Подойдите и нажмите E.',7);
+ lock();hud()}
+function begin(){
+ if(state!=='menu')return;audio();$('start').hidden=true;
+ if(!prologueSeen)openBook('Пролог','Долины Рассвета',PROLOGUE,()=>{prologueSeen=true;enterPlay()});else enterPlay()}
+function showEnd(){
+ state='end';const fin=level%6===5;
+ $('end-kicker').textContent=fin?'Рассвет вернулся':'Свет вернулся';$('end-icon').textContent=fin?'☼':'✧';
+ $('end-title').textContent=fin?'Шесть маяков горят':BIOMES[biome].name+' позади';
+ $('end-text').textContent=ENDS[level%6]+(fin?' История завершена, но долины бесконечны — путь можно продолжить.':' Впереди — '+BIOMES[(level+1)%6].name.toLowerCase()+'.');
+ $('end-score').textContent=score;$('end-level').textContent=level+1;$('end-pages').textContent=pagesFound.size+'/18';
+ $('end-next').textContent=fin?'Идти дальше ↗':'За горизонт ↗';$('end-modal').hidden=false}
+function finishLevel(){
+ if(state!=='play')return;state='end';if(document.pointerLockElement)document.exitPointerLock();
+ $('prompt').hidden=true;sfx.beacon();score+=5;
+ note('<span class="story">Ворота пройдены.</span> '+BIOMES[biome].name+' остаётся за спиной — со светом.','story');
+ if(level%6===5&&!finaleShown){finaleShown=true;openBook('Эпилог','Рассвет',FINALE.concat(pagesFound.size===18?[FINALE_PAGES]:[]),showEnd)}
+ else showEnd()}
+function nextLevel(){if(state!=='end')return;$('end-modal').hidden=true;level++;startLevel('play')}
+function newWorld(){
+ const t=state==='menu'||!prologueSeen?'menu':'play';
+ worldSeed=randomSeed();level=0;score=0;journal=[];pagesFound.clear();finaleShown=false;player.bread=0;startLevel(t)}
+
+/* ======================= КАДР ======================= */
+function frame(ms){
+ const now=(ms||0)*.001,dt=clamp(now-last,.001,.05);last=now;fit();
+ if(state==='loading'){
+  const t0=performance.now();
+  while(chunkQueue.length&&performance.now()-t0<22){const c=chunkQueue.shift();createChunk(c.x,c.z)}
+  $('load-progress').style.width=Math.round((1-chunkQueue.length/loadTotal)*100)+'%';
+  if(!chunkQueue.length)loaded();
+  return}
+ time+=dt;uTime.value=time;
+ if(state==='play'){updatePlayer(dt);dayElapsed+=dt}
+ if(state==='loading')return;
+ queueChunks(false);
+ if(chunkQueue.length){const c=chunkQueue.shift();createChunk(c.x,c.z)}
+ if(state==='play'||state==='dialog'||state==='menu')updateWorld(dt);
+ if(state==='menu'){
+  const a=time*.06,cx=Math.sin(a)*46,cz=52+Math.cos(a)*24;
+  camera.position.set(cx,Math.max(height(cx,cz),height(0,30))+11,cz);camera.lookAt(18,height(0,0)+7,-12);
+ }else{
+  let ty=player.y+EYE+(player.onGround?Math.sin(bob)*.045:0);
+  ty=Math.max(ty,waterLevel(player.x,player.z)+.4);
+  camY=Math.abs(camY-ty)>1.6?ty:mix(camY,ty,1-Math.exp(-dt*16));
+  camera.position.set(player.x,camY,player.z);camera.rotation.set(player.pitch,player.yaw,0);
+  $('lock-hint').hidden=mobile||state!=='play'||document.pointerLockElement===canvas;
+ }
+ uPlayer.value.set(player.x,player.y,player.z);
+ updateSky();
+ if(toastT>0&&(toastT-=dt)<=0)$('toast').classList.remove('show');
+ if(chapterT>0&&(chapterT-=dt)<=0)$('chapter').classList.remove('show');
+ if(state==='map'&&(hudT-=dt)<0){hudT=.25;drawMap()}
+ renderer.render(scene,camera);
+ fpsN++;fpsT+=dt;if(fpsT>1){$('perf').textContent=Math.round(fpsN/fpsT)+' к/с';fpsN=0;fpsT=0}}
+
+/* ======================= УПРАВЛЕНИЕ ======================= */
+let escT=0;
+addEventListener('keydown',e=>{
+ if(e.code==='Tab'){e.preventDefault();if(state==='play')openMap();else if(state==='map')closeMap();return}
+ if(e.code==='Space'||e.code.indexOf('Arrow')===0)e.preventDefault();
+ if(e.repeat)return;
+ keys[e.code]=true;audio();
+ const onBtn=e.target&&e.target.tagName==='BUTTON';
+ switch(e.code){
+  case 'Space':if(state==='play')jumpQ=true;else if(state==='book'&&!onBtn)bookNext(false);break;
+  case 'Enter':if(onBtn)break;if(state==='book')bookNext(false);else if(state==='dialog')advanceDialog();else if(state==='menu')begin();break;
+  case 'KeyE':if(state==='dialog')advanceDialog();else if(state==='play')useNear();break;
+  case 'KeyB':dropBread();break;
+  case 'KeyF':toggleFull();break;
+  case 'KeyM':toggleSound();break;
+  case 'Escape':
+   if(performance.now()-escT<350)break;
+   if(state==='play')openPause();else if(state==='pause')resume();else if(state==='map')closeMap();else if(state==='help')closeHelp();
+   break;
+ }});
+addEventListener('keyup',e=>{keys[e.code]=false});
+addEventListener('blur',()=>{for(const k in keys)keys[k]=false;dragging=false});
+document.addEventListener('click',e=>{const b=e.target&&e.target.closest?e.target.closest('button'):null;if(b)b.blur()});
+canvas.addEventListener('contextmenu',e=>e.preventDefault());
+canvas.addEventListener('mousedown',e=>{
+ audio();
+ if(state==='dialog'){advanceDialog();return}
+ if(state!=='play')return;
+ if(document.pointerLockElement!==canvas){dragging=true;lock()}});
+addEventListener('mouseup',()=>{dragging=false});
+addEventListener('mousemove',e=>{
+ if(state!=='play'&&state!=='dialog')return;
+ if(document.pointerLockElement===canvas||dragging){
+  player.yaw-=(e.movementX||0)*.0022;
+  player.pitch=clamp(player.pitch-(e.movementY||0)*.0022,-1.45,1.45)}});
+document.addEventListener('pointerlockchange',()=>{
+ if(document.pointerLockElement===canvas){hadLock=true;dragging=false}
+ else if(state==='play'&&hadLock){escT=performance.now();openPause()}});
+document.addEventListener('fullscreenchange',()=>setTimeout(fit,120));
+document.addEventListener('webkitfullscreenchange',()=>setTimeout(fit,120));
+if(window.ResizeObserver)new ResizeObserver(()=>fit()).observe(document.documentElement);
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&state==='play')openPause()});
+
+/* ---------- сенсорное управление ---------- */
+const stick=$('stick'),knob=$('stick-knob');
+function stickMove(t){
+ const r=stick.getBoundingClientRect(),dx=t.clientX-(r.left+r.width/2),dy=t.clientY-(r.top+r.height/2),l=Math.hypot(dx,dy),m=r.width/2-8,k=l>m?m/l:1;
+ joy.x=dx*k/m;joy.y=dy*k/m;knob.style.transform='translate('+dx*k+'px,'+dy*k+'px)'}
+function stickEnd(e){for(const t of e.changedTouches)if(t.identifier===stickId){stickId=null;joy.x=joy.y=0;knob.style.transform=''}}
+stick.addEventListener('touchstart',e=>{e.preventDefault();audio();const t=e.changedTouches[0];stickId=t.identifier;stickMove(t)},{passive:false});
+stick.addEventListener('touchmove',e=>{e.preventDefault();for(const t of e.changedTouches)if(t.identifier===stickId)stickMove(t)},{passive:false});
+stick.addEventListener('touchend',stickEnd);stick.addEventListener('touchcancel',stickEnd);
+canvas.addEventListener('touchstart',e=>{
+ e.preventDefault();audio();
+ if(lookId===null){const t=e.changedTouches[0];lookId=t.identifier;lookX=t.clientX;lookY=t.clientY}},{passive:false});
+canvas.addEventListener('touchmove',e=>{
+ e.preventDefault();
+ for(const t of e.changedTouches)if(t.identifier===lookId){
+  if(state==='play'||state==='dialog'){player.yaw-=(t.clientX-lookX)*.0055;player.pitch=clamp(player.pitch-(t.clientY-lookY)*.0055,-1.45,1.45)}
+  lookX=t.clientX;lookY=t.clientY}},{passive:false});
+function lookEnd(e){for(const t of e.changedTouches)if(t.identifier===lookId)lookId=null}
+canvas.addEventListener('touchend',lookEnd);canvas.addEventListener('touchcancel',lookEnd);
+function press(id,fn){const b=$(id);b.addEventListener('pointerdown',e=>{e.preventDefault();audio();fn(b)})}
+press('touch-jump',()=>{if(state==='play')jumpQ=true});
+press('touch-use',()=>{if(state==='dialog')advanceDialog();else if(state==='play')useNear()});
+press('touch-run',b=>{touchRun=!touchRun;b.classList.toggle('on',touchRun)});
+
+/* ---------- кнопки ---------- */
+function on(id,fn){$(id).addEventListener('click',e=>{audio();fn(e)})}
+on('start-btn',begin);
+on('start-help',openHelp);
+on('start-new',newWorld);
+on('prologue-skip',()=>bookNext(true));
+on('prologue-next',()=>bookNext(false));
+on('map-btn',openMap);
+on('map-close',closeMap);
+on('map-help',openHelp);
+on('map-new',newWorld);
+on('drop-bread-btn',()=>{closeMap();dropBread()});
+on('sound-btn',toggleSound);
+on('pause-sound',toggleSound);
+on('full-btn',toggleFull);
+on('pause-full',toggleFull);
+on('pause-btn',openPause);
+on('resume-btn',resume);
+on('pause-help',openHelp);
+on('pause-new',newWorld);
+on('help-close',closeHelp);
+on('dialog-close',advanceDialog);
+on('end-next',nextLevel);
+on('end-new',newWorld);
+for(const id of['map-modal','help-modal'])$(id).addEventListener('mousedown',e=>{if(e.target===$(id)){if(id==='map-modal')closeMap();else closeHelp()}});
+
+/* ======================= ЗАПУСК ======================= */
+startLevel('menu');
+renderer.setAnimationLoop(frame);
+})();
+</script>
+
+<script src="../shared/gamepad.js" defer></script>
+</body>
+</html>

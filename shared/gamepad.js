@@ -131,7 +131,9 @@
     '[id*="result" i]', '[id*="over" i]', '[id*="win" i]', '[id*="lose" i]', '#grid'
   ].join(',');
   const CONTROL_SELECTOR = 'button, [role="button"], [role="menuitem"], [role="option"], a[href], input:not([type="hidden"]), select, textarea, [onclick], [data-level], [data-action], [tabindex]:not([tabindex="-1"])';
-  const nativePadProfile = /\/games\/(dungeon|ironhorse|powder)\//.test(window.location.pathname);
+  const nativeMagixPadProfile = /\/magix\/[^/]+\.html$/.test(window.location.pathname) &&
+    !/\/magix\/(dots|ufo-raid-fps|valleys-of-dawn(?:-[2-5])?|mr-skeleton)\.html$/.test(window.location.pathname);
+  const nativePadProfile = /\/games\/(dungeon|ironhorse|powder)\//.test(window.location.pathname) || nativeMagixPadProfile;
   // Keep gameplay steering aligned with the physical stick in every shared-bridge game.
   // Menu navigation and gameplay now use the same natural left/right direction.
   // Games with native pollers retain their own explicitly tested mappings.
@@ -145,12 +147,12 @@
 
   // Every game gets a persistent route back to the catalog. Keep it small so it does not
   // cover gameplay HUD; it is added to the focus order whenever a menu/dialog is active.
-  const isGamePage = /\/games\/[^/]+\/?$/.test(window.location.pathname);
+  const isGamePage = /\/(?:games\/[^/]+\/?|magix\/[^/]+\.html)$/.test(window.location.pathname);
   let catalogLink = null;
   if (isGamePage && document.body) {
     catalogLink = document.createElement('a');
     catalogLink.id = 'qwen4-catalog-link';
-    catalogLink.href = '../../index.html';
+    catalogLink.href = /\/magix\/[^/]+\.html$/.test(window.location.pathname) ? '../index.html' : '../../index.html';
     catalogLink.textContent = '← CATALOG';
     catalogLink.setAttribute('aria-label', 'Return to game catalog');
     catalogLink.hidden = true;

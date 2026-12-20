@@ -59,7 +59,8 @@ jobs:
           assert "(dungeon|ironhorse|powder)" in bridge
           assert 'UI navigation' in bridge
           assert 'id = \'qwen4-catalog-link\'' in bridge
-          assert 'href = \'../../index.html\'' in bridge
+          assert "catalogLink.href = /\\/magix\\/[^/]+\\.html$/.test(window.location.pathname) ? '../index.html' : '../../index.html';" in bridge
+          assert "magix\\/[^/]+\\.html)$/.test(window.location.pathname)" in bridge
           assert "'#grid'" in bridge or "'#grid'" in bridge
           assert 'shared/gamepad.js' in catalog
           assert 'D-pad / left stick selects a game' in catalog
@@ -96,7 +97,13 @@ jobs:
           pages = sorted(Path('games').glob('*/index.html'))
           assert len(pages) == 21
           assert all('../../shared/gamepad.js' in p.read_text(encoding='utf-8') for p in pages)
-          print('Catalog navigation, in-game catalog links, and all 21 game integrations verified.')
+          magix_pages = sorted(Path('magix').glob('*.html'))
+          assert len(magix_pages) == 38, f'Expected 38 Magix games, found {len(magix_pages)}'
+          assert all('../shared/gamepad.js' in p.read_text(encoding='utf-8') for p in magix_pages)
+          assert 'QWEN4 GAMES' in catalog and 'MAGIX GAMES' in catalog
+          assert 'const MAGIX_GAMES' in catalog
+          assert 'nativeMagixPadProfile' in bridge
+          print(f'Catalog navigation and all {len(pages)} Qwen4 + {len(magix_pages)} Magix game integrations verified.')
           PY
       - name: Commit integrated game pages
         run: |
