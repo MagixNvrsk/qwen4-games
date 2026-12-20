@@ -131,7 +131,9 @@
     '[id*="result" i]', '[id*="over" i]', '[id*="win" i]', '[id*="lose" i]', '#grid'
   ].join(',');
   const CONTROL_SELECTOR = 'button, [role="button"], [role="menuitem"], [role="option"], a[href], input:not([type="hidden"]), select, textarea, [onclick], [data-level], [data-action], [tabindex]:not([tabindex="-1"])';
-  const nativePadProfile = /\/games\/(dungeon|ironhorse|powder)\//.test(window.location.pathname);
+  const nativeMagixPadProfile = /\/magix\/[^/]+\.html$/.test(window.location.pathname) &&
+    !/\/magix\/(dots|ufo-raid-fps|valleys-of-dawn(?:-[2-5])?|mr-skeleton)\.html$/.test(window.location.pathname);
+  const nativePadProfile = /\/games\/(dungeon|ironhorse|powder)\//.test(window.location.pathname) || nativeMagixPadProfile;
   // Keep gameplay steering aligned with the physical stick in every shared-bridge game.
   // Menu navigation and gameplay now use the same natural left/right direction.
   // Games with native pollers retain their own explicitly tested mappings.
