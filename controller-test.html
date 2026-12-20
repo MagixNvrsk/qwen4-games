@@ -13,6 +13,15 @@ button{border:1px solid #ffffff35;border-radius:12px;padding:12px 18px;backgroun
 button.primary{background:#ffd23f;color:#151515;border-color:#ffd23f}button:disabled{opacity:.45;cursor:not-allowed}
 .status{display:inline-block;padding:5px 10px;border-radius:99px;background:#263449;color:#dce7f7;font-size:13px}
 #saved{white-space:pre-wrap;overflow-wrap:anywhere;color:#cbd5e1;font-size:13px}
+.controller-map{margin:18px auto 4px;max-width:560px;padding:16px;border:1px solid #ffffff20;border-radius:16px;background:#0b111c}
+.map-row{display:flex;justify-content:center;align-items:center;gap:8px;margin:9px 0;flex-wrap:wrap}
+.map-group{display:flex;gap:7px;align-items:center}
+.map-key{min-width:52px;min-height:44px;padding:6px;border:1px solid #65748b;border-radius:12px;background:#202d40;color:#dce7f7;font:700 13px system-ui;text-align:center;display:flex;align-items:center;justify-content:center}
+.map-key small{display:block;font-size:10px;font-weight:500;color:#9eacc0}
+.map-key.active{background:#ffd23f;color:#151515;border-color:#ffd23f;box-shadow:0 0 0 3px #ffd23f55;transform:scale(1.06)}
+.map-key.active small{color:#333}
+.map-caption{text-align:center;color:#9aa6b8;font-size:12px}
+
 </style></head><body><main>
 <div class="top"><a href="./">← Вернуться в каталог</a><span class="status" id="connection">Поиск контроллеров…</span></div>
 <h1>Тест двух джойстиков</h1>
@@ -20,7 +29,16 @@ button.primary{background:#ffd23f;color:#151515;border-color:#ffd23f}button:disa
 <section class="panel">
 <div class="muted" id="counter">Ожидание запуска</div>
 <div id="instruction">Подключите джойстик и нажмите «Начать тест»</div>
-<div id="detail">Поддерживаются стандартные контроллеры Gamepad API. Номера кнопок и осей будут записаны в результат.</div>
+<div id="detail">Схема покажет, где находится проверяемая кнопка. Обозначения приведены для Xbox и PlayStation.</div>
+<div class="controller-map" aria-label="Схема стандартного геймпада">
+ <div class="map-caption">Плечевые кнопки</div>
+ <div class="map-row"><div class="map-key" data-button="4">LB<small>L1</small></div><div class="map-key" data-button="6">LT<small>L2</small></div><div class="map-key" data-button="7">RT<small>R2</small></div><div class="map-key" data-button="5">RB<small>R1</small></div></div>
+ <div class="map-caption">Центральные кнопки и стики</div>
+ <div class="map-row"><div class="map-key" data-button="8">VIEW<small>SELECT</small></div><div class="map-key" data-button="10">L3<small>левый стик</small></div><div class="map-key" data-button="11">R3<small>правый стик</small></div><div class="map-key" data-button="9">MENU<small>START</small></div></div>
+ <div class="map-caption">Крестовина и основные кнопки</div>
+ <div class="map-row"><div class="map-group"><div class="map-key" data-button="12">↑</div></div><div class="map-group"><div class="map-key" data-button="14">←</div><div class="map-key" data-button="15">→</div></div><div class="map-group"><div class="map-key" data-button="13">↓</div></div><div class="map-group"><div class="map-key" data-button="2">X<small>□</small></div><div class="map-key" data-button="3">Y<small>△</small></div><div class="map-key" data-button="0">A<small>×</small></div><div class="map-key" data-button="1">B<small>○</small></div></div></div>
+ <div class="map-caption">Жёлтым подсвечивается кнопка, которую нужно нажать. На других моделях расположение может отличаться.</div>
+</div>
 <div class="progress"><div id="bar"></div></div>
 <div class="row"><button class="primary" id="start">Начать тест</button><button id="skip" disabled>Пропустить шаг</button><button id="finish" disabled>Завершить и сохранить</button></div>
 </section>
@@ -37,9 +55,32 @@ button.primary{background:#ffd23f;color:#151515;border-color:#ffd23f}button:disa
  function pads(){return Array.from(navigator.getGamepads?.()||[]).filter(Boolean).slice(0,2)}
  function refreshConnection(){const p=pads();$('connection').textContent=p.length+' контроллер(а) обнаружено';lastPads=p}
  window.addEventListener('gamepadconnected',refreshConnection);window.addEventListener('gamepaddisconnected',refreshConnection);
+ const buttonInfo=[
+  ['Нижняя правая кнопка','A на Xbox / × на PlayStation'],
+  ['Правая кнопка','B на Xbox / ○ на PlayStation'],
+  ['Левая кнопка','X на Xbox / □ на PlayStation'],
+  ['Верхняя кнопка','Y на Xbox / △ на PlayStation'],
+  ['Левый верхний бампер','LB на Xbox / L1 на PlayStation'],
+  ['Правый верхний бампер','RB на Xbox / R1 на PlayStation'],
+  ['Левый нижний триггер','LT на Xbox / L2 на PlayStation'],
+  ['Правый нижний триггер','RT на Xbox / R2 на PlayStation'],
+  ['Кнопка View','View / Share / Select'],
+  ['Кнопка Menu','Menu / Start / Options'],
+  ['Нажатие левого стика','L3'],
+  ['Нажатие правого стика','R3'],
+  ['Крестовина вверх','стрелка ↑'],
+  ['Крестовина вниз','стрелка ↓'],
+  ['Крестовина влево','стрелка ←'],
+  ['Крестовина вправо','стрелка →'],
+  ['Системная кнопка','Home / Guide']
+ ];
+ function buttonLabel(index,pad){
+  const info=buttonInfo[index];
+  return info ? info[0]+' ('+info[1]+')' : 'Дополнительная кнопка '+(index+1);
+ }
  function makeTasks(pad,slot){
   const list=[];
-  for(let b=0;b<(pad.buttons||[]).length;b++)list.push({kind:'button',padIndex:pad.index,slot,button:b,label:'Кнопка '+(b+1)});
+  for(let b=0;b<(pad.buttons||[]).length;b++)list.push({kind:'button',padIndex:pad.index,slot,button:b,label:buttonLabel(b,pad)});
   const axisLabels=[
    ['Левый стик ←','Левый стик →'],['Левый стик ↑','Левый стик ↓'],
    ['Правый стик ←','Правый стик →'],['Правый стик ↑','Правый стик ↓']
@@ -56,9 +97,11 @@ button.primary{background:#ffd23f;color:#151515;border-color:#ffd23f}button:disa
   const total=tasks.length,done=taskIndex;
   $('counter').textContent=active?'Контроллер '+(tasks[taskIndex]?.slot+1)+' · Шаг '+(done+1)+' из '+total:'Тест не запущен';
   $('bar').style.width=(total?done/total*100:0)+'%';
-  if(!active){$('instruction').textContent='Тест завершён';$('detail').textContent='Результаты сохранены в этом браузере. Можно скачать JSON-файл.';return}
-  const t=tasks[taskIndex];$('instruction').textContent='Поверните или нажмите: '+t.label;
-  $('detail').textContent=t.kind==='button'?'Нажмите кнопку '+(t.button+1)+' и полностью отпустите её.': 'Отклоните ось '+(t.axis+1)+' в указанную сторону до значения примерно 0,7 или выше, затем верните в центр.';
+  if(!active){$('instruction').textContent='Тест завершён';$('detail').textContent='Результаты сохранены в этом браузере. Можно скачать JSON-файл.';document.querySelectorAll('.map-key').forEach(el=>el.classList.remove('active'));return}
+  const t=tasks[taskIndex];
+  document.querySelectorAll('.map-key').forEach(el=>el.classList.toggle('active',t.kind==='button'&&Number(el.dataset.button)===t.button));
+  $('instruction').textContent=t.kind==='button'?'Нажмите: '+t.label:'Отклоните: '+t.label;
+  $('detail').textContent=t.kind==='button'?'Нажмите указанную физическую кнопку на геймпаде и отпустите её. Схема подсвечивает её обычное расположение.': 'Отклоните '+(t.axis<2?'левый':'правый')+' стик '+(t.direction<0?(t.axis%2?'вверх':'влево'):(t.axis%2?'вниз':'вправо'))+' до значения примерно 0,7 или выше, затем верните в центр.';
  }
  function save(){
   const report={format:'qwen4-gamepad-map-v1',createdAt:new Date().toISOString(),controllers:results};
