@@ -43,6 +43,8 @@
   
 
 
+  #controller-test-link{position:fixed;z-index:10001;top:max(12px,env(safe-area-inset-top));left:max(12px,env(safe-area-inset-left));padding:11px 16px;border:1px solid #ffffff38;border-radius:999px;background:#101522e8;color:#fff;text-decoration:none;font:600 14px system-ui;backdrop-filter:blur(12px)}
+  body.game-open #controller-test-link{display:none}
   #catalog-fullscreen { position:fixed; z-index:10001; top:max(12px,env(safe-area-inset-top)); right:max(12px,env(safe-area-inset-right)); border:1px solid #ffffff38; border-radius:999px; padding:11px 16px; background:#101522e8; color:#fff; font:600 14px system-ui; cursor:pointer; backdrop-filter:blur(12px); }
   #catalog-fullscreen:focus-visible { outline:3px solid #ffd23f; outline-offset:3px; }
   body.game-open #catalog-fullscreen { display:none; }
@@ -53,6 +55,7 @@
   </style>
 </head>
 <body>
+<a id="controller-test-link" href="controller-test.html">🎮 Тест джойстиков</a>
 <button id="catalog-fullscreen" type="button" aria-label="На весь экран">⛶ На весь экран</button>
 <header>
   <h1>59 games. <span>Two collections.</span> Play them all free.</h1>
