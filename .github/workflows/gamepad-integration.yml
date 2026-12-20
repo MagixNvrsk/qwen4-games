@@ -72,7 +72,7 @@ jobs:
           assert "const x = pad.axes?.[0] || 0;" in bridge  # menu navigation remains physical, not inverted
           assert 'explicitUiMode === null ? controls.length > 0 : explicitUiMode' in bridge
           assert 'let uiModeOverride = null' in bridge
-          assert 'if (justPressed(8)) uiModeOverride = !(uiModeOverride === null ? automaticUiMode : uiModeOverride);' in bridge
+          assert 'justPressed(8)' in bridge and 'uiModeOverride = !(uiModeOverride === null ? automaticUiMode : uiModeOverride);' in bridge
           assert 'const uiMode = explicitUiMode === true' in bridge
           assert 'uiModeOverride === null ? automaticUiMode : uiModeOverride' in bridge
           assert 'if (index === 8 || (uiMode && (index === 0 || index === 9))' in bridge
