@@ -53,6 +53,7 @@
   </style>
 </head>
 <body>
+<button id="catalog-fullscreen" type="button" aria-label="На весь экран">⛶ На весь экран</button>
 <header>
   <h1>59 games. <span>Two collections.</span> Play them all free.</h1>
   <p>The QWEN4 GAMES collection was built and improved round by round by <b>Qwen4-35B-A3B</b>. MAGIX GAMES brings in 40 additional standalone HTML games. Pick a game and play it right in your browser. Use a keyboard, mouse, touch screen or compatible gamepad. In QWEN4 GAMES, D-pad / left stick selects a game and A launches it.</p>
@@ -104,6 +105,21 @@ document.getElementById('magix-grid').innerHTML = MAGIX_GAMES.map(([id, name, li
   </a>`).join('');
 
 (() => {
+  const catalogFullscreen = document.getElementById('catalog-fullscreen');
+  function updateCatalogFullscreenLabel() {
+    const active = Boolean(document.fullscreenElement);
+    catalogFullscreen.textContent = active ? '⛶ Выйти из полного экрана' : '⛶ На весь экран';
+    catalogFullscreen.setAttribute('aria-label', active ? 'Выйти из полного экрана' : 'На весь экран');
+  }
+  catalogFullscreen.addEventListener('click', async () => {
+    try {
+      if (document.fullscreenElement) await document.exitFullscreen();
+      else await document.documentElement.requestFullscreen({navigationUI:'hide'});
+    } catch (error) { console.error('Catalog fullscreen error:', error); }
+  });
+  document.addEventListener('fullscreenchange', updateCatalogFullscreenLabel);
+  updateCatalogFullscreenLabel();
+
   const overlay = document.createElement('div');
   overlay.id = 'game-overlay';
   overlay.setAttribute('aria-label', 'Запущенная игра');
