@@ -173,10 +173,22 @@ html,body{width:100%;height:100%;margin:0;overflow:hidden;background:#050609;col
       frame.contentWindow.focus();
     } catch {}
   });
+  let lastMenuState = null;
+  function updateMenuVisibility() {
+    const menuVisible = isMainMenu();
+    toolbar.style.display = menuVisible ? 'flex' : 'none';
+    if (menuVisible !== lastMenuState) {
+      lastMenuState = menuVisible;
+      if (embedded) {
+        try { window.parent.postMessage({ type: 'qwen4:menu-state', visible: menuVisible }, location.origin); } catch {}
+      }
+    }
+  }
   window.setInterval(() => {
     installGameUiRules();
-    toolbar.classList.add('menu-visible');
+    updateMenuVisibility();
   }, 400);
+  frame.addEventListener('load', updateMenuVisibility);
 
   // Touch overlay is limited to QWEN4 games and mirrors the shared gamepad keyboard map.
   let gameDoc = null, gameTarget = null;
