@@ -131,7 +131,7 @@
   const nativePadProfile = /\/games\/(dungeon|ironhorse|powder)\//.test(window.location.pathname);
   // These two games expose horizontal steering through a reversed in-game yaw convention.
   // Keep D-pad semantics unchanged; invert only the analog X axis for their stick input.
-  const invertHorizontalAxis = /\/games\/(powder|firehawk)\//.test(window.location.pathname);
+  const invertHorizontalAxis = /\/games\/(powder|firehawk|kaiju)\//.test(window.location.pathname);
   const horizontalAxis = pad => (pad.axes?.[0] || 0) * (invertHorizontalAxis ? -1 : 1);
   const pointerHoldProfile = window.location.pathname.includes('/games/golf/');
   const mouseHoldProfile = window.location.pathname.includes('/games/skyhook/');
@@ -282,7 +282,9 @@
     const next = new Set();
     const directions = directionState(pad);
     const controls = getUiControls(time, justPressed(0) || justPressed(9) || directions.size > 0);
-    const uiMode = controls.length > 0;
+    const explicitUiMode = typeof window.__QWEN4_GAMEPAD_UI_ACTIVE__ === 'function'
+      ? !!window.__QWEN4_GAMEPAD_UI_ACTIVE__() : null;
+    const uiMode = explicitUiMode === null ? controls.length > 0 : explicitUiMode;
 
     if (uiMode) {
       ensureUiFocus(controls);
