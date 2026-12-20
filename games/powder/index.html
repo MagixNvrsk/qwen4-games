@@ -3360,6 +3360,17 @@ function pollPad(){
    Space:down(0), ShiftLeft:down(2)
   };
   for(const k in touchKeys){const value=!!st[k];if(value!==touchKeys[k]){touchKeys[k]=value;any=true;}}
+  // A must follow the same press/hold/release lifecycle as keyboard Space.
+  // The game charges an ollie on keydown and launches it on keyup; merely setting
+  // touchKeys.Space does not reach those keyboard event handlers.
+  const space=!!st.Space;
+  if(space&&!padPrev.space&&mode==='play'&&P&&P.grounded&&!P.charging){
+   P.charging=true;P.charge=0;
+  }else if(!space&&padPrev.space&&mode==='play'&&P&&P.charging&&P.grounded){
+   const c=clamp(Math.max(P.charge,.22),0,1);
+   P.charging=false;P.charge=0;pop(8.0+c*12.5,'ollie');sfx.jump(c);
+  }
+  padPrev.space=space;
   const start=down(9);
   if(start&&!padPrev.start){if(mode==='play'||mode==='crash')doPause();else if(mode==='pause')doResume();}
   padPrev.start=start;
