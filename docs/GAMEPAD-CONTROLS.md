@@ -8,6 +8,7 @@ The shared bridge is loaded by all 21 standalone games from `shared/gamepad.js`.
 - **A** — activate the focused button or menu item.
 - **B** — back, cancel, or close the current menu (the game's Escape action).
 - **Start** — activate the focused item; during gameplay it also sends the game's pause shortcut.
+- **View / Select** — toggle in-game menu focus on/off. Use it to open an option panel while playing, navigate it with the D-pad / left stick, then press Select again to return control to the game.
 - Focus moves geometrically between visible controls and wraps at the edge of a menu.
 
 The bridge uses visible HTML controls and clickable menu cards inside menu, dialog, pause, level-select, start, and result screens. It also adds a **← CATALOG** link to every game page. On the catalog page, the D-pad / left stick focuses a game card and **A** opens it. Keyboard, mouse and touch controls remain available.
@@ -22,7 +23,7 @@ The bridge uses visible HTML controls and clickable menu cards inside menu, dial
 | Y | Q |
 | LB / RB | Shift |
 | LT / RT | F / G |
-| View / Back | Tab |
+| View / Back (Select) | Toggle in-game menu focus; no gameplay key is emitted |
 | Start | Enter; also P while playing |
 | Left-stick click (L3) | M / sound toggle where supported |
 | Right-stick click (R3) | R / restart where supported |
@@ -42,11 +43,10 @@ Hold a modifier and press a face button to send an additional keyboard shortcut.
 | RB | 5 | 6 | 7 | 8 |
 | LT | J | Z | B | I |
 | RT | O | K | L | C |
-| View | H | T | N | S |
 | L3 | U | X | P | M |
 | R3 | G | F | V | C |
 
-These combinations expose number-key level/boon/tower selection and less common game actions without removing the standard face-button mappings.
+These combinations expose number-key level/boon/tower selection and less common game actions without removing the standard face-button mappings. View/Select is reserved for the in-game menu-focus toggle and is no longer a chord modifier.
 
 ## Controller selection
 

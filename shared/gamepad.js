@@ -29,6 +29,9 @@
   const uiConsumedButtons = new Set();
   const uiConsumedKeys = new Set();
   let activeIndex = null;
+  // Select toggles focus-based navigation for in-game option panels on demand.
+  // null means use the game's automatic/menu-state detection until the player overrides it.
+  let uiModeOverride = null;
   let activeId = '';
   let lastTime = 0;
   let lastUiScan = -Infinity;
@@ -129,9 +132,10 @@
   ].join(',');
   const CONTROL_SELECTOR = 'button, [role="button"], [role="menuitem"], [role="option"], a[href], input:not([type="hidden"]), select, textarea, [onclick], [data-level], [data-action], [tabindex]:not([tabindex="-1"])';
   const nativePadProfile = /\/games\/(dungeon|ironhorse|powder)\//.test(window.location.pathname);
-  // These two games expose horizontal steering through a reversed in-game yaw convention.
-  // Keep D-pad semantics unchanged; invert only the analog X axis for their stick input.
-  const invertHorizontalAxis = /\/games\/(powder|firehawk)\//.test(window.location.pathname);
+  // Controller testing confirmed the common-bridge games use the opposite horizontal
+  // convention from the physical stick. Invert analog X for those games globally.
+  // Keep the already-corrected exceptions unchanged; native pollers own Dungeon/Ironhorse/Powder.
+  const invertHorizontalAxis = !/\/games\/(powder|firehawk|kaiju)\//.test(window.location.pathname);
   const horizontalAxis = pad => (pad.axes?.[0] || 0) * (invertHorizontalAxis ? -1 : 1);
   const pointerHoldProfile = window.location.pathname.includes('/games/golf/');
   const mouseHoldProfile = window.location.pathname.includes('/games/skyhook/');
@@ -150,7 +154,9 @@
     catalogLink.href = '../../index.html';
     catalogLink.textContent = '← CATALOG';
     catalogLink.setAttribute('aria-label', 'Return to game catalog');
-    catalogLink.style.cssText = 'position:fixed;top:10px;right:12px;z-index:2147483000;padding:7px 11px;border:1px solid rgba(255,255,255,.35);border-radius:8px;background:rgba(8,12,20,.82);color:#fff;font:700 11px/1.2 system-ui,sans-serif;letter-spacing:.08em;text-decoration:none;backdrop-filter:blur(8px);';
+    catalogLink.hidden = true;
+    catalogLink.setAttribute('aria-hidden', 'true');
+    catalogLink.style.cssText = 'display:none;position:fixed;top:10px;right:12px;z-index:2147483000;padding:7px 11px;border:1px solid rgba(255,255,255,.35);border-radius:8px;background:rgba(8,12,20,.82);color:#fff;font:700 11px/1.2 system-ui,sans-serif;letter-spacing:.08em;text-decoration:none;backdrop-filter:blur(8px);';
     document.body.appendChild(catalogLink);
   }
 
@@ -260,7 +266,9 @@
     if (pressed(13)) dirs.add('down');
     if (pressed(14)) dirs.add('left');
     if (pressed(15)) dirs.add('right');
-    const x = horizontalAxis(pad);
+    // Menu navigation always follows the physical stick direction. Game-specific
+    // steering inversion is applied only to gameplay keyboard mapping below.
+    const x = pad.axes?.[0] || 0;
     const y = pad.axes?.[1] || 0;
     if (x < -AXIS_ON) dirs.add('left');
     if (x > AXIS_ON) dirs.add('right');
@@ -281,8 +289,35 @@
     const justPressed = index => !!now[index] && !old[index];
     const next = new Set();
     const directions = directionState(pad);
-    const controls = getUiControls(time, justPressed(0) || justPressed(9) || directions.size > 0);
-    const uiMode = controls.length > 0;
+    const controls = getUiControls(time, justPressed(0) || justPressed(8) || justPressed(9) || directions.size > 0);
+    const explicitUiMode = typeof window.__QWEN4_GAMEPAD_UI_ACTIVE__ === 'function'
+      ? !!window.__QWEN4_GAMEPAD_UI_ACTIVE__() : null;
+    const automaticUiMode = explicitUiMode === null ? controls.length > 0 : explicitUiMode;
+    // Xbox View/Select (button 8) is a dedicated focus-mode toggle. This lets
+    // players open an in-game options panel when needed, then return the stick
+    // and face buttons to gameplay without the panel stealing input.
+    if (explicitUiMode === true) {
+      // Explicit game screens (launch, pause, win/lose) always retain normal UI control.
+      uiModeOverride = null;
+    } else if (justPressed(8)) {
+      uiModeOverride = !(uiModeOverride === null ? automaticUiMode : uiModeOverride);
+    }
+    const uiMode = explicitUiMode === true
+      ? true
+      : (uiModeOverride === null ? automaticUiMode : uiModeOverride);
+    if (!uiMode && document.activeElement?.hasAttribute?.('data-qwen4-gamepad-focus')) {
+      document.activeElement.removeAttribute('data-qwen4-gamepad-focus');
+      if (typeof document.activeElement.blur === 'function') document.activeElement.blur();
+    }
+
+    // Keep the catalog escape hatch on menus and result/pause screens only.
+    // The same UI-mode decision drives controller focus, so HUD/gameplay never
+    // gets a persistent navigation button over the playfield.
+    if (catalogLink) {
+      catalogLink.hidden = !uiMode;
+      catalogLink.style.display = uiMode ? 'block' : 'none';
+      catalogLink.setAttribute('aria-hidden', uiMode ? 'false' : 'true');
+    }
 
     if (uiMode) {
       ensureUiFocus(controls);
@@ -323,7 +358,6 @@
       [5, ['Digit5','Digit6','Digit7','Digit8']],
       [6, ['KeyJ','KeyZ','KeyB','KeyI']],
       [7, ['KeyO','KeyK','KeyL','KeyC']],
-      [8, ['KeyH','KeyT','KeyN','KeyS']],
       [10, ['KeyU','KeyX','KeyP','KeyM']],
       [11, ['KeyG','KeyF','KeyV','KeyC']]
     ];
@@ -347,7 +381,8 @@
       if (!down) uiConsumedButtons.delete(index);
       // B is a UI cancel/back button only. Never translate it to Escape during gameplay,
       // because several games bind Escape to pause. Start (index 9) is the pause button.
-      if ((uiMode && (index === 0 || index === 9)) || (!uiMode && index === 1)) continue;
+      // Select (index 8) is reserved for toggling in-game menu focus; never emit Tab.
+      if (index === 8 || (uiMode && (index === 0 || index === 9)) || (!uiMode && index === 1)) continue;
       if (uiConsumedButtons.has(index) || chordedFaces.has(index) || usedModifiers.has(index)) continue;
       if (down) {
         next.add(code);
@@ -420,6 +455,7 @@
         releaseAll();
         activeIndex = null;
         activeId = '';
+        uiModeOverride = null;
         uiDirections.clear();
         uiConsumedButtons.clear();
         uiConsumedKeys.clear();
@@ -444,6 +480,7 @@
       releaseAll();
       activeIndex = null;
       activeId = '';
+      uiModeOverride = null;
       uiDirections.clear();
       uiConsumedButtons.clear();
       uiConsumedKeys.clear();
