@@ -156,13 +156,22 @@
     const controls = [];
     for (const root of roots) {
       const candidates = [];
-      if (root.matches(CONTROL_SELECTOR)) candidates.push(root);
+      if (root.matches(CONTROL_SELECTOR) || getComputedStyle(root).cursor === 'pointer') candidates.push(root);
       candidates.push(...root.querySelectorAll(CONTROL_SELECTOR));
       // Many games create menu cards with el.onclick / addEventListener instead of a
       // semantic button. CSS pointer cursors are the common, stable signal for those.
+      // Ignore descendants of an already clickable parent (e.g. the image and title
+      // inside one catalog anchor) so each card gets exactly one focus stop.
       for (const el of root.querySelectorAll('*')) {
-        if (el.matches('.card, .lv, .mission, .choice, .option, [data-level], [data-action]') ||
-            getComputedStyle(el).cursor === 'pointer') candidates.push(el);
+        let parent = el.parentElement, nested = false;
+        while (parent && parent !== root) {
+          if (parent.matches(CONTROL_SELECTOR) || getComputedStyle(parent).cursor === 'pointer') {
+            nested = true; break;
+          }
+          parent = parent.parentElement;
+        }
+        if (!nested && (el.matches('.card, .lv, .mission, .choice, .option, [data-level], [data-action]') ||
+            getComputedStyle(el).cursor === 'pointer')) candidates.push(el);
       }
       for (const el of candidates) {
         if (visible(el) && !el.closest('[data-gamepad-ignore]') && !controls.includes(el)) controls.push(el);
