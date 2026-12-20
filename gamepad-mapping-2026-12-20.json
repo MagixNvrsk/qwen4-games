@@ -1,0 +1,90 @@
+{
+  "format": "qwen4-gamepad-map-v1",
+  "createdAt": "2026-12-20T15:04:32.807Z",
+  "controllers": [
+    {
+      "slot": 1,
+      "index": 0,
+      "id": "Xbox 360 Controller (XInput STANDARD GAMEPAD)",
+      "mapping": "standard",
+      "buttons": [
+        {"button": 0, "pressed": true},
+        {"button": 1, "pressed": true},
+        {"button": 2, "pressed": true},
+        {"button": 3, "pressed": true},
+        {"button": 4, "pressed": true},
+        {"button": 5, "pressed": true},
+        {"button": 6, "pressed": true},
+        {"button": 7, "pressed": true},
+        {"button": 8, "pressed": true},
+        {"button": 9, "pressed": true},
+        {"button": 10, "pressed": true},
+        {
+          "kind": "button",
+          "padIndex": 0,
+          "slot": 0,
+          "button": 11,
+          "label": "Нажатие правого стика (R3)",
+          "skipped": true
+        },
+        {"button": 12, "pressed": true},
+        {"button": 13, "pressed": true},
+        {"button": 14, "pressed": true},
+        {"button": 15, "pressed": true},
+        {"button": 16, "pressed": true}
+      ],
+      "axes": [
+        {"axis": 0, "direction": -1, "label": "Левый стик ←", "observed": true},
+        {"axis": 0, "direction": 1, "label": "Левый стик →", "observed": true},
+        {"axis": 1, "direction": -1, "label": "Левый стик ↑", "observed": true},
+        {"axis": 1, "direction": 1, "label": "Левый стик ↓", "observed": true},
+        {"axis": 2, "direction": -1, "label": "Правый стик ←", "observed": true},
+        {"axis": 2, "direction": 1, "label": "Правый стик →", "observed": true},
+        {"axis": 3, "direction": -1, "label": "Правый стик ↑", "observed": true},
+        {"axis": 3, "direction": 1, "label": "Правый стик ↓", "observed": true}
+      ]
+    },
+    {
+      "slot": 2,
+      "index": 1,
+      "id": "Xbox 360 Controller (XInput STANDARD GAMEPAD)",
+      "mapping": "standard",
+      "buttons": [
+        {"button": 0, "pressed": true},
+        {"button": 1, "pressed": true},
+        {"button": 2, "pressed": true},
+        {"button": 3, "pressed": true},
+        {"button": 4, "pressed": true},
+        {"button": 5, "pressed": true},
+        {"button": 6, "pressed": true},
+        {"button": 7, "pressed": true},
+        {"button": 8, "pressed": true},
+        {"button": 9, "pressed": true},
+        {"button": 10, "pressed": true},
+        {"button": 11, "pressed": true},
+        {"button": 12, "pressed": true},
+        {"button": 13, "pressed": true},
+        {"button": 14, "pressed": true},
+        {"button": 15, "pressed": true},
+        {
+          "kind": "button",
+          "padIndex": 1,
+          "slot": 1,
+          "button": 16,
+          "label": "Системная кнопка (Home / Guide)",
+          "skipped": true
+        }
+      ],
+      "axes": [
+        {"axis": 0, "direction": -1, "label": "Левый стик ←", "observed": true},
+        {"axis": 0, "direction": 1, "label": "Левый стик →", "observed": true},
+        {"axis": 1, "direction": -1, "label": "Левый стик ↑", "observed": true},
+        {"axis": 1, "direction": 1, "label": "Левый стик ↓", "observed": true},
+        {"axis": 2, "direction": -1, "label": "Правый стик ←", "observed": true},
+        {"axis": 2, "direction": 1, "label": "Правый стик →", "observed": true},
+        {"axis": 3, "direction": -1, "label": "Правый стик ↑", "observed": true},
+        {"axis": 3, "direction": 1, "label": "Правый стик ↓", "observed": true}
+      ]
+    }
+  ]
+}
