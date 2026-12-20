@@ -41,3 +41,5 @@ jobs:
           else
             echo "No thumbnail changes to commit."
           fi
+
+# Re-run capture after increasing Playwright timeouts.
