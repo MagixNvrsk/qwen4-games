@@ -128,7 +128,7 @@
     '[id*="result" i]', '[id*="over" i]', '[id*="win" i]', '[id*="lose" i]', '#grid'
   ].join(',');
   const CONTROL_SELECTOR = 'button, [role="button"], [role="menuitem"], [role="option"], a[href], input:not([type="hidden"]), select, textarea, [onclick], [data-level], [data-action], [tabindex]:not([tabindex="-1"])';
-  const nativePadProfile = /\\/games\\/(dungeon|ironhorse|powder)\\//.test(window.location.pathname);
+  const nativePadProfile = /\/games\/(dungeon|ironhorse|powder)\//.test(window.location.pathname);
   // These two games expose horizontal steering through a reversed in-game yaw convention.
   // Keep D-pad semantics unchanged; invert only the analog X axis for their stick input.
   const invertHorizontalAxis = /\/games\/(powder|firehawk)\//.test(window.location.pathname);
