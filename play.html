@@ -7,7 +7,7 @@
 <title>QWEN4 GAMES / MAGIX GAMES</title>
 <style>
 *{box-sizing:border-box}
-html,body{width:100%;height:100%;margin:0;overflow:hidden;background:#050609;color:#fff;font-family:system-ui,-apple-system,"Segoe UI",sans-serif}
+html,body{width:100%;height:100%;margin:0;overflow:hidden;background:#050609;color:#fff;font-family:system-ui,-apple-system,"Segoe UI",sans-serif;overscroll-behavior:none;touch-action:none}
 #player{position:fixed;inset:0;width:100%;height:100%;height:100dvh;border:0;background:#000;display:block}
 #toolbar{position:fixed;z-index:20;top:max(8px,env(safe-area-inset-top));left:max(8px,env(safe-area-inset-left));right:max(8px,env(safe-area-inset-right));display:flex;justify-content:space-between;align-items:center;gap:8px;pointer-events:none;transition:opacity .25s}
 #toolbar button{pointer-events:auto;border:1px solid #ffffff38;background:#101522d9;color:#fff;border-radius:999px;padding:10px 15px;font:600 14px system-ui;backdrop-filter:blur(12px);cursor:pointer}
@@ -15,7 +15,23 @@ html,body{width:100%;height:100%;margin:0;overflow:hidden;background:#050609;col
 #hint{font-size:12px;color:#d9e0ed;background:#101522b8;border-radius:20px;padding:7px 12px;backdrop-filter:blur(12px)}
 :fullscreen #toolbar{opacity:.22}
 :fullscreen #toolbar:hover,:fullscreen #toolbar:focus-within{opacity:1}
-@media(max-width:600px){#hint{display:none}#toolbar button{padding:9px 13px}}
+#touch-controls{display:none;position:fixed;z-index:15;inset:0;pointer-events:none;user-select:none;-webkit-user-select:none;touch-action:none}
+#stick-zone{position:absolute;left:max(16px,env(safe-area-inset-left));bottom:max(22px,env(safe-area-inset-bottom));width:clamp(132px,31vw,190px);height:clamp(132px,31vw,190px);pointer-events:auto;touch-action:none}
+#stick-base{position:absolute;inset:0;border:2px solid #ffffff55;border-radius:50%;background:radial-gradient(circle,#263248b8,#101725a8 70%);box-shadow:0 8px 30px #0008,inset 0 0 22px #ffffff12}
+#stick-knob{position:absolute;left:50%;top:50%;width:43%;height:43%;margin:-21.5% 0 0 -21.5%;border:2px solid #ffffffa8;border-radius:50%;background:linear-gradient(145deg,#e9f2ffdd,#778baacc);box-shadow:0 5px 16px #0009;transform:translate(0,0);will-change:transform}
+#action-pad{position:absolute;right:max(16px,env(safe-area-inset-right));bottom:max(22px,env(safe-area-inset-bottom));width:clamp(150px,34vw,210px);height:clamp(145px,32vw,200px);pointer-events:none}
+.touch-btn{position:absolute;display:flex;align-items:center;justify-content:center;width:clamp(48px,12vw,66px);height:clamp(48px,12vw,66px);border:1px solid #ffffff99;border-radius:50%;color:#fff;font:800 17px system-ui;text-shadow:0 1px 3px #000;background:linear-gradient(145deg,#34445ddd,#111a2bdd);box-shadow:0 5px 18px #0009,inset 0 1px 5px #ffffff30;pointer-events:auto;touch-action:none}
+.touch-btn.down{transform:scale(.92);background:linear-gradient(145deg,#ffd23f,#b87912);color:#171717}
+#btn-a{right:4px;bottom:28px}
+#btn-b{right:76px;bottom:0}
+#btn-x{right:76px;bottom:82px}
+#btn-y{right:4px;bottom:112px}
+#btn-start{right:calc(50% - 25px);bottom:2px;width:50px;height:38px;border-radius:12px;font-size:11px}
+#shoulder-row{position:absolute;right:max(18px,env(safe-area-inset-right));bottom:calc(max(22px,env(safe-area-inset-bottom)) + clamp(155px,34vw,210px));display:flex;gap:10px;pointer-events:none}
+#shoulder-row .touch-btn{position:relative;width:48px;height:38px;border-radius:12px;font-size:12px}
+#touch-note{position:absolute;left:50%;bottom:max(8px,env(safe-area-inset-bottom));transform:translateX(-50%);font:10px system-ui;color:#ffffff99;text-shadow:0 1px 3px #000;white-space:nowrap}
+@media (pointer:coarse) and (max-width:950px){#touch-controls.enabled{display:block}#hint{display:none}#toolbar button{padding:8px 11px;font-size:12px}}
+@media (orientation:portrait) and (pointer:coarse) and (max-width:700px){#stick-zone{width:126px;height:126px}#action-pad{width:150px;height:145px}#btn-a{right:0;bottom:16px}#btn-b{right:65px;bottom:0}#btn-x{right:65px;bottom:72px}#btn-y{right:0;bottom:88px}#shoulder-row{bottom:calc(max(22px,env(safe-area-inset-bottom)) + 140px)}}
 </style>
 </head>
 <body>
@@ -25,23 +41,38 @@ html,body{width:100%;height:100%;margin:0;overflow:hidden;background:#050609;col
   <span id="hint">Нажмите ⛶ для настоящего полноэкранного режима</span>
   <button id="fullscreen" type="button">⛶ На весь экран</button>
 </nav>
+<div id="touch-controls" aria-label="Экранное управление">
+  <div id="stick-zone" aria-label="Виртуальный джойстик"><div id="stick-base"></div><div id="stick-knob"></div></div>
+  <div id="action-pad">
+    <button class="touch-btn" id="btn-a" data-keys="Space" aria-label="A — действие">A</button>
+    <button class="touch-btn" id="btn-b" data-keys="Escape" aria-label="B — назад">B</button>
+    <button class="touch-btn" id="btn-x" data-keys="KeyE" aria-label="X — действие X">X</button>
+    <button class="touch-btn" id="btn-y" data-keys="KeyQ" aria-label="Y — действие Y">Y</button>
+    <button class="touch-btn" id="btn-start" data-keys="Enter,KeyP" aria-label="Start — пауза">START</button>
+  </div>
+  <div id="shoulder-row">
+    <button class="touch-btn" data-keys="ShiftLeft" aria-label="Левый триггер">L</button>
+    <button class="touch-btn" data-keys="ShiftRight" aria-label="Правый триггер">R</button>
+  </div>
+  <div id="touch-note">Стик — движение · A — действие · START — пауза</div>
+</div>
 <script>
 (() => {
   const params = new URLSearchParams(location.search);
   const raw = params.get('game') || '';
   const allowed = /^(games\/[a-z0-9_-]+\/?|magix\/[a-z0-9_-]+\.html)$/i;
-  if (!allowed.test(raw) || raw.includes('..')) {
-    location.replace('./');
-    return;
-  }
+  if (!allowed.test(raw) || raw.includes('..')) { location.replace('./'); return; }
   const frame = document.getElementById('player');
+  const touch = document.getElementById('touch-controls');
+  const isQwenGame = /^games\//i.test(raw);
+  if (isQwenGame && matchMedia('(pointer:coarse)').matches) touch.classList.add('enabled');
   frame.src = raw;
   frame.addEventListener('load', () => {
     try {
       const doc = frame.contentDocument;
       if (doc && doc.head) {
         const fit = doc.createElement('style');
-        fit.textContent = 'html,body{width:100%!important;height:100%!important;min-height:100%!important;margin:0!important;overflow:hidden!important}';
+        fit.textContent = 'html,body{width:100%!important;height:100%!important;min-height:100%!important;margin:0!important;overflow:hidden!important;touch-action:none!important}';
         doc.head.appendChild(fit);
       }
       frame.contentWindow.focus();
@@ -52,23 +83,65 @@ html,body{width:100%;height:100%;margin:0;overflow:hidden;background:#050609;col
   async function enterFullscreen() {
     try {
       if (!document.fullscreenElement) await document.documentElement.requestFullscreen({navigationUI:'hide'});
-      if (screen.orientation && screen.orientation.lock) {
-        try { await screen.orientation.lock('landscape'); } catch {}
-      }
+      if (screen.orientation && screen.orientation.lock) { try { await screen.orientation.lock('landscape'); } catch {} }
       button.textContent = '⤢ Выйти из полного экрана';
-    } catch {
-      button.textContent = 'Полный экран недоступен';
-    }
+    } catch { button.textContent = 'Полный экран недоступен'; }
   }
   button.addEventListener('click', async () => {
-    if (document.fullscreenElement) {
-      await document.exitFullscreen();
-      button.textContent = '⛶ На весь экран';
-    } else await enterFullscreen();
+    if (document.fullscreenElement) { await document.exitFullscreen(); button.textContent = '⛶ На весь экран'; }
+    else await enterFullscreen();
   });
-  document.addEventListener('fullscreenchange', () => {
-    button.textContent = document.fullscreenElement ? '⤢ Выйти из полного экрана' : '⛶ На весь экран';
+  document.addEventListener('fullscreenchange', () => { button.textContent = document.fullscreenElement ? '⤢ Выйти из полного экрана' : '⛶ На весь экран'; });
+
+  // Touch overlay is limited to QWEN4 games and mirrors the shared gamepad keyboard map.
+  let gameDoc = null, gameTarget = null;
+  const held = new Set();
+  function target() {
+    try { gameDoc = frame.contentDocument; gameTarget = gameDoc?.activeElement && gameDoc.activeElement !== gameDoc.body ? gameDoc.activeElement : gameDoc?.body; }
+    catch { gameDoc = null; gameTarget = null; }
+    return gameTarget;
+  }
+  function sendKey(type, code) {
+    if (!gameDoc || !gameDoc.defaultView) return;
+    const key = code === 'Space' ? ' ' : code.startsWith('Key') ? code.slice(3).toLowerCase() : code.startsWith('Arrow') ? code : code.startsWith('Shift') ? 'Shift' : code;
+    const ev = new gameDoc.defaultView.KeyboardEvent(type,{key,code,bubbles:true,cancelable:true,composed:true});
+    (gameTarget?.isConnected ? gameTarget : gameDoc.body || gameDoc.documentElement).dispatchEvent(ev);
+  }
+  function press(code) { if (!held.has(code)) { target(); held.add(code); sendKey('keydown',code); } }
+  function release(code) { if (held.has(code)) { held.delete(code); sendKey('keyup',code); } }
+  function releaseAll() { for (const code of [...held]) release(code); }
+  document.querySelectorAll('.touch-btn').forEach(el => {
+    const codes = (el.dataset.keys || '').split(',').filter(Boolean);
+    el.addEventListener('pointerdown', e => { e.preventDefault(); el.setPointerCapture?.(e.pointerId); el.classList.add('down'); codes.forEach(press); });
+    const up = e => { e.preventDefault(); el.classList.remove('down'); codes.forEach(release); };
+    el.addEventListener('pointerup',up); el.addEventListener('pointercancel',up); el.addEventListener('lostpointercapture',up);
   });
+  const zone = document.getElementById('stick-zone'), knob = document.getElementById('stick-knob');
+  let stickPointer = null, axisX = 0, axisY = 0;
+  function updateStick(e) {
+    const r = zone.getBoundingClientRect(), cx = r.left+r.width/2, cy = r.top+r.height/2;
+    const max = r.width*.32, dx=e.clientX-cx, dy=e.clientY-cy, len=Math.hypot(dx,dy), scale=len>max?max/len:1;
+    const x=dx*scale, y=dy*scale;
+    knob.style.transform = 'translate('+x+'px,'+y+'px)';
+    const nextX=x/max, nextY=y/max, threshold=.32;
+    const nx=nextX < -threshold ? -1 : nextX > threshold ? 1 : 0;
+    const ny=nextY < -threshold ? -1 : nextY > threshold ? 1 : 0;
+    const map={left:['ArrowLeft','KeyA'],right:['ArrowRight','KeyD'],up:['ArrowUp','KeyW'],down:['ArrowDown','KeyS']};
+    const desired=new Set([...(nx<0?map.left:nx>0?map.right:[]),...(ny<0?map.up:ny>0?map.down:[])]);
+    for (const code of [...held]) if ([...map.left,...map.right,...map.up,...map.down].includes(code) && !desired.has(code)) release(code);
+    for (const code of desired) press(code);
+    axisX=nx; axisY=ny;
+  }
+  function resetStick() {
+    stickPointer=null; axisX=axisY=0; knob.style.transform='translate(0,0)';
+    ['ArrowLeft','KeyA','ArrowRight','KeyD','ArrowUp','KeyW','ArrowDown','KeyS'].forEach(release);
+  }
+  zone.addEventListener('pointerdown',e=>{e.preventDefault(); if(stickPointer!==null)return; stickPointer=e.pointerId; zone.setPointerCapture?.(e.pointerId); target(); updateStick(e);});
+  zone.addEventListener('pointermove',e=>{if(e.pointerId===stickPointer){e.preventDefault();updateStick(e);}});
+  zone.addEventListener('pointerup',e=>{if(e.pointerId===stickPointer)resetStick();});
+  zone.addEventListener('pointercancel',e=>{if(e.pointerId===stickPointer)resetStick();});
+  window.addEventListener('blur',releaseAll);
+  document.addEventListener('visibilitychange',()=>{if(document.hidden)releaseAll();});
 })();
 </script>
 </body>
