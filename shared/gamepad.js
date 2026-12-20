@@ -126,17 +126,16 @@
 
   const UI_SELECTOR = [
     '[role="dialog"]', '[aria-modal="true"]', '.modal', '.overlay', '.screen', '[id="screen" i]',
-    '.menu', '[id*="menu" i]', '[id*="select" i]', '[id*="pause" i]',
+    '.menu', '.lv', '.sk', '[id*="menu" i]', '[id*="select" i]', '[id*="pause" i]',
     '[id*="start" i]', '[id*="levels" i]', '[id*="brief" i]',
     '[id*="result" i]', '[id*="over" i]', '[id*="win" i]', '[id*="lose" i]', '#grid'
   ].join(',');
   const CONTROL_SELECTOR = 'button, [role="button"], [role="menuitem"], [role="option"], a[href], input:not([type="hidden"]), select, textarea, [onclick], [data-level], [data-action], [tabindex]:not([tabindex="-1"])';
   const nativePadProfile = /\/games\/(dungeon|ironhorse|powder)\//.test(window.location.pathname);
-  // Controller testing confirmed the common-bridge games use the opposite horizontal
-  // convention from the physical stick. Invert analog X for those games globally.
-  // Keep the already-corrected exceptions unchanged; native pollers own Dungeon/Ironhorse/Powder.
-  const invertHorizontalAxis = !/\/games\/(powder|firehawk|kaiju)\//.test(window.location.pathname);
-  const horizontalAxis = pad => (pad.axes?.[0] || 0) * (invertHorizontalAxis ? -1 : 1);
+  // Keep gameplay steering aligned with the physical stick in every shared-bridge game.
+  // Menu navigation and gameplay now use the same natural left/right direction.
+  // Games with native pollers retain their own explicitly tested mappings.
+  const horizontalAxis = pad => pad.axes?.[0] || 0;
   const pointerHoldProfile = window.location.pathname.includes('/games/golf/');
   const mouseHoldProfile = window.location.pathname.includes('/games/skyhook/');
   let pointerHeld = false;
