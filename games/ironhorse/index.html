@@ -4697,7 +4697,9 @@ function pollPad(){
  const gp=activeIndex===null||activeIndex===undefined?null:gs[activeIndex];
  if(!gp||!gp.connected){PAD.ax=0;PAD._b={};return;}
  const a=gp.axes[0]||0;
-  PAD.ax=Math.abs(a)>0.22?a:0;
+  // Standard Gamepad API: negative X is physical LEFT. The rider's lateral world axis
+  // is mirrored by the chase camera, so invert only the pad input to match keyboard LEFT/RIGHT.
+  PAD.ax=Math.abs(a)>0.22?-a:0;
   const bt=i=>!!(gp.buttons[i]&&gp.buttons[i].pressed);
   const v=i=>{const b=gp.buttons[i];return b?(b.value!==undefined?b.value:(b.pressed?1:0)):0;};
   const now={jump:bt(0),punch:bt(2),adr:bt(1),pause:bt(9),
