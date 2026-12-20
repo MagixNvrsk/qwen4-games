@@ -3253,7 +3253,7 @@ addEventListener('keydown', e=>{
   if(e.repeat) return;
   keys[e.code]=true;
   if(['Space','ArrowUp','ArrowDown','ArrowLeft','ArrowRight','ShiftLeft','Tab'].includes(e.code)) e.preventDefault();
-  if(e.code==='Escape'){ if(state==='play'){ state='pause'; clearKeys(); $('pause').classList.remove('hidden'); if(rotorGain) rotorGain.gain.setTargetAtTime(0,AC.currentTime,0.1); }
+  if(e.code==='Escape'||e.code==='KeyP'){ if(state==='play'){ state='pause'; clearKeys(); $('pause').classList.remove('hidden'); if(rotorGain) rotorGain.gain.setTargetAtTime(0,AC.currentTime,0.1); }
     else if(state==='pause'){ state='play'; $('pause').classList.add('hidden'); } }
   if(e.code==='KeyR' && (state==='play'||state==='pause'||state==='end')){ $('pause').classList.add('hidden'); startLevel(levelIdx); }
   if(e.code==='KeyG'){ if(state==='play') tryBucket(); }
