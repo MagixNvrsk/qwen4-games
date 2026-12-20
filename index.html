@@ -137,12 +137,6 @@ document.getElementById('magix-grid').innerHTML = MAGIX_GAMES.map(([id, name, li
     if (event.origin !== location.origin || event.source !== frame.contentWindow) return;
     if (event.data && event.data.type === 'qwen4:close-player') closeGame();
   });
-  document.addEventListener('keydown', event => {
-    if (event.key === 'Escape' && overlay.classList.contains('open')) {
-      // Let the embedded player handle Escape first; this is only a parent fallback.
-      closeGame();
-    }
-  });
 })();
 
 </script>
