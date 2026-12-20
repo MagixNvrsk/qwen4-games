@@ -455,6 +455,7 @@
         releaseAll();
         activeIndex = null;
         activeId = '';
+        uiModeOverride = null;
         uiDirections.clear();
         uiConsumedButtons.clear();
         uiConsumedKeys.clear();
@@ -479,6 +480,7 @@
       releaseAll();
       activeIndex = null;
       activeId = '';
+      uiModeOverride = null;
       uiDirections.clear();
       uiConsumedButtons.clear();
       uiConsumedKeys.clear();
