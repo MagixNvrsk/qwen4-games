@@ -128,7 +128,7 @@
     '[role="dialog"]', '[aria-modal="true"]', '.modal', '.overlay', '.screen', '[id="screen" i]',
     '.menu', '.lv', '.sk', '[id*="menu" i]', '[id*="select" i]', '[id*="pause" i]',
     '[id*="start" i]', '[id*="levels" i]', '[id*="brief" i]',
-    '[id*="result" i]', '[id*="over" i]', '[id*="win" i]', '[id*="lose" i]', '#grid'
+    '[id*="result" i]', '[id*="over" i]', '[id*="win" i]', '[id*="lose" i]', '#grid', '#magix-grid'
   ].join(',');
   const CONTROL_SELECTOR = 'button, [role="button"], [role="menuitem"], [role="option"], a[href], input:not([type="hidden"]), select, textarea, [onclick], [data-level], [data-action], [tabindex]:not([tabindex="-1"])';
   const nativeMagixPadProfile = /\/magix\/[^/]+\.html$/.test(window.location.pathname) &&
@@ -145,21 +145,7 @@
   focusStyle.textContent = '[data-qwen4-gamepad-focus="true"]{outline:3px solid #7dd3fc!important;outline-offset:3px!important;box-shadow:0 0 0 4px rgba(14,165,233,.28)!important;}';
   (document.head || document.documentElement).appendChild(focusStyle);
 
-  // Every game gets a persistent route back to the catalog. Keep it small so it does not
-  // cover gameplay HUD; it is added to the focus order whenever a menu/dialog is active.
-  const isGamePage = /\/(?:games\/[^/]+\/?|magix\/[^/]+\.html)$/.test(window.location.pathname);
-  let catalogLink = null;
-  if (isGamePage && document.body) {
-    catalogLink = document.createElement('a');
-    catalogLink.id = 'qwen4-catalog-link';
-    catalogLink.href = /\/magix\/[^/]+\.html$/.test(window.location.pathname) ? '../index.html' : '../../index.html';
-    catalogLink.textContent = '← CATALOG';
-    catalogLink.setAttribute('aria-label', 'Return to game catalog');
-    catalogLink.hidden = true;
-    catalogLink.setAttribute('aria-hidden', 'true');
-    catalogLink.style.cssText = 'display:none;position:fixed;top:10px;right:12px;z-index:2147483000;padding:7px 11px;border:1px solid rgba(255,255,255,.35);border-radius:8px;background:rgba(8,12,20,.82);color:#fff;font:700 11px/1.2 system-ui,sans-serif;letter-spacing:.08em;text-decoration:none;backdrop-filter:blur(8px);';
-    document.body.appendChild(catalogLink);
-  }
+  // Catalog navigation is intentionally not injected into game pages.
 
   function visible(el) {
     if (!el || !el.isConnected || el.disabled || el.getAttribute('aria-disabled') === 'true') return false;
@@ -195,9 +181,6 @@
       for (const el of candidates) {
         if (visible(el) && !el.closest('[data-gamepad-ignore]') && !controls.includes(el)) controls.push(el);
       }
-    }
-    if (controls.length && catalogLink && visible(catalogLink) && !controls.includes(catalogLink)) {
-      controls.push(catalogLink);
     }
     // Some compact games place their active screen directly in a semantic section.
     if (!controls.length) {
@@ -309,15 +292,6 @@
     if (!uiMode && document.activeElement?.hasAttribute?.('data-qwen4-gamepad-focus')) {
       document.activeElement.removeAttribute('data-qwen4-gamepad-focus');
       if (typeof document.activeElement.blur === 'function') document.activeElement.blur();
-    }
-
-    // Keep the catalog escape hatch on menus and result/pause screens only.
-    // The same UI-mode decision drives controller focus, so HUD/gameplay never
-    // gets a persistent navigation button over the playfield.
-    if (catalogLink) {
-      catalogLink.hidden = !uiMode;
-      catalogLink.style.display = uiMode ? 'block' : 'none';
-      catalogLink.setAttribute('aria-hidden', uiMode ? 'false' : 'true');
     }
 
     if (uiMode) {
