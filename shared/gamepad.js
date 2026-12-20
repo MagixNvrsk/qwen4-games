@@ -296,8 +296,15 @@
     // Xbox View/Select (button 8) is a dedicated focus-mode toggle. This lets
     // players open an in-game options panel when needed, then return the stick
     // and face buttons to gameplay without the panel stealing input.
-    if (justPressed(8)) uiModeOverride = !(uiModeOverride === null ? automaticUiMode : uiModeOverride);
-    const uiMode = uiModeOverride === null ? automaticUiMode : uiModeOverride;
+    if (explicitUiMode === true) {
+      // Explicit game screens (launch, pause, win/lose) always retain normal UI control.
+      uiModeOverride = null;
+    } else if (justPressed(8)) {
+      uiModeOverride = !(uiModeOverride === null ? automaticUiMode : uiModeOverride);
+    }
+    const uiMode = explicitUiMode === true
+      ? true
+      : (uiModeOverride === null ? automaticUiMode : uiModeOverride);
     if (!uiMode && document.activeElement?.hasAttribute?.('data-qwen4-gamepad-focus')) {
       document.activeElement.removeAttribute('data-qwen4-gamepad-focus');
       if (typeof document.activeElement.blur === 'function') document.activeElement.blur();
