@@ -20,6 +20,10 @@ button.primary{background:#ffd23f;color:#151515;border-color:#ffd23f}button:disa
 .map-key small{display:block;font-size:10px;font-weight:500;color:#9eacc0}
 .map-key.active{background:#ffd23f;color:#151515;border-color:#ffd23f;box-shadow:0 0 0 3px #ffd23f55;transform:scale(1.06)}
 .map-key.active small{color:#333}
+.map-clusters{display:flex;justify-content:center;align-items:center;gap:clamp(18px,5vw,54px);flex-wrap:wrap}
+.dpad-grid,.face-grid{display:grid;grid-template-columns:repeat(3,44px);grid-template-rows:repeat(3,40px);gap:5px}
+.dpad-grid .map-key,.face-grid .map-key{min-width:0;min-height:0;padding:2px}
+.pos-up{grid-area:1/2}.pos-left{grid-area:2/1}.pos-right{grid-area:2/3}.pos-down{grid-area:3/2}
 .map-caption{text-align:center;color:#9aa6b8;font-size:12px}
 
 </style></head><body><main>
@@ -35,8 +39,11 @@ button.primary{background:#ffd23f;color:#151515;border-color:#ffd23f}button:disa
  <div class="map-row"><div class="map-key" data-button="4">LB<small>L1</small></div><div class="map-key" data-button="6">LT<small>L2</small></div><div class="map-key" data-button="7">RT<small>R2</small></div><div class="map-key" data-button="5">RB<small>R1</small></div></div>
  <div class="map-caption">Центральные кнопки и стики</div>
  <div class="map-row"><div class="map-key" data-button="8">VIEW<small>SELECT</small></div><div class="map-key" data-button="10">L3<small>левый стик</small></div><div class="map-key" data-button="11">R3<small>правый стик</small></div><div class="map-key" data-button="9">MENU<small>START</small></div></div>
- <div class="map-caption">Крестовина и основные кнопки</div>
- <div class="map-row"><div class="map-group"><div class="map-key" data-button="12">↑</div></div><div class="map-group"><div class="map-key" data-button="14">←</div><div class="map-key" data-button="15">→</div></div><div class="map-group"><div class="map-key" data-button="13">↓</div></div><div class="map-group"><div class="map-key" data-button="2">X<small>□</small></div><div class="map-key" data-button="3">Y<small>△</small></div><div class="map-key" data-button="0">A<small>×</small></div><div class="map-key" data-button="1">B<small>○</small></div></div></div>
+ <div class="map-caption">Крестовина и основные кнопки — расположение на корпусе</div>
+ <div class="map-clusters">
+  <div class="dpad-grid"><div class="map-key pos-up" data-button="12">↑</div><div class="map-key pos-left" data-button="14">←</div><div class="map-key pos-right" data-button="15">→</div><div class="map-key pos-down" data-button="13">↓</div></div>
+  <div class="face-grid"><div class="map-key pos-up" data-button="3">Y<small>△</small></div><div class="map-key pos-left" data-button="2">X<small>□</small></div><div class="map-key pos-right" data-button="1">B<small>○</small></div><div class="map-key pos-down" data-button="0">A<small>×</small></div></div>
+ </div>
  <div class="map-caption">Жёлтым подсвечивается кнопка, которую нужно нажать. На других моделях расположение может отличаться.</div>
 </div>
 <div class="progress"><div id="bar"></div></div>
