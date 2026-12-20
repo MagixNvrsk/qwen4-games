@@ -27,10 +27,30 @@ html,body{width:100%;height:100%;margin:0;overflow:hidden;background:#050609;col
 #touch-note{position:absolute;left:50%;bottom:max(8px,env(safe-area-inset-bottom));transform:translateX(-50%);font:10px system-ui;color:#ffffff99;text-shadow:0 1px 3px #000;white-space:nowrap}
 @media (pointer:coarse) and (max-width:950px){#touch-controls.enabled{display:block}#hint{display:none}}
 @media (orientation:portrait) and (pointer:coarse) and (max-width:700px){#stick-zone{width:126px;height:126px}#action-pad{width:150px;height:145px}#btn-a{right:0;bottom:16px}#btn-b{right:65px;bottom:0}#btn-x{right:65px;bottom:72px}#btn-y{right:0;bottom:88px}#shoulder-row{bottom:calc(max(22px,env(safe-area-inset-bottom)) + 140px)}}
+
+#exit-dialog{position:fixed;inset:0;z-index:2147483647;display:none;align-items:center;justify-content:center;padding:24px;background:#000b;backdrop-filter:blur(8px);touch-action:auto}
+#exit-dialog.open{display:flex}
+#exit-dialog .panel{width:min(440px,100%);padding:28px;border:1px solid #ffffff30;border-radius:20px;background:#111827;color:#fff;box-shadow:0 20px 70px #000b;text-align:center}
+#exit-dialog h2{font-size:clamp(24px,5vw,32px);margin:0 0 10px}
+#exit-dialog p{color:#cbd5e1;margin:0 0 24px}
+#exit-dialog .actions{display:flex;justify-content:center;gap:12px;flex-wrap:wrap}
+#exit-dialog button{min-width:132px;padding:13px 20px;border:1px solid #ffffff44;border-radius:12px;background:#263449;color:#fff;font:700 16px system-ui;cursor:pointer}
+#exit-dialog button.primary{background:#ffd23f;color:#171717;border-color:#ffd23f}
+#exit-dialog button:focus-visible{outline:3px solid #7dd3fc;outline-offset:3px}
 </style>
 </head>
 <body>
 <iframe id="player" title="Game" allow="autoplay; fullscreen; gamepad; pointer-lock; clipboard-read; clipboard-write" allowfullscreen></iframe>
+<div id="exit-dialog" role="dialog" aria-modal="true" aria-labelledby="exit-title">
+  <div class="panel">
+    <h2 id="exit-title">Выйти в каталог?</h2>
+    <p>Текущая игра будет закрыта.</p>
+    <div class="actions">
+      <button type="button" id="exit-cancel">Остаться</button>
+      <button type="button" id="exit-confirm" class="primary">Выйти</button>
+    </div>
+  </div>
+</div>
 <div id="touch-controls" aria-label="Экранное управление">
   <div id="stick-zone" aria-label="Виртуальный джойстик"><div id="stick-base"></div><div id="stick-knob"></div></div>
   <div id="action-pad">
@@ -57,6 +77,54 @@ html,body{width:100%;height:100%;margin:0;overflow:hidden;background:#050609;col
   const isQwenGame = /^games\//i.test(raw);
   if (isQwenGame && matchMedia('(pointer:coarse)').matches) touch.classList.add('enabled');
   const embedded = params.get('embedded') === '1' && window.parent !== window;
+
+  const exitDialog = document.getElementById('exit-dialog');
+  const exitCancel = document.getElementById('exit-cancel');
+  const exitConfirm = document.getElementById('exit-confirm');
+  let exitOpen = false;
+  function closeToCatalog() {
+    releaseAll();
+    if (embedded) window.parent.postMessage({type:'qwen4:close-player'}, location.origin);
+    else location.href = './';
+  }
+  function showExitDialog() {
+    if (exitOpen) return;
+    exitOpen = true;
+    releaseAll();
+    exitDialog.classList.add('open');
+    exitCancel.focus();
+  }
+  function hideExitDialog() {
+    exitOpen = false;
+    exitDialog.classList.remove('open');
+    frame.contentWindow?.focus?.();
+  }
+  exitCancel.addEventListener('click', hideExitDialog);
+  exitConfirm.addEventListener('click', closeToCatalog);
+  exitDialog.addEventListener('click', e => { if (e.target === exitDialog) hideExitDialog(); });
+  document.addEventListener('keydown', e => {
+    if (!exitOpen) return;
+    if (e.key === 'Escape' || e.key === 'Backspace') { e.preventDefault(); hideExitDialog(); }
+    if (e.key === 'Enter') { e.preventDefault(); closeToCatalog(); }
+  }, true);
+
+  // Read Select on either connected controller. Edge detection prevents a held
+  // Select button from repeatedly opening the confirmation dialog.
+  const exitPadPrevious = new Map();
+  function pollExitGamepads() {
+    for (const pad of Array.from(navigator.getGamepads?.() || []).filter(Boolean)) {
+      const buttons = pad.buttons || [];
+      const pressed = index => !!buttons[index] && (buttons[index].pressed || buttons[index].value > 0.5);
+      const old = exitPadPrevious.get(pad.index) || [];
+      if (pressed(8) && !old[8]) showExitDialog();
+      if (exitOpen && pressed(0) && !old[0]) closeToCatalog();
+      if (exitOpen && pressed(1) && !old[1]) hideExitDialog();
+      exitPadPrevious.set(pad.index, buttons.map(b => !!b && (b.pressed || b.value > 0.5)));
+    }
+    requestAnimationFrame(pollExitGamepads);
+  }
+  requestAnimationFrame(pollExitGamepads);
+
 
   // Hide every game's own fullscreen control and keep the catalog exit available
   // only while that game's actual title/main menu is visible.
