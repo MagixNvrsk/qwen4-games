@@ -2,7 +2,7 @@ name: Integrate shared gamepad support
 
 on:
   push:
-    branches: [main, gamepad-support, gamepad-controls-catalog-fix, gamepad-first-input-fix]
+    branches: [main, gamepad-support, gamepad-controls-catalog-fix, gamepad-first-input-fix, powder-native-gamepad-routing]
     paths:
       - 'shared/gamepad.js'
       - 'index.html'
@@ -54,6 +54,8 @@ jobs:
           assert 'let initialButtons = new Set()' in bridge
           assert 'const freshInitialButtons = initialPress ? new Set(initialButtons) : null' in bridge
           assert 'now.map((down, i) => !!down && !freshInitialButtons.has(i))' in bridge
+          assert "(dungeon|ironhorse|powder)" in bridge
+          assert 'UI navigation' in bridge
           assert 'id = \'qwen4-catalog-link\'' in bridge
           assert 'href = \'../../index.html\'' in bridge
           assert "'#grid'" in bridge or "'#grid'" in bridge

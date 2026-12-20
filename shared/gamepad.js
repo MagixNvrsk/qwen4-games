@@ -128,7 +128,7 @@
     '[id*="result" i]', '[id*="over" i]', '[id*="win" i]', '[id*="lose" i]', '#grid'
   ].join(',');
   const CONTROL_SELECTOR = 'button, [role="button"], [role="menuitem"], [role="option"], a[href], input:not([type="hidden"]), select, textarea, [onclick], [data-level], [data-action], [tabindex]:not([tabindex="-1"])';
-  const nativePadProfile = window.location.pathname.includes('/games/dungeon/') || window.location.pathname.includes('/games/ironhorse/');
+  const nativePadProfile = /\/games\/(dungeon|ironhorse|powder)\//.test(window.location.pathname);
   // These two games expose horizontal steering through a reversed in-game yaw convention.
   // Keep D-pad semantics unchanged; invert only the analog X axis for their stick input.
   const invertHorizontalAxis = /\/games\/(powder|firehawk)\//.test(window.location.pathname);
@@ -307,9 +307,10 @@
     uiDirections.clear();
     for (const dir of directions) uiDirections.add(dir);
 
-    // Dungeon and Ironhorse already have full native Gamepad API input paths.
-    // Their pollers now use the same selected controller; avoid sending duplicate
-    // keyboard actions (notably B/Escape) while their gameplay is active.
+    // Dungeon, Ironhorse and Powder have native Gamepad API input paths.
+    // Their pollers use the same selected controller; avoid sending duplicate or
+    // conflicting keyboard actions while their gameplay is active. UI navigation
+    // above remains handled by this shared bridge.
     if (nativePadProfile && !uiMode) {
       reconcile(new Set());
       previous.set(pad.index, now);

@@ -1,6 +1,6 @@
 # Xbox Gamepad Controls
 
-The shared bridge is loaded by all 21 standalone games from `shared/gamepad.js`.
+The shared bridge is loaded by all 21 standalone games from `shared/gamepad.js`. Dungeon, Ironhorse and Powder keep their native gameplay pollers, while the shared bridge handles their visible menus and screen navigation; this avoids duplicate or conflicting keyboard emulation during gameplay.
 
 ## Menu and screen navigation
 
